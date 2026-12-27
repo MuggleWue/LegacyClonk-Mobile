@@ -107,6 +107,17 @@ The guide assumes the directory path to be `~/clonk`.
 
 Remark: In order to join network games with other players (who use release binaries) your `System.c4g` needs to match the one from the host. It can be obtained from [Releases](https://github.com/legacyclonk/LegacyClonk/releases/latest).
 
+## Support page and privacy policy
+
+The app stores link to a support page with the imprint and to a privacy policy, both in German and English.
+They are in `docs/website` and are published by GitHub Pages (Settings > Pages > Deploy from a branch > `master`, `/docs`):
+
+- German: https://mugglewue.github.io/LegacyClonk-Mobile/support/ and https://mugglewue.github.io/LegacyClonk-Mobile/datenschutz/
+- English: https://mugglewue.github.io/LegacyClonk-Mobile/support/en/ and https://mugglewue.github.io/LegacyClonk-Mobile/privacy/
+
+The contact details are in `docs/_config.yml`.
+Whenever the app stores or transmits other data, update both languages of the privacy policy and their date.
+
 ## Contact
 
 - IRC: [irc://irc.euirc.net/#legacyclonk](irc://irc.euirc.net/#legacyclonk)
