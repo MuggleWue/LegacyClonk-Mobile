@@ -26,6 +26,10 @@
 #include <StdFile.h>
 #include <StdBuf.h>
 
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
+
 #include <stdexcept>
 
 namespace
@@ -67,25 +71,39 @@ bool CStdWindow::Init(CStdApp *const app, const char *const title, const C4Rect 
 	SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
 
+#ifdef LC_PLATFORM_SAILFISH
+	displayMode = DisplayMode::Fullscreen;
+	sdlWindow = C4Sailfish::CreateGameWindow(title);
+#else
 	std::uint32_t flags{SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI};
-#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS)
 	flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 	displayMode = DisplayMode::Fullscreen;
 #endif
 	sdlWindow = SDL_CreateWindow(title, bounds.x, bounds.y, width, height, flags);
+#endif
 	ThrowIfFailed("SDL_CreateWindow", !sdlWindow);
 
 	return true;
 }
 
-void CStdWindow::Clear() {}
+void CStdWindow::Clear()
+{
+#ifdef LC_PLATFORM_SAILFISH
+	C4Sailfish::WindowDestroyed();
+#endif
+}
 
 // Window size is automatically managed by CStdApp's display mode management.
 // Just remember the size for others to query.
 
 bool CStdWindow::GetSize(C4Rect &rect)
 {
+#ifdef LC_PLATFORM_SAILFISH
+	C4Sailfish::GetGameSize(width, height);
+#else
 	SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
+#endif
 	rect = {0, 0, width, height};
 	return true;
 }
@@ -108,6 +126,7 @@ void CStdWindow::FlashWindow()
 
 void CStdWindow::SetDisplayMode(const DisplayMode mode)
 {
+#ifndef LC_PLATFORM_SAILFISH // see C4Sailfish::CreateGameWindow
 	if (mode == DisplayMode::Fullscreen)
 	{
 		ThrowIfFailed("SDL_SetWindowFullscreen", SDL_SetWindowFullscreen(sdlWindow, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0);
@@ -129,6 +148,7 @@ void CStdWindow::SetDisplayMode(const DisplayMode mode)
 		SDL_SetWindowSize(sdlWindow, width, height);
 	}
 
+#endif
 	displayMode = mode;
 	ThrowIfFailed("SDL_ShowCursor", SDL_ShowCursor(SDL_DISABLE) < 0);
 }

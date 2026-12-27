@@ -30,6 +30,10 @@
 #include "C4TextEncoding.h"
 #include "C4TouchGestures.h"
 
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
+
 #include <format>
 
 #if defined(USE_SDL_MAINLOOP)
@@ -142,9 +146,9 @@ namespace
 
 void C4FullScreen::UpdateResolution()
 {
-	int width, height;
-	SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
-	Application.SetResolution(width, height);
+	C4Rect size;
+	GetSize(size);
+	Application.SetResolution(size.Wdt, size.Hgt);
 }
 
 void C4FullScreen::HandleMessage(SDL_Event &e)
@@ -160,10 +164,13 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 	case SDL_FINGERMOTION:
 	case SDL_FINGERUP:
 	{
-		int width, height;
-		SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnFinger(e.tfinger);
+#endif
+		C4Rect size;
+		GetSize(size);
 		const float scale{Application.GetScale()};
-		HandleFinger(e.type, e.tfinger.fingerId, e.tfinger.x * width / scale, e.tfinger.y * height / scale, e.tfinger.timestamp);
+		HandleFinger(e.type, e.tfinger.fingerId, e.tfinger.x * size.Wdt / scale, e.tfinger.y * size.Hgt / scale, e.tfinger.timestamp);
 		break;
 	}
 	case SDL_KEYDOWN:
@@ -190,6 +197,9 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		break;
 	case SDL_MOUSEMOTION:
 	{
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.motion.x, e.motion.y);
+#endif
 		if (e.motion.which == SDL_TOUCH_MOUSEID || HandleMouseAsFinger(e, GetInputScale())) break;
 		const auto scale = GetInputScale();
 		Game.GraphicsSystem.MouseMove(C4MC_Button_None, e.motion.x * scale, e.motion.y * scale, Application.GetModifiers(), nullptr);
@@ -200,12 +210,18 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		const auto scale = GetInputScale();
 		int x, y;
 		SDL_GetMouseState(&x, &y);
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(x, y);
+#endif
 		Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel, x * scale, y * scale, (e.wheel.y * 60) << 16, nullptr);
 		break;
 	}
 	case SDL_MOUSEBUTTONUP:
 	case SDL_MOUSEBUTTONDOWN:
 	{
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.button.x, e.button.y);
+#endif
 		if (e.button.which == SDL_TOUCH_MOUSEID || HandleMouseAsFinger(e, GetInputScale())) break;
 		const auto scale = GetInputScale();
 		int32_t button;

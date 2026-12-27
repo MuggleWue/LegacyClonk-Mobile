@@ -18,7 +18,11 @@
 /* OpenGL ES contexts in SDL windows */
 
 #include "C4Config.h"
+#include "C4PictureBuffer.h"
 #include "C4Rect.h"
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
 #include "C4Surface.h"
 #include "Standard.h"
 #include "StdApp.h"
@@ -32,6 +36,11 @@
 #include <string>
 
 CStdGLCtx::CStdGLCtx() : pWindow{}, ctx{}, cx{}, cy{} {}
+
+CStdGLCtx::~CStdGLCtx()
+{
+	Clear();
+}
 
 void CStdGLCtx::Deselect(const bool secondary)
 {
@@ -54,6 +63,8 @@ void CStdGLCtx::Finish()
 
 void CStdGLCtx::Clear()
 {
+	if (ctx && picture && pWindow && SDL_GL_MakeCurrent(pWindow->sdlWindow, ctx) == 0) picture->Clear();
+	picture.reset();
 	Deselect();
 	if (ctx)
 	{
@@ -83,7 +94,8 @@ bool CStdGLCtx::Init(CStdWindow *pWindow, CStdApp *)
 		// The screen has a framebuffer of its own on iOS
 		GLint framebuffer{0};
 		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
-		pGL->screenFramebuffer = framebuffer;
+		windowFramebuffer = pGL->screenFramebuffer = framebuffer;
+		if (C4PictureBuffer::IsNeeded()) picture = std::make_unique<C4PictureBuffer>();
 
 		const auto info = [](const GLenum name)
 		{
@@ -149,7 +161,7 @@ bool CStdGLCtx::UpdateSize()
 	pGL->screenHeight = rc.Hgt;
 	pGL->lpPrimary->Wdt = cx;
 	pGL->lpPrimary->Hgt = cy;
-	glViewport(0, 0, rc.Wdt, rc.Hgt);
+	SelectScreen();
 	// Set the scissor box in any case, as it depends on the height
 	pGL->clipPixels = {-1, -1, 0, 0};
 	pGL->UpdateClipper();
@@ -160,8 +172,31 @@ bool CStdGLCtx::UpdateSize()
 bool CStdGLCtx::PageFlip()
 {
 	if (!pWindow) return false;
+	if (picture && picture->GetFramebuffer())
+	{
+		int width, height;
+		SDL_GL_GetDrawableSize(pWindow->sdlWindow, &width, &height);
+#ifdef LC_PLATFORM_SAILFISH
+		const C4PictureBuffer::Placement placement{C4Sailfish::PlacePicture()};
+#else
+		const C4PictureBuffer::Placement placement;
+#endif
+		picture->Present(windowFramebuffer, width, height, placement);
+	}
 	SDL_GL_SwapWindow(this->pWindow->sdlWindow);
+	if (picture) SelectScreen();
 	return true;
+}
+
+void CStdGLCtx::SelectScreen()
+{
+	if (picture)
+	{
+		const bool bound{picture->Bind(pGL->screenWidth, pGL->screenHeight)};
+		if (!bound) glBindFramebuffer(GL_FRAMEBUFFER, windowFramebuffer);
+		pGL->screenFramebuffer = bound ? picture->GetFramebuffer() : windowFramebuffer;
+	}
+	glViewport(0, 0, pGL->screenWidth, pGL->screenHeight);
 }
 
 #endif

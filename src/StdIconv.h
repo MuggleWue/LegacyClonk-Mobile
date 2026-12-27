@@ -29,7 +29,8 @@ Handle Open(const char *to, const char *from) noexcept;
 std::size_t Convert(Handle handle, const char **in, std::size_t *inSize, char **out, std::size_t *outSize) noexcept;
 }
 
-#ifdef __ANDROID__
+// Android only knows Unicode. On Sailfish OS, the tables of the C library may not be installed.
+#if defined(__ANDROID__) || defined(LC_PLATFORM_SAILFISH)
 using iconv_t = StdIconv::Handle;
 inline iconv_t iconv_open(const char *const to, const char *const from) noexcept { return StdIconv::Open(to, from); }
 inline int iconv_close(iconv_t) noexcept { return 0; }

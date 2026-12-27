@@ -27,6 +27,7 @@
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <memory>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -71,7 +72,7 @@ class CStdGLCtx
 {
 public:
 	CStdGLCtx();
-	~CStdGLCtx() { Clear(); }
+	~CStdGLCtx();
 
 	void Clear(); // clear objects
 	bool Init(CStdWindow *pWindow, CStdApp *pApp);
@@ -88,6 +89,10 @@ protected:
 	CStdWindow *pWindow; // window to draw in
 	/*SDL_GLContext*/ void *ctx;
 	int cx, cy; // context window size
+	std::unique_ptr<class C4PictureBuffer> picture; // drawn instead of the window, see there
+	unsigned int windowFramebuffer{0}; // not 0 on iOS
+
+	void SelectScreen(); // as the target of everything that is drawn
 
 	friend class CStdGL;
 	friend class C4Surface;
@@ -219,7 +224,7 @@ private:
 	GLuint indexBuffer{0};
 	GLuint spriteSampler{0};
 	GLuint liquidSampler{0};
-	GLuint screenFramebuffer{0}; // not 0 on iOS
+	GLuint screenFramebuffer{0}; // of the window or C4PictureBuffer
 
 	std::vector<Vertex> vertices;
 	State currentState;

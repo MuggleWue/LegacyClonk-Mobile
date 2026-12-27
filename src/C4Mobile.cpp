@@ -43,6 +43,7 @@ namespace
 {
 C4SafeInsets SafeInsets;
 float DisplayScale{0.0f};
+float PixelScale{1.0f}; // pixels per logical unit
 bool TouchInput{true};
 const void *TextInputOwner{nullptr};
 
@@ -153,6 +154,9 @@ bool C4Mobile::PrepareFolders()
 	namespace fs = std::filesystem;
 	try
 	{
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::KeepHomeFolder();
+#endif
 		const fs::path data{GetDataFolder()}, user{GetUserFolder()};
 		fs::create_directories(user);
 		// Whatever is left here from the last time is of no use
@@ -188,6 +192,7 @@ const C4SafeInsets &C4Mobile::GetSafeInsets()
 
 void C4Mobile::UpdateDisplay(const float scale)
 {
+	PixelScale = scale;
 	const C4SafeInsets pixels{GetPixelInsets()};
 	const auto toLogical = [scale](const std::int32_t value) { return static_cast<std::int32_t>(std::ceil(value / scale - 0.001f)); };
 	SafeInsets = {toLogical(pixels.Left), toLogical(pixels.Top), toLogical(pixels.Right), toLogical(pixels.Bottom)};
@@ -204,10 +209,28 @@ bool C4Mobile::IsTouchSimulated()
 	return simulateTouch;
 }
 
-void C4Mobile::BeginTextInput(const void *const owner)
+void C4Mobile::BeginTextInput(const void *const owner, [[maybe_unused]] const C4Rect &field, [[maybe_unused]] const bool password)
 {
 	TextInputOwner = owner;
 #ifndef USE_CONSOLE
+	const auto toPixels = [](const std::int32_t value) { return static_cast<int>(value * PixelScale); };
+	SDL_Rect rect{toPixels(field.x), toPixels(field.y), toPixels(field.Wdt), toPixels(field.Hgt)};
+#ifdef LC_PLATFORM_SAILFISH
+	C4Sailfish::SetTextInput(true, rect, password);
+#else
+	// SDL moves the picture up if the keyboard would cover the text field. It counts in points.
+	if (SDL_Window *const window{SDL_GL_GetCurrentWindow()})
+	{
+		int width, drawableWidth;
+		SDL_GetWindowSize(window, &width, nullptr);
+		SDL_GL_GetDrawableSize(window, &drawableWidth, nullptr);
+		if (width > 0 && drawableWidth > 0)
+		{
+			for (int *const value : {&rect.x, &rect.y, &rect.w, &rect.h}) *value = *value * width / drawableWidth;
+		}
+	}
+	SDL_SetTextInputRect(&rect);
+#endif
 	SDL_StartTextInput();
 #endif
 }
@@ -217,6 +240,9 @@ void C4Mobile::EndTextInput(const void *const owner)
 	if (!owner || TextInputOwner != owner) return;
 	TextInputOwner = nullptr;
 #ifndef USE_CONSOLE
+#ifdef LC_PLATFORM_SAILFISH
+	C4Sailfish::SetTextInput(false, {}, false);
+#endif
 	SDL_StopTextInput();
 #endif
 }
@@ -277,10 +303,13 @@ bool C4Mobile::ExportFile(const std::string &source, std::string &target)
 	name = name.substr(0, name.rfind(".log")) + "-export.log";
 	target = name;
 	// Other apps cannot see the folder of the app.
-	if (const char *const home{std::getenv("HOME")})
-	{
-		if (const std::string downloads{std::string{home} + "/Downloads"}; DirectoryExists(downloads.c_str())) target = downloads + "/" + name;
-	}
+#ifdef LC_PLATFORM_SAILFISH
+	const std::string downloads{C4Sailfish::GetDownloadsFolder()};
+#else
+	const char *const home{std::getenv("HOME")};
+	const std::string downloads{std::string{home ? home : ""} + "/Downloads"};
+#endif
+	if (DirectoryExists(downloads.c_str())) target = downloads + "/" + name;
 	return CopyItem(source.c_str(), target.c_str());
 }
 #endif

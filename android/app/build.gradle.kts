@@ -44,6 +44,7 @@ android {
         // The same as tools/release/version.sh --code
         versionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
         versionName = appVersion
+        manifestPlaceholders["appName"] = "LegacyClonk"
 
         externalNativeBuild {
             cmake {
@@ -65,6 +66,15 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+        }
+        // For trying out what is not released yet: an app of its own next to the released one, with its own
+        // players and saved games. Signed with a key that anybody can have, so it cannot replace the released app.
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".test"
+            signingConfig = signingConfigs.getByName("debug")
+            manifestPlaceholders["appName"] = "LegacyClonk Test"
         }
     }
 

@@ -493,7 +493,7 @@ void Edit::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, u
 			// set cursor to this pos
 			iCursorPos = iSelectionEnd;
 			// the player may have closed the keyboard
-			if (HasFocus()) C4Mobile::BeginTextInput(this);
+			if (HasFocus()) ShowKeyboard();
 		}
 		break;
 
@@ -541,6 +541,13 @@ void Edit::DoDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyPara
 	if (iPrevCursorPos != iCursorPos) ScrollCursorInView();
 }
 
+void Edit::ShowKeyboard()
+{
+	C4Rect field{GetContainedClientRect()};
+	ClientPos2ScreenPos(field.x, field.y);
+	C4Mobile::BeginTextInput(this, field, cPasswordMask);
+}
+
 void Edit::OnGetFocus(bool fByMouse)
 {
 	// inherited
@@ -550,7 +557,7 @@ void Edit::OnGetFocus(bool fByMouse)
 	// begin with a flashing cursor
 	dwLastInputTime = timeGetTime();
 	// the keyboard covers half of the screen, so only show it if the text is what the player asked for
-	if (fByMouse || (GetDlg() && GetDlg()->IsTopPlacementDialog())) C4Mobile::BeginTextInput(this);
+	if (fByMouse || (GetDlg() && GetDlg()->IsTopPlacementDialog())) ShowKeyboard();
 }
 
 void Edit::OnLooseFocus()

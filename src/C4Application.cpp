@@ -28,6 +28,11 @@
 #include <C4GameLobby.h>
 #include "C4Mobile.h"
 #include "C4Toast.h"
+#include "C4TouchGestures.h"
+
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
 
 #include <cassert>
 #include <stdexcept>
@@ -349,6 +354,16 @@ void C4Application::QuitGame()
 void C4Application::Execute()
 {
 	CStdApp::Execute();
+#ifdef LC_PLATFORM_SAILFISH
+	C4Sailfish::Execute(Game.IsRunning && !Game.IsPaused());
+	// Nothing goes on in the background, unless others are waiting for this player
+	while (C4Sailfish::IsInBackground() && !Game.NetworkActive && !fQuitMsgReceived)
+	{
+		SDL_Event event;
+		if (SDL_WaitEventTimeout(&event, 100)) HandleSDLEvent(event);
+		C4Sailfish::Execute(false);
+	}
+#endif
 	// Recursive execution check
 	static int32_t iRecursionCount = 0;
 	++iRecursionCount;

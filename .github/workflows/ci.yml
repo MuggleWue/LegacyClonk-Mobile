@@ -74,8 +74,7 @@ jobs:
         if: matrix.server
         run: tools/ci_smoke_test.sh build --server
 
-  # The app for iPhone and iPad is built on a Mac, which needs c4group to pack
-  # the game data. The server runs the same engine there without a window.
+  # The compiler for the app for iPhone and iPad; the server runs the same engine there without a window.
   macos:
     name: Server and c4group (macOS)
     runs-on: macos-latest
@@ -100,3 +99,83 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Pack the game data and start the server
         run: tools/ci_smoke_test.sh build --server
+
+  # The app to try out: it is installed next to the released one. Its artifact can be downloaded from the run.
+  android:
+    name: App for Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # The same as in android/app/build.gradle.kts
+      NDK_VERSION: '30.0.16248370'
+      CMAKE_VERSION: '3.31.6'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" > /dev/null
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+      - name: Restore the libraries
+        uses: actions/cache@v5
+        with:
+          path: build/android/prefix
+          key: android-${{ hashFiles('tools/dependencies.sh', 'tools/android/build_dependencies.sh', 'tools/music/sdl_mixer.cmake') }}
+      - name: Build
+        run: cd android && ./gradlew --no-daemon -Plegacyclonk.abis=arm64-v8a assemblePreview
+      - name: Upload the app
+        uses: actions/upload-artifact@v5
+        with:
+          name: LegacyClonk-Test-Android
+          path: android/app/build/outputs/apk/preview/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  sailfishos:
+    name: App for Sailfish OS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libwayland-bin rpm
+      - name: Restore the libraries
+        uses: actions/cache@v5
+        with:
+          path: |
+            build/sailfishos/prefix
+            build/sailfishos/tools
+          key: sailfishos-${{ hashFiles('tools/dependencies.sh', 'tools/sailfishos/build_dependencies.sh', 'tools/sailfishos/toolchain.cmake', 'tools/music/sdl_mixer.cmake') }}
+      - name: Build
+        run: tools/sailfishos/build.sh
+      - name: Upload the app
+        uses: actions/upload-artifact@v5
+        with:
+          name: LegacyClonk-SailfishOS
+          path: build/sailfishos/*.rpm
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: App for iPhone and iPad (${{ matrix.platform }})
+    runs-on: macos-26
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [simulator, device]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install dependencies
+        run: brew install ninja
+      - name: Restore the libraries
+        uses: actions/cache@v5
+        with:
+          path: build/ios/prefix-${{ matrix.platform }}-arm64
+          key: ios-${{ matrix.platform }}-${{ hashFiles('tools/dependencies.sh', 'tools/ios/build_dependencies.sh', 'tools/music/sdl_mixer.cmake') }}
+      - name: Build
+        run: tools/ios/build.sh ${{ matrix.platform }}

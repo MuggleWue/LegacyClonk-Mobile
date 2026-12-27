@@ -3,6 +3,7 @@
 #   WORK                      folder for downloads
 #   INSTALL                   folder that gets the libraries, set before build_all is called
 #   build name version src [cmake arguments]    builds and installs a library with CMake, once per version
+#   patch_sdl2 src            changes the source of SDL2, if the platform needs that
 #   build_openssl src         only if the platform needs it (not iOS, see docs/apps.md)
 # After changing a version, change its checksum as well.
 
@@ -99,6 +100,7 @@ build_all()
 	build fmt "$FMT_VERSION" "$SRC" -DFMT_TEST=OFF -DFMT_DOC=OFF
 
 	fetch "SDL2-$SDL2_VERSION" "$SDL2_SHA256" "$github/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz"
+	if declare -F patch_sdl2 >/dev/null; then patch_sdl2 "$SRC"; fi
 	build SDL2 "$SDL2_VERSION" "$SRC" -DSDL_TEST=OFF -DSDL_TESTS=OFF "${SDL2_OPTIONS[@]}"
 
 	fetch "libxmp-$LIBXMP_VERSION" "$LIBXMP_SHA256" "$github/libsdl-org/libxmp/archive/$LIBXMP_VERSION.tar.gz"

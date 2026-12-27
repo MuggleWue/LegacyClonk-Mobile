@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "C4Rect.h"
+
 #include <cstdint>
 #include <string>
 
@@ -57,6 +59,7 @@ bool ExportFile(const std::string &source, std::string &target);
 void SetActiveLogPath(const std::string &path);
 
 // The keyboard of the system is only shown while somebody edits text. Every owner has to end its own input.
-void BeginTextInput(const void *owner);
+// Field is the place of the text on the screen in logical units; it stays visible above the keyboard.
+void BeginTextInput(const void *owner, const C4Rect &field, bool password);
 void EndTextInput(const void *owner);
 }

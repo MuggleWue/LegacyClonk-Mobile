@@ -258,6 +258,10 @@ target_compile_definitions(clonk PRIVATE
 	$<$<BOOL:${LC_PLATFORM}>:LC_PLATFORM_${LC_PLATFORM}>
 	$<$<BOOL:${LC_PREVIEW_IOS}>:LC_PREVIEW_IOS>)
 
+if (IOS)
+	include(cmake/AppIOS.cmake)
+endif ()
+
 set(RES_STR_TABLE_INPUT "${CMAKE_SOURCE_DIR}/src/C4ResStrTable.txt")
 set(RES_STR_TABLE_OUTPUT_CPP "${CMAKE_BINARY_DIR}/generated/C4ResStrTableGenerated.cpp")
 set(RES_STR_TABLE_OUTPUT_H "${CMAKE_BINARY_DIR}/generated/C4ResStrTableGenerated.h")
@@ -340,9 +344,11 @@ if (NOT USE_CONSOLE)
 	set(HAVE_FREETYPE 1)
 endif ()
 
-# Link iconv
-find_package(Iconv REQUIRED)
-target_link_libraries(clonk Iconv::Iconv)
+# Link iconv (Android and Sailfish OS use StdIconv)
+if (NOT ANDROID AND NOT LC_SAILFISH)
+	find_package(Iconv REQUIRED)
+	target_link_libraries(clonk Iconv::Iconv)
+endif ()
 set(HAVE_ICONV 1)
 
 # Link libjpeg
@@ -363,6 +369,30 @@ endif ()
 find_package(PNG REQUIRED)
 target_link_libraries(clonk PNG::PNG)
 
+# Link the libraries of the home screen of Sailfish OS, see src/C4Sailfish.cpp
+if (LC_SAILFISH)
+	enable_language(C)
+	find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+	find_library(WAYLAND_CLIENT_LIBRARY wayland-client REQUIRED)
+	find_path(WAYLAND_CLIENT_INCLUDE_DIR wayland-client.h REQUIRED)
+	find_path(DBUS_INCLUDE_DIR dbus/dbus.h PATH_SUFFIXES dbus-1.0 REQUIRED)
+	find_path(DBUS_ARCH_INCLUDE_DIR dbus/dbus-arch-deps.h HINTS ${DBUS_INCLUDE_DIR} ${DBUS_INCLUDE_DIR}/..
+		PATH_SUFFIXES dbus-1.0/include lib/dbus-1.0/include PATHS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE} REQUIRED)
+
+	set(PROTOCOL "${CMAKE_SOURCE_DIR}/src/wayland-surface-extension.xml")
+	set(PROTOCOL_HEADER "${CMAKE_BINARY_DIR}/generated/wayland-surface-extension-client-protocol.h")
+	set(PROTOCOL_CODE "${CMAKE_BINARY_DIR}/generated/wayland-surface-extension-protocol.c")
+	add_custom_command(OUTPUT "${PROTOCOL_HEADER}" "${PROTOCOL_CODE}"
+		COMMAND "${WAYLAND_SCANNER}" client-header "${PROTOCOL}" "${PROTOCOL_HEADER}"
+		COMMAND "${WAYLAND_SCANNER}" private-code "${PROTOCOL}" "${PROTOCOL_CODE}"
+		DEPENDS "${PROTOCOL}" VERBATIM)
+	set_source_files_properties("${PROTOCOL_CODE}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+	target_sources(clonk PRIVATE src/C4Sailfish.cpp src/C4Sailfish.h "${PROTOCOL_HEADER}" "${PROTOCOL_CODE}")
+	target_include_directories(clonk SYSTEM PRIVATE "${CMAKE_BINARY_DIR}/generated"
+		${WAYLAND_CLIENT_INCLUDE_DIR} ${DBUS_INCLUDE_DIR} ${DBUS_ARCH_INCLUDE_DIR})
+	target_link_libraries(clonk ${WAYLAND_CLIENT_LIBRARY} ${CMAKE_DL_LIBS})
+endif ()
+
 # Link SDL2
 if (USE_SDL_MAINLOOP OR USE_SDL_MIXER)
 	find_package(SDL2 REQUIRED)
@@ -371,6 +401,10 @@ if (USE_SDL_MAINLOOP OR USE_SDL_MIXER)
 	endif ()
 	# (The iOS app contains the static library)
 	target_link_libraries(clonk $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>)
+endif ()
+
+if (IOS)
+	target_link_libraries(clonk SDL2::SDL2main)
 endif ()
 
 # Link SDL2_mixer

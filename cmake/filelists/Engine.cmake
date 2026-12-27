@@ -223,6 +223,8 @@ src/C4ObjectList.h
 src/C4ObjectMenu.cpp
 src/C4ObjectMenu.h
 src/C4OpenURL.h
+src/C4PictureBuffer.cpp
+src/C4PictureBuffer.h
 src/C4PXS.cpp
 src/C4PXS.h
 src/C4Packet2.cpp

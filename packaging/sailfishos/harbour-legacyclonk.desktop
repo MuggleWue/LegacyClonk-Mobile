@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=LegacyClonk
+Comment=Action game about mining, settling and fast-paced melees
+Comment[de]=Actionspiel mit Bergbau, Siedeln und schnellen Kämpfen
+Icon=harbour-legacyclonk
+Exec=harbour-legacyclonk
+X-Nemo-Application-Type=no-invoker
+
+[X-Sailjail]
+OrganizationName=io.github.mugglewue
+ApplicationName=legacyclonk
+Permissions=Internet;Audio;Downloads
