@@ -351,6 +351,9 @@ endif ()
 
 if (USE_MSCAPI)
 	list(APPEND LIBSTANDARD_SOURCES src/StdSha1MSCapi.cpp)
+elseif (APPLE)
+	# Use the system's CommonCrypto, so that the app contains no encryption of its own
+	list(APPEND LIBSTANDARD_SOURCES src/StdSha1CommonCrypto.cpp)
 else ()
 	list(APPEND LIBSTANDARD_SOURCES src/StdSha1OpenSSL.cpp)
 endif ()
@@ -394,7 +397,7 @@ else ()
 endif ()
 
 # Link OpenSSL crypto library
-if (NOT USE_MSCAPI)
+if (NOT USE_MSCAPI AND NOT APPLE)
 	find_package(OpenSSL)
 	if (NOT TARGET OpenSSL::Crypto)
 		message(FATAL_ERROR "Cannot find OpenSSL crypto library")

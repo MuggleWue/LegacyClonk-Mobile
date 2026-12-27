@@ -1092,7 +1092,7 @@ bool C4ChatDlg::IsChatActive()
 
 bool C4ChatDlg::IsChatEnabled()
 {
-	return true;
+	return C4ConfigNetwork::InternetGames;
 }
 
 C4GUI::Control *C4ChatDlg::GetDefaultControl()

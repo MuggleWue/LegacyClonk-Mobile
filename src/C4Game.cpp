@@ -413,7 +413,7 @@ bool C4Game::Init()
 	else
 	{
 		// check whether console mode is allowed
-		if (!Application.isFullScreen && (NetworkActive && Config.Network.LeagueServerSignUp))
+		if (!Application.isFullScreen && (NetworkActive && Config.Network.IsLeagueGame()))
 		{
 			LogFatalNTr("[!] League games in developer mode not allowed!"); return false;
 		}

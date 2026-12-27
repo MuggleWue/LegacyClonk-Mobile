@@ -24,3 +24,7 @@ function (add_test_target TEST_NAME)
 
 	add_test(NAME "${TEST_NAME}" COMMAND "${TARGET}" WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
 endfunction ()
+
+add_test_target(NetDiscover
+	SOURCES src/C4NetIO.cpp src/C4Network2Address.cpp src/C4Network2Discover.cpp src/StdSync.cpp
+	LIBRARIES standard)

@@ -33,6 +33,11 @@
 #define C4VERSIONEXTRA ""
 /* These values are now controlled by the file source/version - DO NOT MODIFY DIRECTLY */
 
+// Release of the app, set by the build of the apps. Common network games need the same release.
+#ifndef C4RELEASE
+#define C4RELEASE ""
+#endif
+
 // Build Options
 #ifndef NDEBUG
 #define C4BUILDDEBUG " DEBUG"

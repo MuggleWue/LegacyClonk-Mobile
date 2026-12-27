@@ -224,7 +224,29 @@ public:
 	bool UseCurl;
 	bool EnableUPnP;
 
+	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
+
 	static constexpr auto DefaultPuncherServer = "netpuncher.openclonk.org:11115";
+
+	// Whether this app offers games on the internet, including league and public chat.
+	// On iPhone and iPad, it plays on the local network only.
+#ifdef LC_PLATFORM_IOS
+	static constexpr bool InternetGames{false};
+#else
+	static constexpr bool InternetGames{true};
+#endif
+
+	// Whether the engine asks for updates and installs them itself. The apps get theirs from the
+	// stores instead, and must not send any requests for that.
+#ifdef LC_PLATFORM_MOBILE
+	static constexpr bool OnlineUpdates{false};
+#else
+	static constexpr bool OnlineUpdates{true};
+#endif
+
+	bool IsInternetSearch() const { return InternetGames && MasterServerSignUp; }
+	bool IsInternetGame() const { return InternetGames && MasterServerSignUp && !LocalGame; }
+	bool IsLeagueGame() const { return InternetGames && LeagueServerSignUp && !LocalGame; }
 
 public:
 	void CompileFunc(StdCompiler *pComp);

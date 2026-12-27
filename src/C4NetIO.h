@@ -45,6 +45,13 @@ public:
 	using addr_t = C4Network2EndpointAddress;
 
 	static std::vector<C4Network2HostAddress> GetLocalAddresses(bool unsorted = false);
+
+	// IPv4 broadcast address of each network this device is part of (Wi-Fi, hotspot, Ethernet; not mobile data or tunnels)
+	static std::vector<C4Network2HostAddress> GetBroadcastAddresses();
+
+	// IPv4 addresses of all possible neighbors in these networks; for large networks, only those near the own address
+	static std::vector<C4Network2HostAddress> GetNeighborAddresses();
+	static std::vector<C4Network2HostAddress> GetNeighborAddresses(std::uint32_t ownAddress, std::uint32_t netmask); // (host byte order)
 	static void SortAddresses(std::vector<C4Network2Address> &addresses);
 
 	// callback class
@@ -411,6 +418,9 @@ protected:
 	// (try to) control loopback
 	bool SetMCLoopback(int fLoopback);
 	bool getMCLoopback() const { return fMCLoopback; }
+
+	// allow sending to IPv4 broadcast addresses (call after Init!)
+	bool AllowBroadcast();
 
 	// enable multi-bind (call before Init!)
 	void SetReUseAddress(bool fAllow);

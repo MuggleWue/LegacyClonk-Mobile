@@ -415,10 +415,12 @@ void ListBox::UpdateElementPositions()
 				pCurr->GetBounds().y = 0;
 				pCurr->UpdateOwnPos();
 			}
-			iOverallHgt = pCurr->GetBounds().Hgt;
+			iOverallHgt = pCurr->fVisible ? pCurr->GetBounds().Hgt : 0;
 			// others stacked under it
 			while ((pCurr = pCurr->GetNext()))
 			{
+				// do not reserve space for hidden elements
+				if (!pCurr->fVisible) continue;
 				int32_t iYSpace = pCurr->GetListItemTopSpacing();
 				int32_t iNewY = iOverallHgt + iYSpace;
 				iOverallHgt += pCurr->GetBounds().Hgt + iYSpace;

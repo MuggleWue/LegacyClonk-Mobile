@@ -589,7 +589,9 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 {
 	SetBounds(rcBounds);
 	// calculate button size from area
-	int32_t iButtonCount = fNetwork ? fHost ? 6 : 3 : 2;
+	const bool fInternetButton{fNetwork && fHost && C4ConfigNetwork::InternetGames};
+	const bool fLeagueButton{fNetwork && C4ConfigNetwork::InternetGames};
+	int32_t iButtonCount = 2 + fInternetButton + fLeagueButton + (fNetwork && fHost ? 2 : 0);
 	int32_t iIconSize = std::min<int32_t>(C4GUI_IconExHgt, rcBounds.Hgt), iIconSpacing = rcBounds.Wdt / (rcBounds.Wdt >= 400 ? 64 : 128);
 	if ((iIconSize + iIconSpacing * 2) * iButtonCount > rcBounds.Wdt)
 	{
@@ -606,9 +608,9 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 	C4GUI::ComponentAligner caButtonArea(rcBounds, 0, 0, true);
 	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered((iIconSize + 2 * iIconSpacing) * iButtonCount, iIconSize), iIconSpacing, 0);
 	// add buttons
-	if (fNetwork && fHost)
+	if (fInternetButton)
 	{
-		bool fIsInternet = !!Config.Network.MasterServerSignUp, fIsDisabled = false;
+		bool fIsInternet = Config.Network.IsInternetGame(), fIsDisabled = false;
 		// league currently implies master server signup, and can thus not be turned off
 		if (fLobby && Game.Parameters.isLeague())
 		{
@@ -622,10 +624,10 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 	}
 	else btnInternet = nullptr;
 	bool fIsLeague = false;
-	if (fNetwork)
+	if (fLeagueButton)
 	{
 		C4GUI::Icons eLeagueIcon;
-		fIsLeague = fLobby ? Game.Parameters.isLeague() : !!Config.Network.LeagueServerSignUp;
+		fIsLeague = fLobby ? Game.Parameters.isLeague() : Config.Network.IsLeagueGame();
 		eLeagueIcon = fIsLeague ? C4GUI::Ico_Ex_LeagueOn : C4GUI::Ico_Ex_LeagueOff;
 		btnLeague = new C4GUI::CallbackButton<C4GameOptionButtons, C4GUI::IconButton>(eLeagueIcon, caButtons.GetFromLeft(iIconSize, iIconSize), 'L' /* 2do */, &C4GameOptionButtons::OnBtnLeague, this);
 		btnLeague->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_STARTLEAGUEGAME));
@@ -655,7 +657,11 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 {
 	if (!fNetwork || !fHost) return;
-	bool fCheck = Config.Network.MasterServerSignUp = !Config.Network.MasterServerSignUp;
+	bool fCheck = !Config.Network.IsInternetGame();
+	// turning on the internet for a local game leaves the league off
+	if (Config.Network.LocalGame) Config.Network.LeagueServerSignUp = false;
+	Config.Network.LocalGame = false;
+	Config.Network.MasterServerSignUp = fCheck;
 	// in lobby mode, do actual termination from masterserver
 	if (fLobby)
 	{
@@ -682,12 +688,13 @@ void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 void C4GameOptionButtons::OnBtnLeague(C4GUI::Control *btn)
 {
 	if (!fNetwork || !fHost) return;
-	bool fCheck = Config.Network.LeagueServerSignUp = !Config.Network.LeagueServerSignUp;
+	const bool fCheck = !Config.Network.IsLeagueGame();
+	// if the league is turned on, the game must be signed up at the masterserver
+	if (fCheck && !Config.Network.IsInternetGame()) OnBtnInternet(btnInternet);
+	Config.Network.LeagueServerSignUp = fCheck;
 	btnLeague->SetIcon(fCheck ? C4GUI::Ico_Ex_LeagueOn : C4GUI::Ico_Ex_LeagueOff);
 	btnRecord->SetIcon(fCheck || Config.General.Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff);
 	btnRecord->SetEnabled(!fCheck);
-	// if the league is turned on, the game must be signed up at the masterserver
-	if (fCheck && !Config.Network.MasterServerSignUp) OnBtnInternet(btnInternet);
 }
 
 void C4GameOptionButtons::OnBtnFairCrew(C4GUI::Control *btn)

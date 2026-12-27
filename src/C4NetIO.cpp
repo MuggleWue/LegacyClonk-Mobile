@@ -276,6 +276,98 @@ namespace
 	}
 }
 
+#ifndef _WIN32
+namespace
+{
+	struct IFAddrs
+	{
+		ifaddrs *addrs;
+
+		IFAddrs()
+		{
+			if (::getifaddrs(&addrs) != 0) addrs = nullptr;
+		}
+
+		~IFAddrs() { if (addrs) ::freeifaddrs(addrs); }
+
+		IFAddrs(const IFAddrs &) = delete;
+		IFAddrs &operator=(const IFAddrs &) = delete;
+
+		explicit operator bool() const { return addrs != nullptr; }
+	};
+
+	// Whether this is the IPv4 address of a network with broadcasts, like Wi-Fi.
+	bool IsBroadcastInterface(const ifaddrs &addr)
+	{
+		constexpr unsigned int need{IFF_UP | IFF_RUNNING | IFF_BROADCAST};
+		return addr.ifa_addr && addr.ifa_addr->sa_family == AF_INET && (addr.ifa_flags & need) == need;
+	}
+}
+#endif
+
+std::vector<C4Network2HostAddress> C4NetIO::GetBroadcastAddresses()
+{
+	std::vector<C4Network2HostAddress> result;
+
+#ifndef _WIN32
+	if (const IFAddrs ifa{})
+	{
+		for (const auto *addr = ifa.addrs; addr; addr = addr->ifa_next)
+		{
+			// (null for networks without broadcast address)
+			if (!IsBroadcastInterface(*addr) || !addr->ifa_broadaddr) continue;
+
+			const C4Network2HostAddress host{addr->ifa_broadaddr};
+			if (!host.IsNull() && std::find(result.cbegin(), result.cend(), host) == result.cend())
+			{
+				result.push_back(host);
+			}
+		}
+	}
+#endif
+
+	return result;
+}
+
+std::vector<C4Network2HostAddress> C4NetIO::GetNeighborAddresses(const std::uint32_t ownAddress, std::uint32_t netmask)
+{
+	std::vector<C4Network2HostAddress> result;
+	if (~netmask >= 1024) netmask = 0xffffff00;
+
+	const std::uint32_t network{ownAddress & netmask}, broadcast{network | ~netmask};
+	// (networks of one or two addresses have neither network nor broadcast address)
+	if (broadcast - network < 3) return result;
+
+	for (std::uint32_t address{network + 1}; address != broadcast; ++address)
+	{
+		if (address != ownAddress) result.emplace_back(htonl(address));
+	}
+
+	return result;
+}
+
+std::vector<C4Network2HostAddress> C4NetIO::GetNeighborAddresses()
+{
+	std::vector<C4Network2HostAddress> result;
+
+#ifndef _WIN32
+	if (const IFAddrs ifa{})
+	{
+		for (const auto *addr = ifa.addrs; addr; addr = addr->ifa_next)
+		{
+			if (!IsBroadcastInterface(*addr) || !addr->ifa_netmask) continue;
+
+			const auto neighbors = GetNeighborAddresses(
+				ntohl(reinterpret_cast<const sockaddr_in *>(addr->ifa_addr)->sin_addr.s_addr),
+				ntohl(reinterpret_cast<const sockaddr_in *>(addr->ifa_netmask)->sin_addr.s_addr));
+			result.insert(result.end(), neighbors.cbegin(), neighbors.cend());
+		}
+	}
+#endif
+
+	return result;
+}
+
 std::vector<C4Network2HostAddress> C4NetIO::GetLocalAddresses(bool unsorted)
 {
 	std::vector<C4Network2HostAddress> result;
@@ -341,20 +433,6 @@ std::vector<C4Network2HostAddress> C4NetIO::GetLocalAddresses(bool unsorted)
 		have_ipv6 = result.size() > 0;
 	}
 #endif
-
-	struct IFAddrs
-	{
-		ifaddrs *addrs;
-
-		IFAddrs()
-		{
-			if (::getifaddrs(&addrs) != 0) addrs = nullptr;
-		}
-
-		~IFAddrs() { if (addrs) ::freeifaddrs(addrs); }
-
-		explicit operator bool() const { return addrs != nullptr; }
-	};
 
 	if (const IFAddrs ifa{})
 	{
@@ -1889,6 +1967,17 @@ bool C4NetIOSimpleUDP::SetMCLoopback(int fLoopback)
 	if (getsockopt(sock, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, reinterpret_cast<char *>(&fLoopback), &iSize) == SOCKET_ERROR)
 		return false;
 	fMCLoopback = !!fLoopback;
+	return true;
+}
+
+bool C4NetIOSimpleUDP::AllowBroadcast()
+{
+	constexpr int allow{1};
+	if (::setsockopt(sock, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char *>(&allow), sizeof(allow)) == SOCKET_ERROR)
+	{
+		SetError("could not allow broadcasts", true);
+		return false;
+	}
 	return true;
 }
 

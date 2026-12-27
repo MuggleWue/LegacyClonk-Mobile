@@ -1011,21 +1011,31 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 	pSheetNetwork->AddElement(pPortCfgDsc);
 	int iNetHgt0 = pPortCfgDsc->GetBounds().GetBottom();
 	caSheetNetwork.ExpandTop(-iNetHgt0);
-	int iServerCfgWdt = 120, iServerCfgHgt = 20, iServerCfgWdtMid = 0;
-	StdStrBuf sServerText; sServerText.Copy(LoadResStr(C4ResStrTableKey::IDS_CTL_USEOTHERSERVER));
-	NetworkServerAddressConfig::GetControlSize(&iServerCfgWdt, &iServerCfgHgt, &iServerCfgWdtMid, sServerText.getData());
-	pLeagueServerCfg = new NetworkServerAddressConfig(caSheetNetwork.GetFromTop(iServerCfgHgt), sServerText.getData(), &(Config.Network.UseAlternateServer), Config.Network.AlternateServerAddress, iServerCfgWdtMid);
-	pLeagueServerCfg->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_MASTERSRV_DESC));
-	pSheetNetwork->AddElement(pLeagueServerCfg);
-	pCheck = new BoolConfig(caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_AUTOMATICUPDATES), &Config.Network.AutomaticUpdate, false);
-	pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_AUTOMATICUPDATES));
-	pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-	pSheetNetwork->AddElement(pCheck);
+	pLeagueServerCfg = nullptr;
+	if (C4ConfigNetwork::InternetGames)
+	{
+		int iServerCfgWdt = 120, iServerCfgHgt = 20, iServerCfgWdtMid = 0;
+		StdStrBuf sServerText; sServerText.Copy(LoadResStr(C4ResStrTableKey::IDS_CTL_USEOTHERSERVER));
+		NetworkServerAddressConfig::GetControlSize(&iServerCfgWdt, &iServerCfgHgt, &iServerCfgWdtMid, sServerText.getData());
+		pLeagueServerCfg = new NetworkServerAddressConfig(caSheetNetwork.GetFromTop(iServerCfgHgt), sServerText.getData(), &(Config.Network.UseAlternateServer), Config.Network.AlternateServerAddress, iServerCfgWdtMid);
+		pLeagueServerCfg->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_MASTERSRV_DESC));
+		pSheetNetwork->AddElement(pLeagueServerCfg);
+	}
+	if (C4ConfigNetwork::OnlineUpdates)
+	{
+		pCheck = new BoolConfig(caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_AUTOMATICUPDATES), &Config.Network.AutomaticUpdate, false);
+		pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_AUTOMATICUPDATES));
+		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
+		pSheetNetwork->AddElement(pCheck);
+	}
 	// UPnP
-	pCheck = new BoolConfig{caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_UPNP), &Config.Network.EnableUPnP, false};
-	pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_UPNP));
-	pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-	pSheetNetwork->AddElement(pCheck);
+	if (C4ConfigNetwork::InternetGames)
+	{
+		pCheck = new BoolConfig{caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_UPNP), &Config.Network.EnableUPnP, false};
+		pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_UPNP));
+		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
+		pSheetNetwork->AddElement(pCheck);
+	}
 	const char *szNameCfgText = LoadResStr(C4ResStrTableKey::IDS_NET_COMPUTERNAME);
 	int iNameCfgWdt = 200, iNameCfgHgt = 48; C4StartupOptionsDlg::EditConfig::GetControlSize(&iNameCfgWdt, &iNameCfgHgt, szNameCfgText, false);
 	iNameCfgWdt += 5;
@@ -1177,7 +1187,7 @@ bool C4StartupOptionsDlg::SaveConfig(bool fForce, bool fKeepOpen)
 	pPortCfgUDP->SavePort();
 	pPortCfgRef->SavePort();
 	pPortCfgDsc->SavePort();
-	pLeagueServerCfg->Save2Config();
+	if (pLeagueServerCfg) pLeagueServerCfg->Save2Config();
 	pNetworkNameEdit->Save2Config();
 	pNetworkNickEdit->Save2Config();
 	// if nick is same as LocalName, don't save in config
