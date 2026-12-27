@@ -789,6 +789,17 @@ void C4ConfigStartup::CompileFunc(StdCompiler *pComp)
 
 #endif
 
+#ifdef C4ENGINE
+
+void C4ConfigModeration::CompileFunc(StdCompiler *pComp)
+{
+	pComp->Value(mkNamingAdapt(InstallID,     "InstallID",     std::string{}));
+	pComp->Value(mkNamingAdapt(Blocked,       "Blocked",       std::string{}));
+	pComp->Value(mkNamingAdapt(RulesAccepted, "RulesAccepted", false));
+}
+
+#endif
+
 void C4Config::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(General,   "General"));
@@ -806,6 +817,7 @@ void C4Config::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(Cooldowns, "Cooldowns"));
 	pComp->Value(mkNamingAdapt(Toasts,    "Toasts"));
 	pComp->Value(mkNamingAdapt(Logging,   "Logging"));
+	pComp->Value(mkNamingAdapt(Moderation, "Moderation"));
 #endif
 }
 

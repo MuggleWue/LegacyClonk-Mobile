@@ -98,6 +98,7 @@ private:
 	int32_t FairCrewStrength2Slider(int32_t iStrengthVal);
 	void OnFairCrewStrengthSliderChange(int32_t iNewVal);
 	void OnResetConfigBtn(C4GUI::Control *btn);
+	void OnBlockedPlayersBtn(C4GUI::Control *btn);
 	void OnAdvancedConfigBtn(C4GUI::Control *btn);
 
 	// graphics tab

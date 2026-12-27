@@ -152,7 +152,7 @@ private:
 	C4KeyBinding *pKeyRefresh, *pKeyBack, *pKeyForward;
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnGameList, *btnChat; // left side buttons
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet, *btnRecord; // right side buttons
-	C4GUI::Button *btnJoin, *btnRefresh;
+	C4GUI::Button *btnJoin, *btnRefresh, *btnReport;
 	C4GUI::Edit *pJoinAddressEdt;
 	class C4ChatControl *pChatCtrl;
 	C4GUI::WoodenLabel *pChatTitleLabel;
@@ -195,6 +195,7 @@ protected:
 	void OnBtnChat(C4GUI::Control *btn);
 	void OnBtnInternet(C4GUI::Control *btn);
 	void OnBtnRecord(C4GUI::Control *btn);
+	void OnBtnReport(C4GUI::Control *btn);
 
 	C4GUI::InputResult OnJoinAddressEnter(C4GUI::Edit *edt, bool fPasting, bool fPastingMore)
 	{

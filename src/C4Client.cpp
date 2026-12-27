@@ -15,6 +15,8 @@
  */
 
 #include <C4Client.h>
+#include "C4Moderation.h"
+#include "C4WordFilter.h"
 
 #include <C4Config.h>
 #include <C4Network2Client.h>
@@ -48,8 +50,26 @@ void C4ClientCore::SetLocal(int32_t inID, bool fnActivated, bool fnObserver)
 
 	ValidatedStdStrBuf<C4InVal::VAL_NameNoEmpty> NickBuf;
 	NickBuf.Copy(Config.Network.Nick);
+#ifdef LC_PLATFORM_MOBILE
+	// Phones and tablets are all called "localhost", so use the name of the first player
+	if (!NickBuf.getLength())
+	{
+		const std::string_view participants{Config.General.Participants};
+		const std::string player{GetFilenameOnly(std::string{participants.substr(0, participants.find(';'))}.c_str())};
+		if (!player.empty()) NickBuf.CopyValidated(player.c_str());
+	}
+	if (NickBuf.getLength()) Name.CopyValidated(NickBuf);
+#endif
 	if (!NickBuf.getLength()) NickBuf.CopyValidated(Name);
 	Nick.CopyValidated(NickBuf);
+	CensorNames();
+}
+
+void C4ClientCore::CensorNames()
+{
+	// Both the sender and the receivers do this, so the names are the same everywhere
+	Name.CopyValidated(C4WordFilter::Censor(Name.getData()).c_str());
+	Nick.CopyValidated(C4WordFilter::Censor(Nick.getData()).c_str());
 }
 
 int32_t C4ClientCore::getDiffLevel(const C4ClientCore &CCore2) const
@@ -77,6 +97,7 @@ void C4ClientCore::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(Name,        "Name", ""));
 	pComp->Value(mkNamingAdapt(Nick,        "Nick", ""));
 	pComp->Value(mkNamingAdapt(fLobbyReady, "LobbyReady", false));
+	if (pComp->isCompiler()) CensorNames();
 }
 
 // *** C4Client
@@ -91,6 +112,11 @@ C4Client::~C4Client()
 {
 	// network client bind must be removed before
 	assert(!pNetClient);
+}
+
+bool C4Client::IsBlocked() const
+{
+	return !fLocal && C4Moderation::IsBlocked(C4Moderation::GetPerson(*this));
 }
 
 bool C4Client::TryAllowSound()

@@ -18,6 +18,8 @@
 // player listbox used in lobby and game over dlg
 
 #include "C4GuiComboBox.h"
+#include "C4ReportDlg.h"
+#include "C4Moderation.h"
 #include "C4GuiResource.h"
 #include <C4PlayerInfoListBox.h>
 
@@ -285,7 +287,11 @@ void C4PlayerInfoListBox::PlayerListItem::UpdateIcon(C4PlayerInfo *pInfo, C4Play
 			fIconSet = true;
 		}
 		else
-			fIconSet = pInfo->LoadBigIcon(pIcon->GetMFacet());
+		{
+			// Nobody has to look at a picture that a blocked player has chosen
+			const C4Client *const client{Game.Clients.getClientByID(idClient)};
+			fIconSet = !(client && client->IsBlocked()) && pInfo->LoadBigIcon(pIcon->GetMFacet());
+		}
 		if (!fIconSet)
 		{
 			// no custom icon: create default by player color
@@ -526,6 +532,15 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::PlayerListItem::OnContext(C4GUI::Elemen
 					new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxNewColor), nullptr);
 			}
 		}
+		// players of others can be blocked and reported here, too
+		const C4Client *const client{Game.Clients.getClientByID(idClient)};
+		if (client && !client->isLocal() && pInfo->GetType() != C4PT_Script)
+		{
+			pMenu->AddItem(LoadResStrChoice(client->IsBlocked(), C4ResStrTableKey::IDS_BTN_UNBLOCK, C4ResStrTableKey::IDS_BTN_BLOCK), LoadResStr(C4ResStrTableKey::IDS_BTN_BLOCK_DESC), C4GUI::Ico_None,
+				new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxBlock));
+			pMenu->AddItem(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT_DESC), C4GUI::Ico_None,
+				new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxReport));
+		}
 	}
 	// open it
 	return pMenu;
@@ -603,6 +618,17 @@ void C4PlayerInfoListBox::PlayerListItem::OnCtxRemove(C4GUI::Element *pListItem)
 		// rerequire the password in order to make it possible to change the account
 		Config.Network.LeaguePassword.Clear();
 	}
+}
+
+void C4PlayerInfoListBox::PlayerListItem::OnCtxBlock(C4GUI::Element *pListItem)
+{
+	if (const C4Client *const client{Game.Clients.getClientByID(idClient)})
+		C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+}
+
+void C4PlayerInfoListBox::PlayerListItem::OnCtxReport(C4GUI::Element *pListItem)
+{
+	C4ReportDlg::ShowForClient(idClient);
 }
 
 void C4PlayerInfoListBox::PlayerListItem::OnCtxNewColor(C4GUI::Element *pListItem)
@@ -939,8 +965,15 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::ClientListItem::OnContext(C4GUI::Elemen
 	// mute / unmute
 	if (!pClient->isLocal())
 	{
-		bool muted = pClient->isMuted();
-		AddMenuItem(LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE, C4ResStrTableKey::IDS_NET_MUTE), LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE_DESC, C4ResStrTableKey::IDS_NET_MUTE_DESC), &ClientListItem::OnCtxToggleMute);
+		const bool blocked{pClient->IsBlocked()};
+		// blocked participants are silent anyway
+		if (!blocked)
+		{
+			bool muted = pClient->isMuted();
+			AddMenuItem(LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE, C4ResStrTableKey::IDS_NET_MUTE), LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE_DESC, C4ResStrTableKey::IDS_NET_MUTE_DESC), &ClientListItem::OnCtxToggleMute);
+		}
+		AddMenuItem(LoadResStrChoice(blocked, C4ResStrTableKey::IDS_BTN_UNBLOCK, C4ResStrTableKey::IDS_BTN_BLOCK), LoadResStr(C4ResStrTableKey::IDS_BTN_BLOCK_DESC), &ClientListItem::OnCtxBlock);
+		AddMenuItem(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT_DESC), &ClientListItem::OnCtxReport);
 	}
 
 	// host options
@@ -982,6 +1015,17 @@ void C4PlayerInfoListBox::ClientListItem::OnCtxToggleMute(C4GUI::Element *pListI
 {
 	if (C4Client *client = GetClient(); client)
 		client->ToggleMuted();
+}
+
+void C4PlayerInfoListBox::ClientListItem::OnCtxBlock(C4GUI::Element *pListItem)
+{
+	if (const C4Client *const client{GetClient()})
+		C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+}
+
+void C4PlayerInfoListBox::ClientListItem::OnCtxReport(C4GUI::Element *pListItem)
+{
+	C4ReportDlg::ShowForClient(idClient);
 }
 
 void C4PlayerInfoListBox::ClientListItem::OnBtnAddPlr(C4GUI::Control *btn)

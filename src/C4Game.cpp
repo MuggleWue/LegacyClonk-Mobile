@@ -18,6 +18,7 @@
 /* Main class to run the game */
 
 #include <C4Game.h>
+#include "C4Moderation.h"
 #include <C4Version.h>
 #include <C4Network2Reference.h>
 
@@ -250,6 +251,8 @@ bool C4Game::OpenScenario()
 	Title.LoadEx(LoadResStr(C4ResStrTableKey::IDS_CNS_TITLE), ScenarioFile, C4CFN_Title, Config.General.LanguageEx);
 	if (!Title.GetLanguageString(Config.General.LanguageEx, Parameters.ScenarioTitle))
 		Parameters.ScenarioTitle.CopyValidated(C4S.Head.Title);
+	// (the host may have written it)
+	Parameters.ScenarioTitle.CopyValidated(C4Moderation::GameName(Parameters.ScenarioTitle.getData()).c_str());
 
 	// Load Strings (since kept objects aren't denumerated in sect-load, no problems should occur...)
 	if (ScenarioFile.FindEntry(C4CFN_Strings))

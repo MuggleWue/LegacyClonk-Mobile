@@ -160,6 +160,8 @@ src/C4MessageInput.cpp
 src/C4MessageInput.h
 src/C4Mobile.cpp
 src/C4Mobile.h
+src/C4Moderation.cpp
+src/C4Moderation.h
 src/C4MouseControl.cpp
 src/C4MouseControl.h
 src/C4Movement.cpp
@@ -239,6 +241,8 @@ src/C4Rect.cpp
 src/C4Rect.h
 src/C4Region.cpp
 src/C4Region.h
+src/C4ReportDlg.cpp
+src/C4ReportDlg.h
 src/C4ResStrTable.cpp
 src/C4ResStrTable.h
 src/C4ResStrTable.txt
@@ -321,6 +325,8 @@ src/C4Viewport.h
 src/C4Weather.cpp
 src/C4Weather.h
 src/C4WinMain.cpp
+src/C4WordFilter.cpp
+src/C4WordFilter.h
 src/C4Wrappers.cpp
 src/C4Wrappers.h
 src/Fixed.cpp

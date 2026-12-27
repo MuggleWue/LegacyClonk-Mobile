@@ -19,6 +19,8 @@
 // dialogs for network information
 
 #include "C4GuiResource.h"
+#include "C4ReportDlg.h"
+#include "C4Moderation.h"
 #include "C4GuiTabular.h"
 #include "C4Network2Dialogs.h"
 
@@ -153,8 +155,15 @@ C4Network2ClientListBox::ClientListItem::ClientListItem(class C4Network2ClientLi
 		pMuteBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>{C4GUI::Ico_Sound, GetToprightCornerRect((std::max)(iIconSize, 16), (std::max)(iIconSize, 16), 2, 1, pos++), 0, this, &ClientListItem::OnButtonToggleMute};
 		pMuteBtn->SetToolTip(LoadResStrNoAmpChoice(pClient && pClient->isMuted(), C4ResStrTableKey::IDS_NET_UNMUTE_DESC, C4ResStrTableKey::IDS_NET_MUTE_DESC).c_str());
 
+		// block and report
+		const int32_t buttonSize{std::max(iIconSize, 16)};
+		pReportBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>{C4GUI::Ico_Notify, GetToprightCornerRect(buttonSize, buttonSize, 2, 1, pos++), 0, this, &ClientListItem::OnButtonReport};
+		pReportBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT_DESC));
+		pBlockBtn = new C4GUI::CallbackButtonEx<C4Network2ClientListBox::ClientListItem, C4GUI::IconButton>{C4GUI::Ico_Close, GetToprightCornerRect(buttonSize, buttonSize, 2, 1, pos++), 0, this, &ClientListItem::OnButtonBlock};
+		pBlockBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_BTN_BLOCK_DESC));
+
 		// wait time
-		pPing = new C4GUI::Label("???", GetBounds().Wdt - IconLabelSpacing - pos * 24, iVerticalIndent, ARight);
+		pPing = new C4GUI::Label("???", GetBounds().Wdt - IconLabelSpacing - pos * (buttonSize + 2), iVerticalIndent, ARight);
 		pPing->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_CONTROLWAITTIME));
 	}
 
@@ -164,6 +173,8 @@ C4Network2ClientListBox::ClientListItem::ClientListItem(class C4Network2ClientLi
 	if (pMuteBtn) AddElement(pMuteBtn);
 	if (pActivateBtn) AddElement(pActivateBtn);
 	if (pKickBtn) AddElement(pKickBtn);
+	if (pBlockBtn) AddElement(pBlockBtn);
+	if (pReportBtn) AddElement(pReportBtn);
 	// add to listbox (will eventually get moved)
 	pForDlg->AddElement(this);
 	// first-time update
@@ -184,6 +195,7 @@ void C4Network2ClientListBox::ClientListItem::Update()
 	}
 	// update activation status
 	const C4Client *pClient = GetClient(); if (!pClient) return;
+	if (pBlockBtn) pBlockBtn->SetHighlight(pClient->IsBlocked());
 
 	bool fIsActive = pClient->isActivated();
 	if (fIsActive != fShownActive)
@@ -280,6 +292,17 @@ void C4Network2ClientListBox::ClientListItem::UpdateMuteButton()
 	auto *client = GetClient();
 	pMuteBtn->SetIcon(client->isMuted() ? C4GUI::Ico_NoSound : C4GUI::Ico_Sound);
 	pMuteBtn->SetToolTip(LoadResStrNoAmpChoice(client && client->isMuted(), C4ResStrTableKey::IDS_NET_UNMUTE_DESC, C4ResStrTableKey::IDS_NET_MUTE_DESC).c_str());
+}
+
+void C4Network2ClientListBox::ClientListItem::OnButtonBlock(C4GUI::Control *pButton)
+{
+	if (const C4Client *const client{GetClient()}) C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+	Update();
+}
+
+void C4Network2ClientListBox::ClientListItem::OnButtonReport(C4GUI::Control *pButton)
+{
+	C4ReportDlg::ShowForClient(iClientID);
 }
 
 std::string C4Network2ClientListBox::ClientListItem::GetNameLabel() const
@@ -656,6 +679,7 @@ void C4GameOptionButtons::OnBtnInternet(C4GUI::Control *btn)
 {
 	if (!fNetwork || !fHost) return;
 	bool fCheck = !Config.Network.IsInternetGame();
+	if (fCheck && !C4GameRules::Ask()) return;
 	// turning on the internet for a local game leaves the league off
 	if (Config.Network.LocalGame) Config.Network.LeagueServerSignUp = false;
 	Config.Network.LocalGame = false;

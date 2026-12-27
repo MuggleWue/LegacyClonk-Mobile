@@ -18,6 +18,7 @@
 // Startup screen for non-parameterized engine start: Options dialog
 
 #include "C4GuiComboBox.h"
+#include "C4ReportDlg.h"
 #include "C4GuiEdit.h"
 #include "C4GuiResource.h"
 #include "C4GuiTabular.h"
@@ -751,6 +752,9 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 			form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_UPNP), LoadResStr(C4ResStrTableKey::IDS_DESC_UPNP), &Config.Network.EnableUPnP);
 		}
 
+		// players whom this player does not want to meet again
+		addButton(form, LoadResStr(C4ResStrTableKey::IDS_DLG_BLOCKEDPLAYERS), LoadResStr(C4ResStrTableKey::IDS_MSG_BLOCKEDPLAYERS), &C4StartupOptionsDlg::OnBlockedPlayersBtn);
+
 		int portHgt{48};
 		NetworkPortConfig::GetControlSize(nullptr, &portHgt);
 		const auto addPort = [&](const C4Rect &bounds, const char *const text, const char *const toolTip, int32_t &value, const int32_t defaultValue)
@@ -810,6 +814,11 @@ void C4StartupOptionsDlg::OnFairCrewStrengthSliderChange(int32_t iNewVal)
 {
 	// fair crew strength determined by exponential fn
 	Config.General.FairCrewStrength = FairCrewSlider2Strength(iNewVal);
+}
+
+void C4StartupOptionsDlg::OnBlockedPlayersBtn(C4GUI::Control *btn)
+{
+	GetScreen()->ShowRemoveDlg(new C4BlockedPlayersDlg{});
 }
 
 void C4StartupOptionsDlg::OnResetConfigBtn(C4GUI::Control *btn)

@@ -19,6 +19,9 @@
 // Startup screen for non-parameterized engine start: Network game selection dialog
 
 #include <C4StartupNetDlg.h>
+#include "C4ReportDlg.h"
+#include "C4Moderation.h"
+#include "C4WordFilter.h"
 
 #include <C4StartupScenSelDlg.h>
 #include <C4StartupMainDlg.h>
@@ -230,6 +233,8 @@ bool C4StartupNetListEntry::QueryReferences()
 
 bool C4StartupNetListEntry::Execute()
 {
+	// the host has just been blocked
+	if (pRef && C4Moderation::IsBlocked(C4Moderation::GetHost(*pRef))) return false;
 	// update entries
 	// if the return value is false, this entry will be deleted
 	// timer running?
@@ -319,8 +324,16 @@ bool C4StartupNetListEntry::OnReference()
 	{
 		// Grab references, count players
 		int iPlayerCount = 0;
-		for (int i = 0; i < iNewRefCount; i++)
+		const int32_t iAllRefCount{iNewRefCount};
+		for (int i = 0; i < iAllRefCount; i++)
 		{
+			// Games of blocked players do not exist for this player
+			if (C4Moderation::IsBlocked(C4Moderation::GetHost(*ppNewRefs[i])))
+			{
+				delete ppNewRefs[i];
+				--iNewRefCount;
+				continue;
+			}
 			iPlayerCount += ppNewRefs[i]->Parameters.PlayerInfos.GetActivePlayerCount(false);
 			AddReference(ppNewRefs[i], eQueryType == NRQT_GameDiscovery);
 		}
@@ -540,7 +553,7 @@ void C4StartupNetListEntry::SetReference(C4Network2Reference *pRef, const bool f
 		AddStatusIcon(C4GUI::Ico_OfficialServer, LoadResStr(C4ResStrTableKey::IDS_NET_OFFICIALSERVER));
 	}
 	// list participating player names
-	sInfoText[4].Copy(std::format("{}: {}", LoadResStr(C4ResStrTableKey::IDS_CTL_PLAYER), iPlrCnt ? pRef->Parameters.PlayerInfos.GetActivePlayerNames(false).getData() : LoadResStr(C4ResStrTableKey::IDS_CTL_NONE)).c_str());
+	sInfoText[4].Copy(std::format("{}: {}", LoadResStr(C4ResStrTableKey::IDS_CTL_PLAYER), iPlrCnt ? C4WordFilter::Censor(pRef->Parameters.PlayerInfos.GetActivePlayerNames(false).getData()).c_str() : LoadResStr(C4ResStrTableKey::IDS_CTL_NONE)).c_str());
 	// disabled if join is not possible for some reason
 	if (!pRef->isJoinAllowed() || !pRef->isSameRelease())
 	{
@@ -791,6 +804,10 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	btnRecord->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_RECORD));
 	btnRecord->SetText(LoadResStr(C4ResStrTableKey::IDS_CTL_RECORD));
 	AddElement(btnRecord);
+	btnReport = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Comment, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnReport);
+	btnReport->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORTGAME_DESC));
+	btnReport->SetText(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT));
+	AddElement(btnReport);
 
 	// button area
 	C4GUI::CallbackButton<C4StartupNetDlg> *btn;
@@ -956,8 +973,10 @@ void C4StartupNetDlg::UpdateMasterserver()
 	// update button icon to current state
 	if (btnInternet) btnInternet->SetIcon(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff);
 	// creates masterserver object if masterserver is enabled; destroy otherwise
-	if (!Config.Network.IsInternetSearch() == !pMasterserverClient) return;
-	if (!Config.Network.IsInternetSearch())
+	// (not before the player has agreed to the rules, see OnSec1Timer)
+	const bool fSearch{Config.Network.IsInternetSearch() && C4GameRules::IsAccepted()};
+	if (fSearch == !!pMasterserverClient) return;
+	if (!fSearch)
 	{
 		delete pMasterserverClient;
 		pMasterserverClient = nullptr;
@@ -1253,6 +1272,19 @@ void C4StartupNetDlg::OnSec1Timer()
 	DiscoverClient.Execute(0);
 
 	UpdateList(false);
+
+	// Games of strangers: show the rules once. Without consent, the search stays off.
+	if (Config.Network.IsInternetSearch() && !C4GameRules::IsAccepted()) C4GameRules::Show();
+	else UpdateMasterserver();
+}
+
+void C4StartupNetDlg::OnBtnReport(C4GUI::Control *btn)
+{
+	const auto entry = static_cast<C4StartupNetListEntry *>(pGameSelList->GetSelectedItem());
+	if (entry && entry->GetReference())
+		C4ReportDlg::ShowForGame(*entry->GetReference());
+	else
+		GetScreen()->ShowMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_REPORTNOGAME), LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), C4GUI::Ico_Notify);
 }
 
 void C4StartupNetDlg::AddReferenceQuery(const char *szAddress, C4StartupNetListEntry::QueryType eQueryType)

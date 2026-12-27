@@ -19,6 +19,7 @@
 // see header for some additional information
 
 #include <C4PlayerInfo.h>
+#include "C4Moderation.h"
 
 #include <C4Game.h>
 #include <C4Config.h>
@@ -82,7 +83,7 @@ bool C4PlayerInfo::LoadFromLocalFile(const char *szFilename)
 	Grp.Close();
 	// set values
 	eType = C4PT_User;
-	sName.Copy(C4P.PrefName);
+	sName.CopyValidated(C4Moderation::GameName(C4P.PrefName).c_str());
 	this->szFilename = szFilename;
 	dwColor = dwOriginalColor = C4P.PrefColorDw & 0xffffff; // ignore alpha
 	dwAlternateColor = C4P.PrefColor2Dw & 0xffffff; // ignore alpha
@@ -178,6 +179,11 @@ void C4PlayerInfo::CompileFunc(StdCompiler *pComp)
 	// Names
 	pComp->Value(mkNamingAdapt(sName,       "Name",       ""));
 	pComp->Value(mkNamingAdapt(sForcedName, "ForcedName", ""));
+	if (pComp->isCompiler())
+	{
+		if (sName.getLength()) sName.CopyValidated(C4Moderation::GameName(sName.getData()).c_str());
+		if (sForcedName.getLength()) sForcedName.CopyValidated(C4Moderation::GameName(sForcedName.getData()).c_str());
+	}
 	pComp->Value(mkNamingAdapt(szFilename,  "Filename",   ""));
 
 	// Flags

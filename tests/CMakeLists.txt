@@ -28,3 +28,8 @@ endfunction ()
 add_test_target(NetDiscover
 	SOURCES src/C4NetIO.cpp src/C4Network2Address.cpp src/C4Network2Discover.cpp src/StdSync.cpp
 	LIBRARIES standard)
+
+add_test_target(WordFilter
+	SOURCES src/C4WordFilter.cpp
+	LIBRARIES standard)
+target_compile_definitions(test_WordFilter PRIVATE "LC_TEST_TEXT_PATH=\"${CMAKE_SOURCE_DIR}/planet\"")
