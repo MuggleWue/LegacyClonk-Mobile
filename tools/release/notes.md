@@ -1,4 +1,4 @@
-**Android** (7 oder neuer / 7 or newer): `LegacyClonk-@VERSION@.apk`
+**Android** (9 oder neuer / 9 or newer): `LegacyClonk-@VERSION@.apk`
 **Sailfish OS** (5.1 oder neuer, 64 Bit / 5.1 or newer, 64-bit): `harbour-legacyclonk-@VERSION@-1.aarch64.rpm`
 
 Datei laden, öffnen und die Installation erlauben. Für iPhone und iPad gibt es hier keine Datei, Apple verlangt dafür TestFlight.
