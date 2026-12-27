@@ -203,7 +203,15 @@ StdStrBuf C4RankSystem::GetRankName(int iRank, bool fReturnLastIfOver)
 			// extended rank composed of two parts
 			int iExtension = iRank / iRankNum - 1;
 			iRank = iRank % iRankNum;
-			sResult.Copy(fmt::sprintf(pszRankExtensions[iExtension], pszRankNames[iRank]).c_str());
+			try
+			{
+				sResult.Copy(fmt::sprintf(pszRankExtensions[iExtension], pszRankNames[iRank]).c_str());
+			}
+			catch (const fmt::format_error &)
+			{
+				// invalid extension in the rank file: Use the simple name
+				sResult.Ref(pszRankNames[iRank]);
+			}
 		}
 		else
 		{

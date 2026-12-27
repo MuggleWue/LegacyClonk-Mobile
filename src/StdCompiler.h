@@ -303,6 +303,19 @@ public:
 		throw CorruptException(getPosition(), std::vformat(message, std::make_format_args(args...)));
 	}
 
+	// Element counts read from files or the network have to be checked before allocating memory for them.
+	// Resets the count, so the object can still be destroyed.
+	static constexpr int32_t MaxCount{100000};
+	template<typename T>
+	void CheckCount(T &count, const int32_t max = MaxCount)
+	{
+		if (std::cmp_less(count, 0) || std::cmp_greater(count, max))
+		{
+			count = 0;
+			excCorrupt("element count out of range");
+		}
+	}
+
 public:
 	// * Warnings
 	typedef void(*WarnCBT)(void *, const char *, const char *);

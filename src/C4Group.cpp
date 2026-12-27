@@ -133,7 +133,7 @@ bool C4Group_CopyItem(const char *szSource, const char *szTarget1, bool fNoSort,
 	if (!szSource || !szSource[0] || !szTarget[0]) return false;
 
 	// Backslash terminator indicates target is a path only (append filename)
-	if (szTarget[SLen(szTarget) - 1] == DirectorySeparator) SAppend(GetFilename(szSource), szTarget);
+	if (szTarget[SLen(szTarget) - 1] == DirectorySeparator) SAppend(GetFilename(szSource), szTarget, _MAX_PATH);
 
 	// Check for identical source and target
 	// Note that attributes aren't reset here
@@ -153,7 +153,7 @@ bool C4Group_CopyItem(const char *szSource, const char *szTarget1, bool fNoSort,
 	// Temp filename
 	char szTempFilename[_MAX_PATH + 1];
 	SCopy(C4Group_TempPath, szTempFilename, _MAX_PATH);
-	SAppend(GetFilename(szSource), szTempFilename);
+	SAppend(GetFilename(szSource), szTempFilename, _MAX_PATH - 4);
 	MakeTempFilename(szTempFilename);
 
 	// Extract source to temp file
@@ -180,7 +180,7 @@ bool C4Group_MoveItem(const char *szSource, const char *szTarget1, bool fNoSort)
 	if (!szSource || !szSource[0] || !szTarget[0]) return false;
 
 	// Backslash terminator indicates target is a path only (append filename)
-	if (szTarget[SLen(szTarget) - 1] == DirectorySeparator) SAppend(GetFilename(szSource), szTarget);
+	if (szTarget[SLen(szTarget) - 1] == DirectorySeparator) SAppend(GetFilename(szSource), szTarget, _MAX_PATH);
 
 	// Check for identical source and target
 	if (ItemIdentical(szSource, szTarget)) return true;
@@ -201,7 +201,7 @@ bool C4Group_MoveItem(const char *szSource, const char *szTarget1, bool fNoSort)
 	// Temp filename
 	char szTempFilename[_MAX_PATH + 1];
 	SCopy(C4Group_TempPath, szTempFilename, _MAX_PATH);
-	SAppend(GetFilename(szSource), szTempFilename);
+	SAppend(GetFilename(szSource), szTempFilename, _MAX_PATH - 4);
 	MakeTempFilename(szTempFilename);
 
 	// Extract source to temp file
@@ -658,8 +658,8 @@ bool C4Group::Open(const char *szGroupName, bool fCreate, const OpenFlags openFl
 	if (!szGroupName) return Error("Open: Null filename");
 	if (!szGroupName[0]) return Error("Open: Empty filename");
 
-	char szGroupNameN[_MAX_FNAME];
-	SCopy(szGroupName, szGroupNameN, _MAX_FNAME);
+	char szGroupNameN[_MAX_PATH + 1];
+	SCopy(szGroupName, szGroupNameN, _MAX_PATH);
 	// Convert to native path
 	SReplaceChar(szGroupNameN, '\\', DirectorySeparator);
 
@@ -683,19 +683,23 @@ bool C4Group::Open(const char *szGroupName, bool fCreate, const OpenFlags openFl
 			// Init
 			Init();
 			Status = GRPF_File; Modified = true;
-			SCopy(szGroupNameN, FileName, _MAX_FNAME);
+			SCopy(szGroupNameN, FileName, _MAX_PATH);
 			return true;
 		}
 	}
 
 	// While not a real reference (child group), trace back to mother group or folder.
 	// Open mother and child in exclusive mode.
-	char szRealGroup[_MAX_FNAME];
-	SCopy(szGroupNameN, szRealGroup, _MAX_FNAME);
+	char szRealGroup[_MAX_PATH + 1];
+	SCopy(szGroupNameN, szRealGroup, _MAX_PATH);
 	do
 	{
 		if (!TruncatePath(szRealGroup)) return Error("Open: File not found");
 	} while (!FileExists(szRealGroup));
+
+	// Child names can't contain wildcards
+	const char *const childName{szGroupNameN + SLen(szRealGroup) + 1};
+	if (SCharCount('*', childName)) return Error("Open: No wildcards allowed");
 
 	// Open mother and child in exclusive mode
 	auto *const mother = new C4Group;
@@ -703,10 +707,11 @@ bool C4Group::Open(const char *szGroupName, bool fCreate, const OpenFlags openFl
 
 	if (!mother->Open(szRealGroup))
 	{
+		delete mother;
 		Clear(); return Error("Open: Cannot open mother");
 	}
 
-	if (!OpenAsChild(mother, szGroupNameN + SLen(szRealGroup) + 1, true))
+	if (!OpenAsChild(mother, childName, true))
 	{
 		Clear(); return Error("Open:: Cannot open as child");
 	}
@@ -719,7 +724,7 @@ bool C4Group::OpenReal(const char *szFilename)
 {
 	// Get original filename
 	if (!szFilename) return false;
-	SCopy(szFilename, FileName, _MAX_FNAME);
+	SCopy(szFilename, FileName, _MAX_PATH);
 	MakeOriginalFilename(FileName);
 
 	// Folder
@@ -749,8 +754,28 @@ bool C4Group::OpenReal(const char *szFilename)
 	return Error("OpenReal: Not a valid group");
 }
 
-bool C4Group::OpenRealGrpFile()
+// Header and entry data come from a file that may be damaged or made to cause harm
 
+static void TerminateStrings(C4GroupHeader &head)
+{
+	head.id[std::size(head.id) - 1] = '\0';
+	head.Maker[std::size(head.Maker) - 1] = '\0';
+	head.Password[std::size(head.Password) - 1] = '\0';
+}
+
+// totalSize is the size of all entries up to this one
+static bool CheckEntryCore(C4GroupEntryCore &core, std::int64_t &totalSize)
+{
+	core.FileName[std::min<std::size_t>(_MAX_FNAME, std::size(core.FileName) - 1)] = '\0';
+	if (core.Size < 0) return false;
+	totalSize += core.Size;
+	// filename validation: Prevent overwriting of user stuff by malicious groups
+	C4InVal::ValidateFilename(core.FileName);
+	// offsets have to fit
+	return totalSize <= std::numeric_limits<std::int32_t>::max();
+}
+
+bool C4Group::OpenRealGrpFile()
 {
 	int cnt, file_entries;
 	C4GroupEntryCore corebuf;
@@ -761,6 +786,7 @@ bool C4Group::OpenRealGrpFile()
 	// Read header
 	if (!StdFile.Read(reinterpret_cast<uint8_t *>(&Head), sizeof(C4GroupHeader))) return Error("OpenRealGrpFile: Error reading header");
 	MemScramble(reinterpret_cast<uint8_t *>(&Head), sizeof(C4GroupHeader));
+	TerminateStrings(Head);
 	EntryOffset += sizeof(C4GroupHeader);
 
 	// Check Header
@@ -771,10 +797,11 @@ bool C4Group::OpenRealGrpFile()
 	// Read Entries
 	file_entries = Head.Entries;
 	Head.Entries = 0; // Reset, will be recounted by AddEntry
+	std::int64_t totalSize{0};
 	for (cnt = 0; cnt < file_entries; cnt++)
 	{
 		if (!StdFile.Read(reinterpret_cast<uint8_t *>(&corebuf), sizeof(C4GroupEntryCore))) return Error("OpenRealGrpFile: Error reading entries");
-		C4InVal::ValidateFilename(corebuf.FileName); // filename validation: Prevent overwriting of user stuff by malicuous groups
+		if (!CheckEntryCore(corebuf, totalSize)) return Error("OpenRealGrpFile: Invalid entry");
 		EntryOffset += sizeof(C4GroupEntryCore);
 		if (!AddEntry(C4GRES_InGroup, !!corebuf.ChildGroup,
 			corebuf.FileName, corebuf.Size, corebuf.Time,
@@ -808,11 +835,11 @@ bool C4Group::AddEntry(int status,
 		StdFile.Close();
 
 		// Get path to target folder file
-		char tfname[_MAX_FNAME];
-		SCopy(FileName, tfname, _MAX_FNAME);
+		char tfname[_MAX_PATH + 1];
+		SCopy(FileName, tfname, _MAX_PATH);
 		AppendBackslash(tfname);
-		if (entryname) SAppend(entryname, tfname);
-		else SAppend(GetFilename(fname), tfname);
+		if (entryname) SAppend(entryname, tfname, _MAX_PATH);
+		else SAppend(GetFilename(fname), tfname, _MAX_PATH);
 
 		switch (status)
 		{
@@ -877,7 +904,7 @@ bool C4Group::AddEntry(int status,
 	if (lentry) nentry->Offset = lentry->Offset + lentry->Size;
 
 	// Init list entry data
-	SCopy(fname, nentry->DiskPath, _MAX_FNAME);
+	SCopy(fname, nentry->DiskPath, _MAX_PATH);
 	nentry->Status = status;
 	nentry->bpMemBuf = membuf;
 	nentry->Next = nullptr;
@@ -967,7 +994,7 @@ bool C4Group::Save(bool fReOpen)
 	int cscore;
 	C4GroupEntryCore *save_core;
 	C4GroupEntry *centry;
-	char szTempFileName[_MAX_FNAME + 1], szGrpFileName[_MAX_FNAME + 1];
+	char szTempFileName[_MAX_PATH + 1], szGrpFileName[_MAX_PATH + 1];
 
 	// Create temporary core list with new actual offsets to be saved
 	save_core = new C4GroupEntryCore[Head.Entries];
@@ -983,8 +1010,9 @@ bool C4Group::Save(bool fReOpen)
 		}
 
 	// Create target temp file (in working directory!)
-	SCopy(FileName, szGrpFileName, _MAX_FNAME);
-	SCopy(GetFilename(FileName), szTempFileName, _MAX_FNAME);
+	SCopy(FileName, szGrpFileName, _MAX_PATH);
+	// (leave space for the temp extensions)
+	SCopy(GetFilename(FileName), szTempFileName, _MAX_PATH - 8);
 	MakeTempFilename(szTempFileName);
 	// (Temp file must not have the same name as the group.)
 	if (SEqual(szTempFileName, szGrpFileName))
@@ -1104,8 +1132,8 @@ bool C4Group::AppendEntry2StdFile(C4GroupEntry *centry, CStdFile &hTarget)
 
 	case C4GRES_OnDisk: // Copy/move from disk item to std file
 	{
-		char szFileSource[_MAX_FNAME + 1];
-		SCopy(centry->DiskPath, szFileSource, _MAX_FNAME);
+		char szFileSource[_MAX_PATH + 1];
+		SCopy(centry->DiskPath, szFileSource, _MAX_PATH);
 
 		// Disk item is a directory
 		if (DirectoryExists(centry->DiskPath))
@@ -1420,13 +1448,13 @@ bool C4Group::Merge(const char *szFolders)
 	if (StdOutput) std::println("{}...", fMove ? "Moving" : "Adding");
 
 	// Add files & directories
-	char szFileName[_MAX_FNAME + 1];
+	char szFileName[_MAX_PATH + 1];
 	int iFileCount = 0;
 	DirectoryIterator i;
 
 	// Process segmented path & search wildcards
 	char cSeparator = (SCharCount(';', szFolders) ? ';' : '|');
-	for (int cseg = 0; SCopySegment(szFolders, cseg, szFileName, cSeparator, _MAX_FNAME); cseg++)
+	for (int cseg = 0; SCopySegment(szFolders, cseg, szFileName, cSeparator, _MAX_PATH); cseg++)
 	{
 		i.Reset(szFileName);
 		while (*i)
@@ -1529,8 +1557,8 @@ bool C4Group::Delete(const char *szFiles, bool fRecursive)
 	{
 		char cSeparator = (SCharCount(';', szFiles) ? ';' : '|');
 		bool success = true;
-		char filespec[_MAX_FNAME + 1];
-		for (int cseg = 0; SCopySegment(szFiles, cseg, filespec, cSeparator, _MAX_FNAME); cseg++)
+		char filespec[_MAX_PATH + 1];
+		for (int cseg = 0; SCopySegment(szFiles, cseg, filespec, cSeparator, _MAX_PATH); cseg++)
 			if (!Delete(filespec, fRecursive))
 				success = false;
 		return success; // Would be nicer to return the file count and add up all counts from recursive actions...
@@ -1615,7 +1643,7 @@ bool C4Group::DeleteEntry(const char *szFilename, bool fRecycle)
 		break;
 	case GRPF_Folder:
 		StdFile.Close();
-		char szPath[_MAX_FNAME + 1];
+		char szPath[_MAX_PATH + 1];
 		FormatWithNull(szPath, "{}" DirSep "{}", +FileName, szFilename);
 
 		if (fRecycle)
@@ -1649,9 +1677,9 @@ bool C4Group::Rename(const char *szFile, const char *szNewName)
 		break;
 	case GRPF_Folder:
 		StdFile.Close();
-		char path[_MAX_FNAME + 1]; SCopy(FileName, path, _MAX_PATH - 1);
+		char path[_MAX_PATH + 1]; SCopy(FileName, path, _MAX_PATH - 1);
 		AppendBackslash(path); SAppend(szFile, path, _MAX_PATH);
-		char path2[_MAX_FNAME + 1]; SCopy(FileName, path2, _MAX_PATH - 1);
+		char path2[_MAX_PATH + 1]; SCopy(FileName, path2, _MAX_PATH - 1);
 		AppendBackslash(path2); SAppend(szNewName, path2, _MAX_PATH);
 		if (!RenameFile(path, path2)) return Error("Rename: Failure");
 		break;
@@ -1724,20 +1752,20 @@ bool C4Group::ExtractEntry(const char *szFilename, const char *szExtractTo)
 {
 	CStdFile tfile;
 	CStdFile hDummy;
-	char szTempFName[_MAX_FNAME + 1], szTargetFName[_MAX_FNAME + 1];
+	char szTempFName[_MAX_PATH + 1], szTargetFName[_MAX_PATH + 1];
 
 	// Target file name
 	if (szExtractTo)
 	{
-		SCopy(szExtractTo, szTargetFName, _MAX_FNAME - 1);
+		SCopy(szExtractTo, szTargetFName, _MAX_PATH - 1);
 		if (DirectoryExists(szTargetFName))
 		{
 			AppendBackslash(szTargetFName);
-			SAppend(szFilename, szTargetFName, _MAX_FNAME);
+			SAppend(szFilename, szTargetFName, _MAX_PATH);
 		}
 	}
 	else
-		SCopy(szFilename, szTargetFName, _MAX_FNAME);
+		SCopy(szFilename, szTargetFName, _MAX_PATH);
 
 	// Extract
 	switch (Status)
@@ -1749,7 +1777,8 @@ bool C4Group::ExtractEntry(const char *szFilename, const char *szExtractTo)
 		// Create dummy file to reserve target file name
 		hDummy.Save(szTargetFName, reinterpret_cast<const unsigned char *>("Dummy"), 5, false, pEntry->Executable, true);
 		// Make temp target file name
-		SCopy(szTargetFName, szTempFName, _MAX_FNAME);
+		// (leave space for the temp extension)
+		SCopy(szTargetFName, szTempFName, _MAX_PATH - 4);
 		MakeTempFilename(szTempFName);
 		// Create temp target file
 		if (!tfile.Create(szTempFName, !!pEntry->ChildGroup, !!pEntry->Executable))
@@ -1786,7 +1815,7 @@ bool C4Group::ExtractEntry(const char *szFilename, const char *szExtractTo)
 #endif
 		break;
 	case GRPF_Folder: // Copy item from folder to target
-		char szPath[_MAX_FNAME + 1];
+		char szPath[_MAX_PATH + 1];
 		FormatWithNull(szPath, "{}" DirSep "{}", +FileName, szFilename);
 		if (!CopyItem(szPath, szTargetFName))
 			return Error("ExtractEntry: Cannot copy item");
@@ -1808,8 +1837,8 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 
 	if (SCharCount(DirectorySeparator, szEntryName))
 	{
-		char mothername[_MAX_FNAME + 1];
-		SCopyUntil(szEntryName, mothername, DirectorySeparator, _MAX_FNAME);
+		char mothername[_MAX_PATH + 1];
+		SCopyUntil(szEntryName, mothername, DirectorySeparator, _MAX_PATH);
 
 		C4Group *pMother2;
 		pMother2 = new C4Group;
@@ -1823,16 +1852,16 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 	}
 
 	// Init
-	SCopy(szEntryName, FileName, _MAX_FNAME);
+	SCopy(szEntryName, FileName, _MAX_PATH);
 	Mother = pMother;
 	ExclusiveChild = fExclusive;
 
 	// Folder: Simply set status and return
-	char path[_MAX_FNAME + 1];
-	SCopy(GetFullName().getData(), path, _MAX_FNAME);
+	char path[_MAX_PATH + 1];
+	SCopy(GetFullName().getData(), path, _MAX_PATH);
 	if (DirectoryExists(path))
 	{
-		SCopy(path, FileName, _MAX_FNAME);
+		SCopy(path, FileName, _MAX_PATH);
 		SCopy("Open directory", Head.Maker, C4GroupMaxMaker);
 		Status = GRPF_Folder;
 		ResetSearch();
@@ -1869,6 +1898,7 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 		CloseExclusiveMother(); Clear(); return Error("OpenAsChild: Entry reading error");
 	}
 	MemScramble(reinterpret_cast<uint8_t *>(&Head), sizeof(C4GroupHeader));
+	TerminateStrings(Head);
 	EntryOffset += sizeof(C4GroupHeader);
 
 	// Check Header
@@ -1882,6 +1912,7 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 	C4GroupEntryCore corebuf;
 	int file_entries = Head.Entries;
 	Head.Entries = 0; // Reset, will be recounted by AddEntry
+	std::int64_t totalSize{0};
 	for (int cnt = 0; cnt < file_entries; cnt++)
 	{
 		if (!Mother->Read(&corebuf, sizeof(C4GroupEntryCore)))
@@ -1889,10 +1920,14 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 			CloseExclusiveMother(); Clear(); return Error("OpenAsChild: Entry reading error");
 		}
 		EntryOffset += sizeof(C4GroupEntryCore);
+		if (!CheckEntryCore(corebuf, totalSize))
+		{
+			CloseExclusiveMother(); Clear(); return Error("OpenAsChild: Invalid entry");
+		}
 		if (!AddEntry(C4GRES_InGroup, !!corebuf.ChildGroup,
 			corebuf.FileName, corebuf.Size, corebuf.Time,
 			corebuf.HasCRC, corebuf.CRC,
-			nullptr, nullptr, false, false,
+			corebuf.FileName, nullptr, false, false,
 			!!corebuf.Executable))
 		{
 			CloseExclusiveMother(); Clear(); return Error("OpenAsChild: Insufficient memory");
@@ -1964,8 +1999,8 @@ bool C4Group::SetFilePtr2Entry(const char *szName, C4Group *pByChild)
 
 	case GRPF_Folder:
 		StdFile.Close();
-		char path[_MAX_FNAME + 1]; SCopy(FileName, path, _MAX_FNAME);
-		AppendBackslash(path); SAppend(szName, path);
+		char path[_MAX_PATH + 1]; SCopy(FileName, path, _MAX_PATH);
+		AppendBackslash(path); SAppend(szName, path, _MAX_PATH);
 		bool childgroup = C4Group_IsGroup(path);
 		bool fSuccess = StdFile.Open(path, !!childgroup);
 		return fSuccess;
@@ -1992,7 +2027,7 @@ bool C4Group::FindNextEntry(const char *szWildCard,
 	if (fStartAtFilename) FindEntry(sFileName);
 
 	if (!(centry = SearchNextEntry(szWildCard))) return false;
-	if (sFileName) SCopy(centry->FileName, sFileName);
+	if (sFileName) SCopy(centry->FileName, sFileName); // (never longer than _MAX_FNAME)
 	if (iSize) *iSize = centry->Size;
 	if (fChild) *fChild = !!centry->ChildGroup;
 	return true;
@@ -2007,14 +2042,14 @@ bool C4Group::Add(const char *szFiles)
 	if (StdOutput) std::println("{}...", fMove ? "Moving" : "Adding");
 
 	// Add files & directories
-	char szFileName[_MAX_FNAME + 1];
+	char szFileName[_MAX_PATH + 1];
 	int iFileCount = 0;
 	long lAttrib = 0x037; // _A_ALL
 	struct _finddata_t fdt; intptr_t fdthnd;
 
 	// Process segmented path & search wildcards
 	char cSeparator = (SCharCount(';', szFiles) ? ';' : '|');
-	for (int cseg = 0; SCopySegment(szFiles, cseg, szFileName, cSeparator, _MAX_FNAME); cseg++)
+	for (int cseg = 0; SCopySegment(szFiles, cseg, szFileName, cSeparator, _MAX_PATH); cseg++)
 		if ((fdthnd = _findfirst((char *)szFileName, &fdt)) >= 0)
 		{
 			do
@@ -2024,8 +2059,8 @@ bool C4Group::Add(const char *szFiles)
 					// ignore
 					if (fdt.name[0] == '.') continue;
 					// Compose item path
-					SCopy(szFiles, szFileName, _MAX_FNAME); *GetFilename(szFileName) = 0;
-					SAppend(fdt.name, szFileName, _MAX_FNAME);
+					SCopy(szFiles, szFileName, _MAX_PATH); *GetFilename(szFileName) = 0;
+					SAppend(fdt.name, szFileName, _MAX_PATH);
 					// File count
 					iFileCount++;
 					// Process output & callback
@@ -2050,14 +2085,14 @@ bool C4Group::Move(const char *szFiles)
 	if (StdOutput) std::println("{}...", fMove ? "Moving" : "Adding");
 
 	// Add files & directories
-	char szFileName[_MAX_FNAME + 1];
+	char szFileName[_MAX_PATH + 1];
 	int iFileCount = 0;
 	long lAttrib = 0x037; // _A_ALL
 	struct _finddata_t fdt; intptr_t fdthnd;
 
 	// Process segmented path & search wildcards
 	char cSeparator = (SCharCount(';', szFiles) ? ';' : '|');
-	for (int cseg = 0; SCopySegment(szFiles, cseg, szFileName, cSeparator, _MAX_FNAME); cseg++)
+	for (int cseg = 0; SCopySegment(szFiles, cseg, szFileName, cSeparator, _MAX_PATH); cseg++)
 		if ((fdthnd = _findfirst((char *)szFileName, &fdt)) >= 0)
 		{
 			do
@@ -2067,8 +2102,8 @@ bool C4Group::Move(const char *szFiles)
 					// ignore
 					if (fdt.name[0] == '.') continue;
 					// Compose item path
-					SCopy(szFiles, szFileName, _MAX_FNAME); *GetFilename(szFileName) = 0;
-					SAppend(fdt.name, szFileName, _MAX_FNAME);
+					SCopy(szFiles, szFileName, _MAX_PATH); *GetFilename(szFileName) = 0;
+					SAppend(fdt.name, szFileName, _MAX_PATH);
 					// File count
 					iFileCount++;
 					// Process output & callback
@@ -2199,7 +2234,7 @@ uint32_t C4Group::EntryTime(const char *szFilename)
 		if (pEntry) iTime = pEntry->Time;
 		break;
 	case GRPF_Folder:
-		char szPath[_MAX_FNAME + 1];
+		char szPath[_MAX_PATH + 1];
 		FormatWithNull(szPath, "{}" DirSep "{}", +FileName, szFilename);
 		iTime = FileTime(szPath);
 		break;

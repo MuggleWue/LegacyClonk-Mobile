@@ -140,7 +140,7 @@ protected:
 public:
 	int32_t getChunkCnt()        const { return iChunkCnt; }
 	int32_t getPresentChunkCnt() const { return iPresentChunkCnt; }
-	int32_t getPresentPercent()  const { return iPresentChunkCnt * 100 / iChunkCnt; }
+	int32_t getPresentPercent()  const { return iChunkCnt ? static_cast<int32_t>(int64_t{iPresentChunkCnt} * 100 / iChunkCnt) : 100; }
 	bool    isComplete()         const { return iPresentChunkCnt == iChunkCnt; }
 
 	void SetIncomplete(int32_t iChunkCnt);

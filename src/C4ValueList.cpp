@@ -128,6 +128,7 @@ void C4ValueList::CompileFunc(class StdCompiler *pComp)
 		if (pComp->isCompiler())
 		{
 			// Allocate
+			pComp->CheckCount(size, MaxSize);
 			this->SetSize(size);
 			// Values
 			pComp->Value(mkArrayAdaptS(values.data(), size, C4Value()));

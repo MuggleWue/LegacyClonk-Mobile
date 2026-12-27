@@ -269,6 +269,12 @@ void C4Scoreboard::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(iRows,    "Rows",    0));
 	pComp->Value(mkNamingAdapt(iCols,    "Cols",    0));
 	pComp->Value(mkNamingAdapt(iDlgShow, "DlgShow", 0));
+	if (fCompiler)
+	{
+		// the product is limited as well, as it determines the allocation size
+		pComp->CheckCount(iRows);
+		pComp->CheckCount(iCols, iRows ? StdCompiler::MaxCount / iRows : StdCompiler::MaxCount);
+	}
 	if (iRows * iCols)
 	{
 		if (fCompiler) pEntries = new Entry[iRows * iCols];

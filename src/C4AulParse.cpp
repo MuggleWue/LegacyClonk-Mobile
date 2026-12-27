@@ -139,7 +139,7 @@ public:
 
 	C4AulScriptFunc *Fn; C4AulScript *a;
 	const char *SPos; // current position in the script
-	char Idtf[C4AUL_MAX_Identifier]; // current identifier
+	char Idtf[C4AUL_MAX_Identifier + 1]; // current identifier
 	C4AulTokenType TokenType; // current token type
 	std::intptr_t cInt; // current int constant (std::intptr_t for compatibility with x86_64)
 	bool Done; // done parsing?
@@ -786,6 +786,9 @@ C4AulTokenType C4AulParseState::GetNextToken(char *pToken, std::intptr_t *pInt, 
 				*pInt = reinterpret_cast<std::intptr_t>(pString);
 				return ATT_STRING;
 			}
+			// end of script? (has to be checked for too long strings as well)
+			if (C == 0)
+				throw C4AulParseError(this, "string not closed");
 			// check: enough buffer space?
 			if (pStrPos - StrBuff >= C4AUL_MAX_String)
 				StrictError("string too long", C4AulScriptStrict::STRICT3);
@@ -1656,7 +1659,7 @@ void C4AulParseState::Parse_FuncHead()
 			{
 				UnexpectedToken("parameter or closing bracket");
 			}
-			char TypeIdtf[C4AUL_MAX_Identifier] = ""; // current identifier
+			char TypeIdtf[C4AUL_MAX_Identifier + 1] = ""; // current identifier
 			if (TokenType == ATT_IDTF)
 			{
 				SCopy(Idtf, TypeIdtf);
@@ -1737,7 +1740,7 @@ void C4AulParseState::Parse_FuncHead()
 		if (a->Engine->GlobalNamedNames.GetItemNr(Idtf) != -1)
 			throw C4AulParseError(this, "function definition: name already in use (global variable)");
 	}
-	char FuncIdtf[C4AUL_MAX_Identifier] = ""; // current identifier
+	char FuncIdtf[C4AUL_MAX_Identifier + 1] = ""; // current identifier
 	SCopy(Idtf, FuncIdtf);
 	Shift();
 	if (TokenType != ATT_COLON)
@@ -3386,7 +3389,7 @@ void C4AulParseState::Parse_Const()
 	// get global constant definition(s)
 	while (1)
 	{
-		char Name[C4AUL_MAX_Identifier] = ""; // current identifier
+		char Name[C4AUL_MAX_Identifier + 1] = ""; // current identifier
 		// get desired variable name
 		if (TokenType != ATT_IDTF)
 			UnexpectedToken("constant name");

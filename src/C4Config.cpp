@@ -41,6 +41,10 @@
 #include <clocale>
 #endif
 
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+
 #include <format>
 
 bool isGermanSystem()
@@ -599,6 +603,10 @@ bool C4Config::Save()
 			IniWrite.Decompile(*this);
 			const std::string output{IniWrite.getOutput()};
 			StdStrBuf{output.c_str(), output.size(), false}.SaveToFile(filename.getData());
+#ifndef _WIN32
+			// The file contains login data, so other users of the device must not read it
+			chmod(filename.getData(), S_IRUSR | S_IWUSR);
+#endif
 		}
 	}
 	catch ([[maybe_unused]] const StdCompiler::Exception &e)

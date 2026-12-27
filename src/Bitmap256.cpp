@@ -33,6 +33,14 @@ void CBitmapInfo::Default()
 	Info = {};
 }
 
+bool CBitmapInfo::HasValidSize() const
+{
+	static constexpr int MaxSize{65536}, MaxPixels{16384 * 16384};
+	return Info.biWidth > 0 && Info.biHeight > 0
+		&& Info.biWidth <= MaxSize && Info.biHeight <= MaxSize
+		&& static_cast<std::int64_t>(Info.biWidth) * Info.biHeight <= MaxPixels;
+}
+
 int CBitmapInfo::FileBitsOffset()
 {
 	return Head.bfOffBits - sizeof(CBitmapInfo);

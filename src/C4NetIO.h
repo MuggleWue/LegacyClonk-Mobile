@@ -44,6 +44,9 @@ public:
 
 	using addr_t = C4Network2EndpointAddress;
 
+	// Largest packet accepted from a peer. Bigger files are transferred in chunks, so no regular packet gets near this.
+	static constexpr std::uint32_t MaxPacketSize{32 * 1024 * 1024};
+
 	static std::vector<C4Network2HostAddress> GetLocalAddresses(bool unsorted = false);
 	static void SortAddresses(std::vector<C4Network2Address> &addresses);
 
@@ -144,7 +147,7 @@ protected:
 public:
 	const C4NetIO::addr_t &getAddr() const { return addr; }
 
-	uint8_t getStatus() const { return getSize() ? *getPtr<char>() : 0; }
+	uint8_t getStatus() const { return getSize() ? *getPtr<uint8_t>() : 0; }
 	StdBuf  getPBuf()   const { return getSize() ? getPart(1, getSize() - 1) : getRef(); }
 	const char *getPData() const { return getSize() ? getPtr<char>(1) : nullptr; }
 	std::size_t getPSize() const { return getSize() ? getSize() - 1 : 0; }

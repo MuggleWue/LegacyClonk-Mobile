@@ -342,6 +342,25 @@ private:
 
 C4AulExec AulExec;
 
+// Results that C++ leaves undefined, but that must be the same on all devices in network games
+
+// The quotient of the smallest integer and -1 doesn't fit into an integer and aborts the program on some processors
+static C4ValueInt DivideInt(const C4ValueInt a, const C4ValueInt b)
+{
+	return static_cast<C4ValueInt>(static_cast<std::int64_t>(a) / b);
+}
+
+static C4ValueInt ModuloInt(const C4ValueInt a, const C4ValueInt b)
+{
+	return static_cast<C4ValueInt>(static_cast<std::int64_t>(a) % b);
+}
+
+// Only the lower five bits count, as on x86 and 64 bit ARM processors. 32 bit ARM processors would use eight.
+static C4ValueInt ShiftCount(const C4ValueInt count)
+{
+	return count & 31;
+}
+
 C4Value C4AulExec::Exec(C4AulScriptFunc *pSFunc, C4Object *pObj, const C4Value *pnPars, bool fPassErrors, bool fTemporaryScript)
 {
 	// Push parameters
@@ -517,7 +536,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 				CheckOpPars<C4V_Any, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
 				if (pPar2->_getInt())
-					pPar1->SetInt(pPar1->_getInt() / pPar2->_getInt());
+					pPar1->SetInt(DivideInt(pPar1->_getInt(), pPar2->_getInt()));
 				else
 					pPar1->Set0();
 				PopValue();
@@ -536,7 +555,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 				CheckOpPars<C4V_Any, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
 				if (pPar2->_getInt())
-					pPar1->SetInt(pPar1->_getInt() % pPar2->_getInt());
+					pPar1->SetInt(ModuloInt(pPar1->_getInt(), pPar2->_getInt()));
 				else
 					pPar1->Set0();
 				PopValue();
@@ -562,7 +581,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 			{
 				CheckOpPars<C4V_Any, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
-				pPar1->SetInt(pPar1->_getInt() << pPar2->_getInt());
+				pPar1->SetInt(pPar1->_getInt() << ShiftCount(pPar2->_getInt()));
 				PopValue();
 				break;
 			}
@@ -570,7 +589,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 			{
 				CheckOpPars<C4V_Any, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
-				pPar1->SetInt(pPar1->_getInt() >> pPar2->_getInt());
+				pPar1->SetInt(pPar1->_getInt() >> ShiftCount(pPar2->_getInt()));
 				PopValue();
 				break;
 			}
@@ -784,7 +803,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 			{
 				CheckOpPars<C4V_Int, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
-				pPar1->GetData().Int = pPar2->_getInt() ? pPar1->GetData().Int / pPar2->_getInt() : 0;
+				pPar1->GetData().Int = pPar2->_getInt() ? DivideInt(pPar1->GetData().Int, pPar2->_getInt()) : 0;
 				pPar1->HintType(C4V_Int);
 				PopValue();
 				break;
@@ -793,7 +812,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 			{
 				CheckOpPars<C4V_Int, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
-				pPar1->GetData().Int = pPar2->_getInt() ? pPar1->GetData().Int % pPar2->_getInt() : 0;
+				pPar1->GetData().Int = pPar2->_getInt() ? ModuloInt(pPar1->GetData().Int, pPar2->_getInt()) : 0;
 				pPar1->HintType(C4V_Int);
 				PopValue();
 				break;
@@ -820,7 +839,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 			{
 				CheckOpPars<C4V_Int, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
-				pPar1->GetData().Int <<= pPar2->_getInt();
+				pPar1->GetData().Int <<= ShiftCount(pPar2->_getInt());
 				pPar1->HintType(C4V_Int);
 				PopValue();
 				break;
@@ -829,7 +848,7 @@ C4Value C4AulExec::Exec(C4AulBCC *pCPos, bool fPassErrors)
 			{
 				CheckOpPars<C4V_Int, C4V_Any, false, false>(pCPos->bccX);
 				C4Value *pPar1 = pCurVal - 1, *pPar2 = pCurVal;
-				pPar1->GetData().Int >>= pPar2->_getInt();
+				pPar1->GetData().Int >>= ShiftCount(pPar2->_getInt());
 				pPar1->HintType(C4V_Int);
 				PopValue();
 				break;

@@ -201,6 +201,8 @@ bool C4Network2Client::DoTCPSimultaneousOpen(C4Network2IO *const pIO, const C4Ne
 		// We need to know an address that works.
 		if (bindAddr.IsNull()) return false;
 		bindAddr.SetPort(0);
+		// TCP might be disabled
+		if (!NetIOTCP) return false;
 		tcpSimOpenSocket = NetIOTCP->Bind(bindAddr);
 		if (!tcpSimOpenSocket) return false;
 		const auto &boundAddr = tcpSimOpenSocket->GetAddress();

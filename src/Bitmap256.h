@@ -68,6 +68,9 @@ public:
 	CBitmapInfo();
 	void Default();
 
+	// checks the size given by the file before allocating memory for it
+	bool HasValidSize() const;
+
 public:
 	BITMAPFILEHEADER Head;
 	BITMAPINFOHEADER Info;

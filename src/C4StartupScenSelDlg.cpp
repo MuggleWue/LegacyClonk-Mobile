@@ -205,7 +205,8 @@ void C4MapFolderData::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		while (iOldScenCount--) delete ppScenList[iOldScenCount];
-		delete[] ppScenList;
+		delete[] ppScenList; ppScenList = nullptr;
+		pComp->CheckCount(iScenCount);
 		if (iScenCount)
 		{
 			ppScenList = new Scenario *[iScenCount]{};
@@ -224,7 +225,8 @@ void C4MapFolderData::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		while (iOldAccesGfxCount--) delete ppAccessGfxList[iOldAccesGfxCount];
-		delete[] ppAccessGfxList;
+		delete[] ppAccessGfxList; ppAccessGfxList = nullptr;
+		pComp->CheckCount(iAccessGfxCount);
 		if (iAccessGfxCount)
 		{
 			ppAccessGfxList = new AccessGfx *[iAccessGfxCount]{};

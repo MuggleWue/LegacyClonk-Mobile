@@ -327,6 +327,16 @@ void C4ControlScript::CompileFunc(StdCompiler *pComp)
 
 // *** C4ControlPlayerSelect
 
+// the object count comes from the network, so it has to be checked before allocating memory for it
+static void CheckObjectCount(const int32_t count, StdCompiler &comp)
+{
+	static constexpr int32_t MaxObjectCount{1000000};
+	if (comp.isCompiler() && (count < 0 || count > MaxObjectCount))
+	{
+		comp.excCorrupt("object count out of range");
+	}
+}
+
 C4ControlPlayerSelect::C4ControlPlayerSelect(int32_t iPlr, const C4ObjectList &Objs)
 	: iPlr(iPlr), iObjCnt(Objs.ObjectCount())
 {
@@ -370,6 +380,7 @@ void C4ControlPlayerSelect::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(iPlr,    "Player", -1));
 	pComp->Value(mkNamingAdapt(iObjCnt, "ObjCnt",  0));
+	CheckObjectCount(iObjCnt, *pComp);
 	// Compile array
 	if (pComp->isCompiler())
 	{
@@ -471,12 +482,13 @@ void C4ControlSyncCheck::Execute(const std::shared_ptr<spdlog::logger> &) const
 	if (Game.Control.isCtrlHost()) return;
 
 	// get the saved sync check data
-	C4ControlSyncCheck *pSyncCheck = Game.Control.GetSyncCheck(Frame), &SyncCheck = *pSyncCheck;
+	const C4ControlSyncCheck *const pSyncCheck{Game.Control.GetSyncCheck(Frame)};
 	if (!pSyncCheck)
 	{
 		Game.Control.SyncChecks.Add(CID_SyncCheck, new C4ControlSyncCheck(*this));
 		return;
 	}
+	const C4ControlSyncCheck &SyncCheck{*pSyncCheck};
 
 	// Not equal
 	if (Frame != pSyncCheck->Frame
@@ -732,8 +744,11 @@ void C4ControlJoinPlayer::Execute(const std::shared_ptr<spdlog::logger> &logger)
 		if (PlrData.getSize())
 		{
 			// create temp file
-			std::string playerFilename{std::format("{}-{}", pClient->getName(), GetFilename(szFilename))};
-			playerFilename = Config.AtTempPath(playerFilename.c_str());
+			// (both names come from the network and must not lead out of the temp path)
+			StdStrBuf tempName;
+			tempName.Copy(std::format("{}-{}", pClient->getName(), GetFilename(szFilename)).c_str());
+			C4InVal::ValidateString(tempName, C4InVal::VAL_Filename);
+			const std::string playerFilename{Config.AtTempPath(tempName.getData())};
 			// copy to it
 			if (PlrData.SaveToFile(playerFilename.c_str()))
 			{
@@ -980,6 +995,7 @@ void C4ControlEMMoveObject::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		C4ControlScript::CheckStrictness(Strict, *pComp);
+		CheckObjectCount(iObjectNum, *pComp);
 
 		delete[] pObjects; pObjects = new int32_t[iObjectNum];
 	}
@@ -1365,11 +1381,13 @@ StdStrBuf C4ControlVote::getDescWarning() const
 void C4ControlVote::Execute(const std::shared_ptr<spdlog::logger> &) const
 {
 	// Log
-	C4Client *pClient = Game.Clients.getClientByID(iByClient);
+	const C4Client *const pClient{Game.Clients.getClientByID(iByClient)};
+	// the client might have left since sending the vote
+	const char *const clientName{pClient ? pClient->getName() : "???"};
 	if (fApprove)
-		Log(C4ResStrTableKey::IDS_VOTE_WANTSTO, pClient->getName(), getDesc().getData());
+		Log(C4ResStrTableKey::IDS_VOTE_WANTSTO, clientName, getDesc().getData());
 	else
-		Log(C4ResStrTableKey::IDS_VOTE_DOESNOTWANTTO, pClient->getName(), getDesc().getData());
+		Log(C4ResStrTableKey::IDS_VOTE_DOESNOTWANTTO, clientName, getDesc().getData());
 	// Save vote back
 	if (Game.Network.isEnabled())
 		Game.Network.AddVote(*this);
@@ -1614,7 +1632,7 @@ bool C4ControlCustomCommand::Allowed() const
 	return Game.IsRunning && Game.MessageInput.GetCommand(command.c_str());
 }
 
-std::string C4ControlCustomCommand::FormatScript() const
+std::string C4ControlCustomCommand::FormatScript() const try
 {
 	// the existence of cmd is checked already in Allowed()
 	const auto cmd = Game.MessageInput.GetCommand(command.c_str());
@@ -1686,6 +1704,12 @@ std::string C4ControlCustomCommand::FormatScript() const
 	}
 
 	return script;
+}
+catch (const fmt::format_error &e)
+{
+	// the format is given by the scenario
+	LogNTr(spdlog::level::err, "Invalid script of command \"{}\": {}", command, e.what());
+	return {};
 }
 
 void C4ControlInitScenarioPlayer::CompileFunc(StdCompiler *pComp)

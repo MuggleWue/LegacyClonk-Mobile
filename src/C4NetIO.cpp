@@ -1295,7 +1295,7 @@ void C4NetIOTCP::PackPacket(const C4NetIOPacket &rPacket, StdBuf &rOutBuf)
 
 	// write packet at end of outgoing buffer
 	*rOutBuf.getMPtr<uint8_t>(iPos) = cFirstByte; iPos += sizeof(uint8_t);
-	*rOutBuf.getMPtr<uint32_t>(iPos) = iSize; iPos += sizeof(uint32_t);
+	memcpy(rOutBuf.getMPtr<uint8_t>(iPos), &iSize, sizeof(iSize)); iPos += sizeof(uint32_t);
 	rOutBuf.Write(rPacket, iPos);
 }
 
@@ -1311,8 +1311,14 @@ size_t C4NetIOTCP::UnpackPacket(const StdBuf &IBuf, const C4NetIO::addr_t &addr)
 	uint32_t iPacketSize;
 	if (iPos + sizeof(uint32_t) > IBuf.getSize())
 		return 0;
-	iPacketSize = *IBuf.getPtr<uint32_t>(iPos);
+	memcpy(&iPacketSize, IBuf.getPtr<uint8_t>(iPos), sizeof(iPacketSize));
 	iPos += sizeof(uint32_t);
+	// the size is set by the peer - don't let it reserve arbitrary amounts of memory
+	if (iPacketSize > MaxPacketSize)
+	{
+		Close(addr);
+		return IBuf.getSize();
+	}
 	// packet incomplete?
 	if (iPos + iPacketSize < iPos || iPos + iPacketSize > IBuf.getSize())
 		return 0;
@@ -2476,6 +2482,8 @@ void C4NetIOUDP::OnPacket(const C4NetIOPacket &Packet, C4NetIO *pNetIO)
 		// address add?
 		if (Packet.getStatus() == IPID_AddAddr)
 		{
+			// check size
+			if (Packet.getSize() < sizeof(AddAddrPacket)) return;
 			OnAddAddress(Packet.getAddr(), *Packet.getPtr<AddAddrPacket>()); return;
 		}
 
@@ -2518,7 +2526,8 @@ void C4NetIOUDP::OnAddAddress(const addr_t &FromAddr, const AddAddrPacket &Packe
 	pPeer->SetAltAddr(Packet.NewAddr);
 	// Close superflous connection
 	// (this will generate a close-packet, which will be ignored by the peer)
-	pPeer2->Close("address equivalence detected");
+	if (pPeer2)
+		pPeer2->Close("address equivalence detected");
 }
 
 // * C4NetIOUDP::Packet
@@ -2594,6 +2603,8 @@ bool C4NetIOUDP::Packet::AddFragment(const C4NetIOPacket &Packet, const C4NetIO:
 	bool fFirstFragment = Empty();
 	if (fFirstFragment)
 	{
+		// the size is set by the peer - don't let it reserve arbitrary amounts of memory
+		if (pHdr->Size > C4NetIO::MaxPacketSize) return false;
 		// init
 		iNr = pHdr->FNr;
 		Data.New(pHdr->Size); Data.SetAddr(addr);
@@ -2822,14 +2833,13 @@ bool C4NetIOUDP::Peer::Check(bool fForceCheck)
 	// check if we have something to ask for
 	const unsigned int iMaxAskCnt = 10;
 	unsigned int i, iAskList[iMaxAskCnt], iAskCnt = 0, iMCAskCnt = 0;
-	for (i = iStartAt; i < iRIPacketCounter; i++)
+	// (stop once the list is full: The counters are set by the peer and can be arbitrarily high)
+	for (i = iStartAt; i < iRIPacketCounter && iAskCnt < iMaxAskCnt; i++)
 		if (!IPackets.FragmentPresent(i))
-			if (iAskCnt < iMaxAskCnt)
-				iLastPacketAsked = iAskList[iAskCnt++] = i;
-	for (i = iStartAtMC; i < iRIMCPacketCounter; i++)
+			iLastPacketAsked = iAskList[iAskCnt++] = i;
+	for (i = iStartAtMC; i < iRIMCPacketCounter && iAskCnt + iMCAskCnt < iMaxAskCnt; i++)
 		if (!IMCPackets.FragmentPresent(i))
-			if (iAskCnt + iMCAskCnt < iMaxAskCnt)
-				iLastMCPacketAsked = iAskList[iAskCnt + iMCAskCnt++] = i;
+			iLastMCPacketAsked = iAskList[iAskCnt + iMCAskCnt++] = i;
 	int iEAskCnt = iAskCnt + iMCAskCnt;
 	// no re-check limit? set it
 	if (!fNoReCheck)
@@ -3003,7 +3013,7 @@ void C4NetIOUDP::Peer::OnRecv(const C4NetIOPacket &rPacket) // (mt-safe)
 		if (rPacket.getSize() < sizeof(CheckPacketHdr)) break;
 		const CheckPacketHdr *pPkt = rPacket.getPtr<CheckPacketHdr>();
 		// check packet size
-		if (rPacket.getSize() < sizeof(CheckPacketHdr) + (pPkt->AskCount + pPkt->MCAskCount) * sizeof(int)) break;
+		if ((rPacket.getSize() - sizeof(CheckPacketHdr)) / sizeof(int) < uint64_t{pPkt->AskCount} + pPkt->MCAskCount) break;
 		// clear all acknowledged packets
 		CStdLock OutLock(&OutCSec);
 		OPackets.ClearPackets(pPkt->AckNr);

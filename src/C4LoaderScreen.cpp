@@ -34,12 +34,14 @@ bool C4LoaderScreen::Init(const char *szLoaderSpec)
 	// Determine loader specification
 	if (!szLoaderSpec || !szLoaderSpec[0])
 		szLoaderSpec = "Loader*";
-	char szLoaderSpecPng[128 + 1 + 4], szLoaderSpecBmp[128 + 1 + 4];
-	char szLoaderSpecJpg[128 + 1 + 4], szLoaderSpecJpeg[128 + 1 + 5];
-	SCopy(szLoaderSpec, szLoaderSpecPng); DefaultExtension(szLoaderSpecPng, "png");
-	SCopy(szLoaderSpec, szLoaderSpecBmp); DefaultExtension(szLoaderSpecBmp, "bmp");
-	SCopy(szLoaderSpec, szLoaderSpecJpg); DefaultExtension(szLoaderSpecJpg, "jpg");
-	SCopy(szLoaderSpec, szLoaderSpecJpeg); DefaultExtension(szLoaderSpecJpeg, "jpeg");
+	// the specification is given by the scenario and can have any length
+	static constexpr std::size_t MaxLoaderSpec{128};
+	char szLoaderSpecPng[MaxLoaderSpec + 1 + 4], szLoaderSpecBmp[MaxLoaderSpec + 1 + 4];
+	char szLoaderSpecJpg[MaxLoaderSpec + 1 + 4], szLoaderSpecJpeg[MaxLoaderSpec + 1 + 5];
+	SCopy(szLoaderSpec, szLoaderSpecPng, MaxLoaderSpec); DefaultExtension(szLoaderSpecPng, "png");
+	SCopy(szLoaderSpec, szLoaderSpecBmp, MaxLoaderSpec); DefaultExtension(szLoaderSpecBmp, "bmp");
+	SCopy(szLoaderSpec, szLoaderSpecJpg, MaxLoaderSpec); DefaultExtension(szLoaderSpecJpg, "jpg");
+	SCopy(szLoaderSpec, szLoaderSpecJpeg, MaxLoaderSpec); DefaultExtension(szLoaderSpecJpeg, "jpeg");
 	int iLoaders = 0;
 	C4Group *pGroup = nullptr, *pChosenGrp = nullptr;
 	char ChosenFilename[_MAX_PATH + 1];

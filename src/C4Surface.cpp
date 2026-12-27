@@ -141,7 +141,7 @@ bool C4Surface::Create(int iWdt, int iHgt, bool fOwnPal, bool fIsRenderTarget)
 {
 	Clear(); Default();
 	// check size
-	if (!iWdt || !iHgt) return false;
+	if (iWdt <= 0 || iHgt <= 0) return false;
 	Wdt = iWdt; Hgt = iHgt;
 	// create texture: check gfx system
 	if (!lpDDraw) return false;
@@ -365,16 +365,17 @@ bool C4Surface::Read(C4Group &hGroup, bool fOwnPal)
 		if (!hGroup.Read((reinterpret_cast<uint8_t *>(&BitmapInfo)) + sizeof(CBitmapInfo),
 			(std::min)(sizeof(BitmapInfo) - sizeof(CBitmapInfo), sizeof(BitmapInfo) - sizeof(CBitmapInfo) + BitmapInfo.FileBitsOffset())))
 			return false;
-		if (!hGroup.Advance(BitmapInfo.FileBitsOffset())) return false;
+		if (!hGroup.Advance(std::max(BitmapInfo.FileBitsOffset(), 0))) return false;
 	}
 	else
 	{
 		// read 24bpp
 		if (BitmapInfo.Info.biBitCount != 24) return false;
-		if (!hGroup.Advance((static_cast<CBitmapInfo>(BitmapInfo)).FileBitsOffset())) return false;
+		if (!hGroup.Advance(std::max(static_cast<CBitmapInfo>(BitmapInfo).FileBitsOffset(), 0))) return false;
 	}
 
 	// Create and lock surface
+	if (!BitmapInfo.HasValidSize()) return false;
 	if (!Create(BitmapInfo.Info.biWidth, BitmapInfo.Info.biHeight, fOwnPal)) return false;
 	if (!Lock()) { Clear(); return false; }
 
@@ -960,7 +961,7 @@ bool C4Surface::ReadPNG(C4Group &hGroup)
 	int iSize = hGroup.AccessedEntrySize();
 	std::unique_ptr<uint8_t[]> pData(new uint8_t[iSize]);
 	// load file into mem
-	hGroup.Read(pData.get(), iSize);
+	if (!hGroup.Read(pData.get(), iSize)) return false;
 	// load as png file
 	std::unique_ptr<StdBitmap> bmp;
 	std::uint32_t width, height; bool useAlpha;
@@ -1072,14 +1073,14 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 {
 	// create mem block
 	size_t size = hGroup.AccessedEntrySize();
-	unsigned char *pData = new unsigned char[size];
+	const std::unique_ptr<unsigned char[]> pData{new unsigned char[size]};
 	// load file into mem
-	hGroup.Read(pData, size);
+	if (!hGroup.Read(pData.get(), size)) return false;
 
 	bool locked = false;
 	try
 	{
-		StdJpeg jpeg(pData, size);
+		StdJpeg jpeg(pData.get(), size);
 		const std::uint32_t width = jpeg.Width(), height = jpeg.Height();
 
 		// create surface(s) - do not create an 8bit-buffer!
@@ -1093,6 +1094,7 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 		for (std::uint32_t y = 0; y < height; ++y)
 		{
 			const auto row = jpeg.DecodeRow();
+			if (!row) break;
 			for (std::uint32_t x = 0; x < width; ++x)
 			{
 				const auto pixel = static_cast<const uint8_t *>(row) + x * 3;
@@ -1108,10 +1110,8 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 
 	// unlock
 	if (locked) Unlock();
-	// free data
-	delete[] pData;
-	// return if successful
-	return true;
+	// return if there is a surface; damaged pictures are shown as far as they could be read
+	return locked;
 }
 
 C4TexRef::C4TexRef(int iSize, bool fSingle) : LockCount{0}

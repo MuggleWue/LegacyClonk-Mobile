@@ -77,12 +77,17 @@ struct StdJpeg::Impl
 		};
 		source_mgr.skip_input_data = [](const j_decompress_ptr cinfo, const long num_bytes)
 		{
-			cinfo->src->next_input_byte += num_bytes;
-			cinfo->src->bytes_in_buffer -= num_bytes;
-			if (cinfo->src->bytes_in_buffer <= 0)
+			if (num_bytes <= 0) return;
+			// the length comes from the file and may exceed the remaining data
+			if (static_cast<unsigned long>(num_bytes) >= cinfo->src->bytes_in_buffer)
 			{
 				cinfo->src->next_input_byte = end_of_input;
 				cinfo->src->bytes_in_buffer = sizeof(end_of_input);
+			}
+			else
+			{
+				cinfo->src->next_input_byte += num_bytes;
+				cinfo->src->bytes_in_buffer -= num_bytes;
 			}
 		};
 		source_mgr.resync_to_restart = jpeg_resync_to_restart;

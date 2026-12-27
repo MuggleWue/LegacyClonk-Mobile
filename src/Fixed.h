@@ -57,6 +57,12 @@ class C4Fixed
 public:
 	int32_t val; // internal value
 
+private:
+	// Overflows wrap around. This has to be the same on all devices in network games, but C++ leaves it undefined for signed integers.
+	static constexpr int32_t WrapAdd(const int32_t a, const int32_t b) { return static_cast<int32_t>(static_cast<uint32_t>(a) + static_cast<uint32_t>(b)); }
+	static constexpr int32_t WrapSub(const int32_t a, const int32_t b) { return static_cast<int32_t>(static_cast<uint32_t>(a) - static_cast<uint32_t>(b)); }
+	static constexpr int32_t WrapMul(const int32_t a, const int32_t b) { return static_cast<int32_t>(static_cast<uint32_t>(a) * static_cast<uint32_t>(b)); }
+
 public:
 	constexpr C4Fixed() {}
 	constexpr C4Fixed(const C4Fixed &rCpy) : val(rCpy.val) {}
@@ -71,10 +77,10 @@ public:
 
 private:
 	explicit constexpr C4Fixed(int32_t iVal)
-		: val(iVal * FIXED_FPF) {}
+		: val(WrapMul(iVal, FIXED_FPF)) {}
 	explicit constexpr C4Fixed(int32_t iVal, int32_t iPrec)
 		: val(iPrec < FIXED_FPF
-			? iVal * (FIXED_FPF / iPrec) + (iVal * (FIXED_FPF % iPrec)) / iPrec
+			? WrapAdd(WrapMul(iVal, FIXED_FPF / iPrec), WrapMul(iVal, FIXED_FPF % iPrec) / iPrec)
 			: int32_t(int64_t(iVal) * FIXED_FPF / iPrec)
 		) {}
 	explicit constexpr C4Fixed(float fVal)
@@ -121,13 +127,13 @@ public:
 	// arithmetic operations
 	constexpr C4Fixed &operator+=(const C4Fixed &fVal2)
 	{
-		val += fVal2.val;
+		val = WrapAdd(val, fVal2.val);
 		return *this;
 	}
 
 	constexpr C4Fixed &operator-=(const C4Fixed &fVal2)
 	{
-		val -= fVal2.val;
+		val = WrapSub(val, fVal2.val);
 		return *this;
 	}
 
@@ -139,7 +145,7 @@ public:
 
 	constexpr C4Fixed &operator*=(int32_t iVal2)
 	{
-		val *= iVal2;
+		val = WrapMul(val, iVal2);
 		return *this;
 	}
 
@@ -157,7 +163,7 @@ public:
 
 	constexpr C4Fixed operator-() const
 	{
-		C4Fixed fr; fr.val = -val; return fr;
+		C4Fixed fr; fr.val = WrapSub(0, val); return fr;
 	}
 
 	constexpr C4Fixed operator+() const

@@ -112,7 +112,8 @@ public:
 protected:
 	bool LoadFile(C4FacetExID &fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt = C4FCT_Full, int32_t iHgt = C4FCT_Full, bool fNoWarnIfNotFound = false);
 	bool LoadFile(C4Surface &sfc, const char *szName, C4GroupSet &rGfxSet, int32_t &ridCurrSfc);
-	bool LoadCursorGfx();
+	std::size_t GetCursorIndex() const; // index of the cursor in fctCursors that fits the current resolution
+	bool LoadCursorGfx(); // load only the cursor that fits the current resolution
 	void ApplyCursorGfx();
 
 	friend class C4GUI::Resource;
