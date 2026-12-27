@@ -241,56 +241,6 @@ C4CurlSystem::TaskType C4CurlSystem::Execute()
 		{
 			const std::lock_guard lock{socketMapMutex};
 
-	#ifdef _WIN32
-			if (result)
-			{
-				bool mapEmpty{sockets.empty()};
-				if (!mapEmpty)
-				{
-
-					// copy map to prevent crashes
-					const auto localSockets = sockets;
-
-					auto range = localSockets | std::views::keys | std::views::elements<1>;
-
-					if (!range.empty())
-					{
-						mapEmpty = false;
-
-						for (const auto socket : localSockets | std::views::keys | std::views::elements<1>)
-						{
-							if (WSANETWORKEVENTS networkEvents; !WSAEnumNetworkEvents(socket, event.GetEvent(), &networkEvents))
-							{
-								int eventBitmask{0};
-								if (networkEvents.lNetworkEvents & (FD_READ | FD_ACCEPT | FD_CLOSE))
-								{
-									eventBitmask |= CURL_CSELECT_IN;
-								}
-
-								if (networkEvents.lNetworkEvents & (FD_WRITE | FD_CONNECT))
-								{
-									eventBitmask |= CURL_CSELECT_OUT;
-								}
-
-								curl_multi_socket_action(multiHandle.get(), socket, eventBitmask, &running);
-							}
-							else
-							{
-								curl_multi_socket_action(multiHandle.get(), socket, CURL_CSELECT_ERR, &running);
-							}
-						}
-					}
-				}
-
-				if (mapEmpty)
-				{
-					// Normally, WSAEnumNetworkEvents will reset the event as it needs to. However, if the map is empty,
-					// there is no WSAEnumNetworkEvents call to reset the event, so we do it manually here.
-					event.Reset();
-					curl_multi_socket_action(multiHandle.get(), CURL_SOCKET_TIMEOUT, 0, &running);
-				}
-			}
-	#else
 			if (!result.empty())
 			{
 				for (const auto event : result)
@@ -314,7 +264,6 @@ C4CurlSystem::TaskType C4CurlSystem::Execute()
 					curl_multi_socket_action(multiHandle.get(), event.fd, eventBitmask, &running);
 				}
 			}
-	#endif
 			else
 			{
 				curl_multi_socket_action(multiHandle.get(), CURL_SOCKET_TIMEOUT, 0, &running);
@@ -352,15 +301,11 @@ C4Task::Cold<C4CurlSystem::WaitReturnType> C4CurlSystem::Wait()
 		std::atomic<C4Task::CancellablePromise *> &wait;
 	} cleanup{co_await C4Task::GetPromise(), wait};
 
-#ifdef _WIN32
-	co_return co_await C4Awaiter::ResumeOnSignal(event.GetEvent(), timeout.load(std::memory_order_acquire));
-#else
 	co_return co_await C4Awaiter::ResumeOnSignals(
 		GetSocketMapCopy()
 			| std::views::transform([](const auto &pair) { return pollfd{.fd = pair.first.second, .events = static_cast<short>(pair.second)}; }),
 		timeout.load(std::memory_order_acquire)
 		);
-#endif
 }
 
 void C4CurlSystem::ProcessMessages()
@@ -427,13 +372,8 @@ int C4CurlSystem::SocketFunction(CURL *const curl, const curl_socket_t s, const 
 	auto &that = *reinterpret_cast<C4CurlSystem *>(userData);
 
 	std::int32_t networkEvents;
-#ifdef _WIN32
-	static constexpr long NetworkEventsIn{FD_READ | FD_ACCEPT | FD_CLOSE};
-	static constexpr long NetworkEventsOut{FD_WRITE | FD_CONNECT};
-#else
 	static constexpr std::int32_t NetworkEventsIn{POLLIN};
 	static constexpr std::int32_t NetworkEventsOut{POLLOUT};
-#endif
 
 	switch (what)
 	{
@@ -453,13 +393,6 @@ int C4CurlSystem::SocketFunction(CURL *const curl, const curl_socket_t s, const 
 		networkEvents = 0;
 		break;
 	}
-
-#ifdef _WIN32
-	if (WSAEventSelect(s, that.event.GetEvent(), networkEvents) == SOCKET_ERROR)
-	{
-		return CURL_SOCKOPT_ERROR;
-	}
-#endif
 
 	if (what == CURL_POLL_REMOVE)
 	{

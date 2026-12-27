@@ -19,7 +19,6 @@
 #include <C4Def.h>
 #include <C4Version.h>
 #include <C4GameVersion.h>
-#include <C4FileMonitor.h>
 
 #include <C4SurfaceFile.h>
 #include <C4Log.h>
@@ -543,7 +542,6 @@ bool C4Def::Load(C4Group &hGroup,
 	C4SoundSystem *pSoundSystem)
 {
 	bool fSuccess = true;
-	const bool addFileMonitoring{!hGroup.IsPacked() && !SEqual(hGroup.GetFullName().getData(), Filename)};
 
 	// Store filename, maker, creation
 	SCopy(hGroup.GetFullName().getData(), Filename);
@@ -553,11 +551,6 @@ bool C4Def::Load(C4Group &hGroup,
 	// Verbose log filename
 	if (Config.Graphics.VerboseObjectLoading >= 3)
 		LogNTr(spdlog::level::info, hGroup.GetFullName().getData());
-
-	if (addFileMonitoring)
-	{
-		Game.AddDirectoryForMonitoring(Filename);
-	}
 
 	// particle def?
 	if (hGroup.AccessEntry(C4CFN_ParticleCore))
@@ -979,12 +972,6 @@ int32_t C4DefList::Load(C4Group &hGroup, uint32_t dwLoadWhat,
 			C4ScriptHost *scr = new C4ScriptHost();
 			scr->Reg2List(&Game.ScriptEngine, &Game.ScriptEngine);
 			scr->Load(nullptr, SysGroup, fn, Config.General.LanguageEx, nullptr, &SysGroupString);
-		}
-
-		// if it's a physical group: watch out for changes
-		if (!SysGroup.IsPacked())
-		{
-			Game.AddDirectoryForMonitoring(SysGroup.GetFullName().getData());
 		}
 
 		SysGroup.Close();

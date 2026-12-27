@@ -1018,10 +1018,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 	pLeagueServerCfg = new NetworkServerAddressConfig(caSheetNetwork.GetFromTop(iServerCfgHgt), sServerText.getData(), &(Config.Network.UseAlternateServer), Config.Network.AlternateServerAddress, iServerCfgWdtMid);
 	pLeagueServerCfg->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_MASTERSRV_DESC));
 	pSheetNetwork->AddElement(pLeagueServerCfg);
-	pCheck = new BoolConfig(caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_AUTOMATICUPDATES), &Config.Network.AutomaticUpdate, false);
-	pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_AUTOMATICUPDATES));
-	pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-	pSheetNetwork->AddElement(pCheck);
 	// UPnP
 	pCheck = new BoolConfig{caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_UPNP), &Config.Network.EnableUPnP, false};
 	pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_UPNP));

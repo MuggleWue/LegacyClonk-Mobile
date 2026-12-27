@@ -28,18 +28,12 @@
 #include <string_view>
 #include <utility>
 
-#ifdef _WIN32
-#include "C4Windows.h"
-#else
 #include <strings.h>
-#endif
 
-#ifndef _WIN32
 inline int stricmp(const char *s1, const char *s2)
 {
 	return strcasecmp(s1, s2);
 }
-#endif
 
 constexpr auto SizeMax = std::numeric_limits<size_t>::max();
 
@@ -231,5 +225,4 @@ inline CharT IsAlphanumeric(const CharT c)
 {
 	return std::isalnum(static_cast<int>(static_cast<unsigned char>(c)));
 }
-
 }

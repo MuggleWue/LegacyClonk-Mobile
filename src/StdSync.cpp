@@ -14,11 +14,8 @@
  * for the above references.
  */
 
-#include "C4Windows.h"
-
 #include "StdSync.h"
 
-#ifndef _WIN32
 #include <cstring>
 #include <format>
 #include <limits>
@@ -26,66 +23,6 @@
 
 #include <fcntl.h>
 #include <unistd.h>
-#endif
-
-#ifdef _WIN32
-
-CStdEvent::CStdEvent(const bool initialState)
-	: CStdEvent{initialState, true}
-{
-}
-
-CStdEvent::CStdEvent(const bool initialState, const bool manualReset)
-	: event{CreateEvent(nullptr, manualReset, initialState, nullptr)}
-{
-	if (!event)
-	{
-		throw std::runtime_error{"CreateEvent failed"};
-	}
-}
-
-CStdEvent::~CStdEvent()
-{
-	CloseHandle(event);
-}
-
-void CStdEvent::Set()
-{
-	if (!SetEvent(event))
-	{
-		throw std::runtime_error{"SetEvent failed"};
-	}
-}
-
-void CStdEvent::Reset()
-{
-	if (!(ResetEvent(event)))
-	{
-		throw std::runtime_error{"ResetEvent failed"};
-	}
-}
-
-bool CStdEvent::WaitFor(const std::uint32_t milliseconds)
-{
-	switch (WaitForSingleObject(event, milliseconds))
-	{
-	case WAIT_OBJECT_0:
-		return true;
-
-	case WAIT_TIMEOUT:
-		return false;
-
-	default:
-		throw std::runtime_error{"WaitForSingleObject failed"};
-	}
-}
-
-CStdEvent CStdEvent::AutoReset(const bool initialState)
-{
-	return {initialState, false};
-}
-
-#else
 
 [[noreturn]] static void ThrowError(const char *const message)
 {
@@ -178,5 +115,3 @@ bool CStdEvent::WaitFor(const std::uint32_t milliseconds)
 		return true;
 	}
 }
-
-#endif
