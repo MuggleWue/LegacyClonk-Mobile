@@ -77,17 +77,17 @@ C4StartupPlrSelDlg::ListItem::ListItem(C4StartupPlrSelDlg *pForDlg, C4GUI::ListB
 {
 	CStdFont &rUseFont = C4Startup::Get()->Graphics.BookFont;
 	// calc height
-	int32_t iHeight = rUseFont.GetLineHeight() + 2 * IconLabelSpacing;
+	const int32_t iHeight = std::max<int32_t>(rUseFont.GetLineHeight() + 2 * IconLabelSpacing, C4GUI_ListRowHgt);
 	// create subcomponents
-	pCheck = new C4GUI::CheckBox(C4Rect(0, 0, iHeight, iHeight), "", fActivated);
+	pCheck = new C4GUI::CheckBox(C4Rect(6, 0, iHeight, iHeight), "", fActivated);
 	pCheck->SetOnChecked(new C4GUI::CallbackHandler<C4StartupPlrSelDlg>(pForDlg, &C4StartupPlrSelDlg::OnItemCheckChange));
 	pKeyCheck = new C4KeyBinding(C4KeyCodeEx(K_SPACE), "StartupPlrSelTogglePlayerActive", KEYSCOPE_Gui,
 		new C4GUI::ControlKeyCB<ListItem>(*this, &ListItem::KeyCheck), C4CustomKey::PRIO_Ctrl);
-	pIcon = new C4GUI::Icon(C4Rect(iHeight + IconLabelSpacing, 0, iHeight, iHeight), C4GUI::Ico_Player);
-	pNameLabel = new C4GUI::Label("Q", (iHeight + IconLabelSpacing) * 2, IconLabelSpacing, ALeft, ClrPlayerItem, &rUseFont, false, false);
+	pIcon = new C4GUI::Icon(C4Rect(iHeight + 4, 4, iHeight - 8, iHeight - 8), C4GUI::Ico_Player);
+	pNameLabel = new C4GUI::Label("Q", iHeight * 2 + 8, (iHeight - rUseFont.GetLineHeight()) / 2, ALeft, ClrPlayerItem, &rUseFont, false, false);
 	pNameLabel->SetAutosize(false);
-	// calc own bounds - use icon bounds only, because only the height is used when the item is added
-	SetBounds(pIcon->GetBounds());
+	// calc own bounds - only the height is used when the item is added
+	SetBounds({0, 0, iHeight, iHeight});
 	// add components
 	AddElement(pCheck);
 	AddElement(pIcon); AddElement(pNameLabel);
@@ -546,28 +546,22 @@ C4StartupPlrSelDlg::C4StartupPlrSelDlg() : C4StartupDlg("W"), eMode(PSDM_Player)
 	UpdateSize(); // for clientrect
 
 	// screen calculations
-	int iButtonHeight = C4GUI_ButtonHgt;
-	int iButtonXSpacing = (GetClientRect().Wdt > 700) ? GetClientRect().Wdt / 58 : 2;
-	int iButtonCount = 6;
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom((std::max)(caMain.GetHeight() / 15, iButtonHeight)), 0, 0);
-	rcBottomButtons = caButtonArea.GetCentered(caMain.GetWidth(), iButtonHeight);
-	iBottomButtonWidth = (caButtonArea.GetWidth() - iButtonXSpacing * (iButtonCount - 1)) / iButtonCount;
-	C4Rect rcMain = caMain.GetAll();
-	C4Rect rcPlrList = C4Rect(rcMain.Wdt / 10, rcMain.Hgt * 10 / 36, rcMain.Wdt * 25 / 81, rcMain.Hgt * 2 / 3);
-	C4Rect rcInfoWindow = C4Rect(rcMain.Wdt * 371 / 768, rcMain.Hgt * 197 / 451, rcMain.Wdt * 121 / 384, rcMain.Hgt * 242 / 451);
-	int iPictureWidth = (std::min)(rcMain.Wdt * 121 / 384, 200);
-	int iPictureHeight = iPictureWidth * 3 / 4;
-	C4Rect rcPictureArea = C4Rect(rcMain.Wdt * 613 / 768 - iPictureWidth, rcMain.Hgt * 197 / 451 - iPictureHeight, iPictureWidth, iPictureHeight);
+	const C4Rect rcClient{GetClientRect()};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14}, buttonCount{6};
+	rcBottomButtons = {0, rcClient.Hgt - C4GUI_ButtonHgt, rcClient.Wdt, C4GUI_ButtonHgt};
+	iBottomButtonWidth = (rcClient.Wdt - gap * (buttonCount - 1)) / buttonCount;
+	const int32_t mainHgt{rcBottomButtons.y - gap}, listWdt{(rcClient.Wdt - gap) * 45 / 100};
+	const int32_t infoX{listWdt + gap}, infoWdt{rcClient.Wdt - infoX}, pictureHgt{std::min(mainHgt * 9 / 20, infoWdt * 3 / 4)};
+	const C4Rect rcPlrList{0, 0, listWdt, mainHgt};
+	const C4Rect rcPictureArea{infoX, 0, infoWdt, pictureHgt};
+	const C4Rect rcInfoWindow{infoX, pictureHgt + gap, infoWdt, mainHgt - pictureHgt - gap};
 
 	AddElement(pPlrListBox = new C4GUI::ListBox(rcPlrList));
 	pPlrListBox->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERFILES));
-	pPlrListBox->SetDecoration(false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
 	pPlrListBox->UpdateElementPositions();
 	pPlrListBox->SetSelectionChangeCallbackFn(new C4GUI::CallbackHandler<C4StartupPlrSelDlg>(this, &C4StartupPlrSelDlg::OnSelChange));
 	pPlrListBox->SetSelectionDblClickFn(new C4GUI::CallbackHandler<C4StartupPlrSelDlg>(this, &C4StartupPlrSelDlg::OnSelDblClick));
 	AddElement(pSelectionInfo = new C4GUI::TextWindow(rcInfoWindow));
-	pSelectionInfo->SetDecoration(false, false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
 	pSelectionInfo->UpdateHeight();
 	AddElement(pPortraitPict = new C4GUI::Picture(rcPictureArea, true));
 
@@ -626,11 +620,7 @@ void C4StartupPlrSelDlg::AbortRenaming()
 	if (pRenameEdit) pRenameEdit->Abort();
 }
 
-void C4StartupPlrSelDlg::DrawElement(C4FacetEx &cgo)
-{
-	// draw background
-	DrawBackground(cgo, C4Startup::Get()->Graphics.fctPlrSelBG);
-}
+
 
 void C4StartupPlrSelDlg::UpdateBottomButtons()
 {

@@ -376,7 +376,6 @@ private:
 	enum { IconLabelSpacing = 2 }; // space between an icon and its text
 
 	// book style scenario selection
-	C4GUI::Label *pScenSelCaption; // caption label atop scenario list; indicating current folder
 	C4GUI::ListBox *pScenSelList; // left page of book: Scenario selection
 	C4GUI::Label *pScenSelProgressLabel; // progress label shown while scenario list is being generated
 	C4GUI::TextWindow *pSelectionInfo; // used to display the description of the current selection
@@ -404,9 +403,9 @@ public:
 
 protected:
 	virtual int32_t GetMarginTop() override { return (rcBounds.Hgt / 7); }
-	virtual bool HasBackground() override { return true; }
+	virtual bool HasBackground() override { return pfctBackground != nullptr; }
 	virtual void DrawElement(C4FacetEx &cgo) override;
-	void HideTitle(bool hide = false);
+	void UpdateTitle();
 
 	virtual bool OnEnter() override { DoOK(); return true; }
 	virtual bool OnEscape() override { DoBack(true); return true; }

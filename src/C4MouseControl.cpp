@@ -201,7 +201,7 @@ void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKe
 	{
 		if (iButton != C4MC_Button_Wheel)
 		{
-			VpX = iX; VpY = iY; X = ViewX + VpX; Y = ViewY + VpY;
+			VpX = iX; VpY = iY; X = ViewX + static_cast<int32_t>(VpX / Viewport->GetZoom()); Y = ViewY + static_cast<int32_t>(VpY / Viewport->GetZoom());
 		}
 		UpdateTargetRegion();
 		UpdateScrolling();
@@ -214,7 +214,7 @@ void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKe
 	if (iButton != C4MC_Button_Wheel)
 	{
 		// Position
-		VpX = iX; VpY = iY; X = ViewX + VpX; Y = ViewY + VpY;
+		VpX = iX; VpY = iY; X = ViewX + static_cast<int32_t>(VpX / Viewport->GetZoom()); Y = ViewY + static_cast<int32_t>(VpY / Viewport->GetZoom());
 		// Control state
 		ControlDown = false; if (dwKeyFlags & MK_CONTROL) ControlDown = true;
 		ShiftDown = false; if (dwKeyFlags & MK_SHIFT) ShiftDown = true;

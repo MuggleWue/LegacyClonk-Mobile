@@ -25,6 +25,7 @@
 #include <C4Log.h>
 #include <C4GamePadCon.h>
 #include <C4GameLobby.h>
+#include "C4Mobile.h"
 #include "C4Toast.h"
 
 #include <cassert>
@@ -438,6 +439,7 @@ void C4Application::SetGameTickDelay(int iDelay)
 bool C4Application::SetResolution(int32_t iNewResX, int32_t iNewResY)
 {
 	const auto scale = GetScale();
+	C4Mobile::UpdateDisplay(scale);
 	iNewResX = static_cast<int32_t>(ceilf(iNewResX / scale));
 	iNewResY = static_cast<int32_t>(ceilf(iNewResY / scale));
 

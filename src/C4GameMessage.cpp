@@ -95,7 +95,7 @@ int32_t DrawMessageOffset = -35; // For finding the optimum place to draw startu
 int32_t PortraitWidth = 64;
 int32_t PortraitIndent = 10;
 
-void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
+void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 {
 	int32_t alignment = dwFlags & C4GM_ALeft ? ALeft : dwFlags & C4GM_ACenter ? ACenter : dwFlags & C4GM_ARight ? ARight : -1;
 
@@ -190,9 +190,11 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
 		{
 			iMsgX = X; iMsgY = Y;
 		}
+		// position in the landscape and on the zoomed screen
+		const int32_t screenX{static_cast<int32_t>((iMsgX - cgo.TargetX) * zoom)}, screenY{static_cast<int32_t>((iMsgY - cgo.TargetY) * zoom)};
 		// check output bounds
-		if (Inside(iMsgX - cgo.TargetX, 0, cgo.Wdt - 1))
-			if (Inside(iMsgY - cgo.TargetY, 0, cgo.Hgt - 1))
+		if (Inside(screenX, 0, cgo.Wdt - 1))
+			if (Inside(screenY, 0, cgo.Hgt - 1))
 			{
 				// if the message is attached to an object and the object
 				// is invisible for that player, the message won't be drawn
@@ -217,8 +219,8 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
 				// Adjust position by output boundaries
 				int32_t iTX, iTY, iTWdt, iTHgt;
 				Game.GraphicsResource.FontRegular.GetTextExtent(sText.getData(), iTWdt, iTHgt, true);
-				iTX = BoundBy<int32_t>(iMsgX - cgo.TargetX, iTWdt / 2, cgo.Wdt - iTWdt / 2);
-				iTY = BoundBy<int32_t>(iMsgY - cgo.TargetY - iTHgt, 0, cgo.Hgt - iTHgt);
+				iTX = BoundBy<int32_t>(screenX, iTWdt / 2, cgo.Wdt - iTWdt / 2);
+				iTY = BoundBy<int32_t>(screenY - iTHgt, 0, cgo.Hgt - iTHgt);
 				// Draw
 				Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0,
 					cgo.Surface,
@@ -344,10 +346,10 @@ void C4GameMessageList::UpdateDef(C4ID idUpdDef)
 	}
 }
 
-void C4GameMessageList::Draw(C4FacetEx &cgo, int32_t iPlayer)
+void C4GameMessageList::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 {
 	for (const auto &it : Messages)
 	{
-		it->Draw(cgo, iPlayer);
+		it->Draw(cgo, iPlayer, zoom);
 	}
 }

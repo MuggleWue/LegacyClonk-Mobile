@@ -124,6 +124,7 @@ class C4Sec1TimerCallback;
 #define C4GUI_DefButton2HSpace  10 // horzontal space between two def dlg buttons
 
 #define C4GUI_CheckBoxSize        28 // size of the checkbox square
+#define C4GUI_ListRowHgt          44 // height of entries in lists to choose from
 #define C4GUI_FieldHgt            36 // height of edit fields and combo boxes
 #define C4GUI_ContextEntryHgt     40 // height of entries in context menus
 #define C4GUI_CheckBoxLabelSpacing 4 // pixels between checkbox box and label
@@ -1772,6 +1773,12 @@ public:
 	virtual Screen *GetScreen() override { return this; } // return contained screen
 	static Screen *GetScreenS() { return pScreen; } // get global screen
 
+	// Whether a finger at this position is for a dialog or menu and not for the game
+	bool IsTouchTarget(int32_t iX, int32_t iY);
+	// Whether the element below the finger is in a list or text that can be moved
+	bool IsTouchScrollable() const;
+	// The list entry below the finger, if there is one
+	const Element *GetDoubleTapTarget() const;
 	bool IsActive() { return !!GetTopDialog(); } // return whether GUI is active
 
 	bool KeyAny(); // to be called on keystrokes; resets some tooltip-times

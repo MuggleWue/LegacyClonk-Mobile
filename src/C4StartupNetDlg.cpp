@@ -94,9 +94,7 @@ void C4StartupNetListEntry::DrawElement(C4FacetEx &cgo)
 	// background if important and not selected
 	if (fIsImportant && !IsSelectedChild(this))
 	{
-		int32_t x1 = cgo.X + cgo.TargetX + rcBounds.x;
-		int32_t y1 = cgo.Y + cgo.TargetY + rcBounds.y;
-		lpDDraw->DrawBoxDw(cgo.Surface, x1, y1, x1 + rcBounds.Wdt, y1 + rcBounds.Hgt, C4GUI_ImportantBGColor);
+		C4GUI::MenuDesign::DrawInset(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, C4GUI::MenuDesign::Pressed, 0, 8.0f);
 	}
 	// inherited
 	ParentClass::DrawElement(cgo);
@@ -714,63 +712,60 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 
 	// screen calculations
 	UpdateSize();
-	int32_t iIconSize = C4GUI_IconExWdt;
-	int32_t iButtonWidth, iCaptionFontHgt, iSideSize = std::max<int32_t>(GetBounds().Wdt / 6, iIconSize);
-	int32_t iButtonHeight = C4GUI_ButtonHgt, iButtonIndent = GetBounds().Wdt / 40;
-	C4GUI::GetRes()->CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
-	iButtonWidth *= 3;
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(caMain.GetHeight() / 7), 0, 0);
-	const int32_t iButtonCount{C4ConfigNetwork::InternetGames ? 5 : 4};
-	int32_t iButtonAreaWdt = caButtonArea.GetWidth() * (C4ConfigNetwork::InternetGames ? 19 : 14) / (C4ConfigNetwork::InternetGames ? 20 : 16);
-	iButtonWidth = std::min<int32_t>(iButtonWidth, (iButtonAreaWdt - 2 * iButtonCount * iButtonIndent) / iButtonCount);
-	iButtonIndent = (iButtonAreaWdt - iButtonCount * iButtonWidth) / (2 * iButtonCount);
-	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered(iButtonAreaWdt, iButtonHeight), iButtonIndent, 0);
-	C4GUI::ComponentAligner caLeftBtnArea(caMain.GetFromLeft(iSideSize), std::min<int32_t>(caMain.GetWidth() / 20, (iSideSize - C4GUI_IconExWdt) / 2), caMain.GetHeight() / 40);
-	C4GUI::ComponentAligner caConfigArea(caMain.GetFromRight(iSideSize), std::min<int32_t>(caMain.GetWidth() / 20, (iSideSize - C4GUI_IconExWdt) / 2), caMain.GetHeight() / 40);
+	const C4Rect rcClient{GetClientRect()};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14}, buttonY{rcClient.Hgt - C4GUI_ButtonHgt};
+	const int32_t mainHgt{buttonY - gap};
+	CStdFont &rUseFont{C4GUI::GetRes()->TextFont};
 
-	// left button area: Switch between chat and game list
+	// next to the title: Switch between chat and game list, and options
+	const int32_t titleHgt{GetMarginTop() - SafeInsets.Top};
+	int32_t optionX{rcClient.Wdt};
+	const auto addOption = [&](const C4GUI::Icons icon, const char *const text, const char *const toolTip, void (C4StartupNetDlg::*const callback)(C4GUI::Control *))
+	{
+		std::string caption{text};
+		std::erase(caption, '&');
+		const int32_t hgt{titleHgt - 8}, wdt{std::max(hgt * 2, rUseFont.GetTextWidth(caption.c_str(), true) + hgt)};
+		optionX -= wdt;
+		auto *const option = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(icon, C4Rect{optionX, 4 - titleHgt, wdt, hgt}, '\0', callback);
+		optionX -= gap;
+		option->SetToolTip(toolTip);
+		option->SetText(text);
+		AddElement(option);
+		return option;
+	};
+	btnReport = addOption(C4GUI::Ico_Ex_Comment, LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), LoadResStr(C4ResStrTableKey::IDS_BTN_REPORTGAME_DESC), &C4StartupNetDlg::OnBtnReport);
+	btnRecord = addOption(Config.General.Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, LoadResStr(C4ResStrTableKey::IDS_CTL_RECORD), LoadResStr(C4ResStrTableKey::IDS_DLGTIP_RECORD), &C4StartupNetDlg::OnBtnRecord);
+	btnInternet = !C4ConfigNetwork::InternetGames ? nullptr :
+		addOption(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, LoadResStr(C4ResStrTableKey::IDS_CTL_INETSERVER), LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHINTERNETGAME), &C4StartupNetDlg::OnBtnInternet);
+	btnChat = btnGameList = nullptr;
 	if (C4ChatDlg::IsChatEnabled())
 	{
-		btnGameList = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_GameList, caLeftBtnArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnGameList);
-		btnGameList->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_SHOWSAVAILABLENETWORKGAME));
-		btnGameList->SetText(LoadResStr(C4ResStrTableKey::IDS_BTN_GAMES));
-		AddElement(btnGameList);
-		btnChat = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, caLeftBtnArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnChat);
-		btnChat->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_CONNECTSTOANIRCCHATSERVER));
-		btnChat->SetText(LoadResStr(C4ResStrTableKey::IDS_BTN_CHAT));
-		AddElement(btnChat);
+		btnChat = addOption(C4GUI::Ico_Ex_Chat, LoadResStr(C4ResStrTableKey::IDS_BTN_CHAT), LoadResStr(C4ResStrTableKey::IDS_DESC_CONNECTSTOANIRCCHATSERVER), &C4StartupNetDlg::OnBtnChat);
+		btnGameList = addOption(C4GUI::Ico_Ex_GameList, LoadResStr(C4ResStrTableKey::IDS_BTN_GAMES), LoadResStr(C4ResStrTableKey::IDS_DESC_SHOWSAVAILABLENETWORKGAME), &C4StartupNetDlg::OnBtnGameList);
 	}
-	else btnChat = nullptr;
 
 	// main area: Tabular to switch between game list and chat
-	pMainTabular = new C4GUI::Tabular(caMain.GetAll(), C4GUI::Tabular::tbNone);
+	pMainTabular = new C4GUI::Tabular({0, 0, rcClient.Wdt, mainHgt}, C4GUI::Tabular::tbNone);
 	pMainTabular->SetDrawDecoration(false);
 	pMainTabular->SetSheetMargin(0);
 	AddElement(pMainTabular);
 
 	// main area: game selection sheet
 	C4GUI::Tabular::Sheet *pSheetGameList = pMainTabular->AddSheet(nullptr);
-	C4GUI::ComponentAligner caGameList(pSheetGameList->GetContainedClientRect(), 0, 0, false);
-	C4GUI::WoodenLabel *pGameListLbl; int32_t iCaptHgt = C4GUI::WoodenLabel::GetDefaultHeight(&C4GUI::GetRes()->TextFont);
-	pGameListLbl = new C4GUI::WoodenLabel(LoadResStr(C4ResStrTableKey::IDS_NET_GAMELIST), caGameList.GetFromTop(iCaptHgt), C4GUI_Caption2FontClr, &C4GUI::GetRes()->TextFont, ALeft);
-	pSheetGameList->AddElement(pGameListLbl);
-	pGameSelList = new C4GUI::ListBox(caGameList.GetFromTop(caGameList.GetHeight() - iCaptHgt));
+	const int32_t listHgt{mainHgt - C4GUI_FieldHgt - gap};
+	pGameSelList = new C4GUI::ListBox({0, 0, rcClient.Wdt, listHgt});
 	pGameSelList->SetDecoration(true, nullptr, true, true);
 	pGameSelList->UpdateElementPositions();
 	pGameSelList->SetSelectionDblClickFn(new C4GUI::CallbackHandler<C4StartupNetDlg>(this, &C4StartupNetDlg::OnSelDblClick));
 	pGameSelList->SetSelectionChangeCallbackFn(new C4GUI::CallbackHandler<C4StartupNetDlg>(this, &C4StartupNetDlg::OnSelChange));
 	pSheetGameList->AddElement(pGameSelList);
-	C4GUI::ComponentAligner caIP(caGameList.GetAll(), 0, 0);
-	C4GUI::WoodenLabel *pIPLbl;
-	const char *szIPLblText = LoadResStr(C4ResStrTableKey::IDS_NET_IP);
-	int32_t iIPWdt = 100, Q;
-	C4GUI::GetRes()->TextFont.GetTextExtent(szIPLblText, iIPWdt, Q, true);
-	pIPLbl = new C4GUI::WoodenLabel(szIPLblText, caIP.GetFromLeft(iIPWdt + 10), C4GUI_Caption2FontClr, &C4GUI::GetRes()->TextFont);
+	const char *const szIPLblText{LoadResStr(C4ResStrTableKey::IDS_NET_IP)};
+	const int32_t iIPWdt{rUseFont.GetTextWidth(szIPLblText, true) + gap};
+	auto *const pIPLbl = new C4GUI::Label(szIPLblText, 4, listHgt + gap + (C4GUI_FieldHgt - rUseFont.GetLineHeight()) / 2, ALeft, C4GUI::MenuDesign::TextSecondary, &rUseFont);
 	const char *szIPTip = LoadResStr(C4ResStrTableKey::IDS_NET_IP_DESC);
 	pIPLbl->SetToolTip(szIPTip);
 	pSheetGameList->AddElement(pIPLbl);
-	pJoinAddressEdt = new C4GUI::CallbackEdit<C4StartupNetDlg>(caIP.GetAll(), this, &C4StartupNetDlg::OnJoinAddressEnter);
+	pJoinAddressEdt = new C4GUI::CallbackEdit<C4StartupNetDlg>({iIPWdt + 4, listHgt + gap, rcClient.Wdt - iIPWdt - 4, C4GUI_FieldHgt}, this, &C4StartupNetDlg::OnJoinAddressEnter);
 	pJoinAddressEdt->SetToolTip(szIPTip);
 	pSheetGameList->AddElement(pJoinAddressEdt);
 
@@ -779,7 +774,7 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	{
 		C4GUI::Tabular::Sheet *pSheetChat = pMainTabular->AddSheet(nullptr);
 		C4GUI::ComponentAligner caChat(pSheetChat->GetContainedClientRect(), 0, 0, false);
-		pSheetChat->AddElement(pChatTitleLabel = new C4GUI::WoodenLabel("", caChat.GetFromTop(iCaptHgt), C4GUI_Caption2FontClr, &C4GUI::GetRes()->TextFont, ALeft, false));
+		pSheetChat->AddElement(pChatTitleLabel = new C4GUI::WoodenLabel("", caChat.GetFromTop(C4GUI::WoodenLabel::GetDefaultHeight(&rUseFont)), C4GUI_Caption2FontClr, &C4GUI::GetRes()->TextFont, ALeft, false));
 		C4GUI::GroupBox *pChatGroup = new C4GUI::GroupBox(caChat.GetAll());
 		pChatGroup->SetColors(0u, C4GUI_CaptionFontClr, C4GUI_StandardBGColor);
 		pChatGroup->SetMargin(2);
@@ -791,38 +786,28 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 		pChatGroup->AddElement(pChatCtrl);
 	}
 
-	// config area
-	if (C4ConfigNetwork::InternetGames)
-	{
-		btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnInternet);
-		btnInternet->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHINTERNETGAME));
-		btnInternet->SetText(LoadResStr(C4ResStrTableKey::IDS_CTL_INETSERVER));
-		AddElement(btnInternet);
-	}
-	else btnInternet = nullptr;
-	btnRecord = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(Config.General.Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnRecord);
-	btnRecord->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_RECORD));
-	btnRecord->SetText(LoadResStr(C4ResStrTableKey::IDS_CTL_RECORD));
-	AddElement(btnRecord);
-	btnReport = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Comment, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnReport);
-	btnReport->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORTGAME_DESC));
-	btnReport->SetText(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT));
-	AddElement(btnReport);
-
 	// button area
+	const int32_t buttonCount{C4ConfigNetwork::InternetGames ? 5 : 4}, buttonWdt{(rcClient.Wdt - gap * (buttonCount - 1)) / buttonCount};
+	int32_t buttonX{0};
+	const auto nextButton = [&]
+	{
+		const C4Rect bounds{buttonX, buttonY, buttonWdt, C4GUI_ButtonHgt};
+		buttonX += buttonWdt + gap;
+		return bounds;
+	};
 	C4GUI::CallbackButton<C4StartupNetDlg> *btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnBackBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), nextButton(), &C4StartupNetDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_BACKMAIN));
-	AddElement(btnRefresh = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_RELOAD), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnRefreshBtn));
+	AddElement(btnRefresh = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_RELOAD), nextButton(), &C4StartupNetDlg::OnRefreshBtn));
 	btnRefresh->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_RELOAD_DESC));
-	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_JOINGAME_BTN), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnJoinGameBtn));
+	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_JOINGAME_BTN), nextButton(), &C4StartupNetDlg::OnJoinGameBtn));
 	btnJoin->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_JOINGAME_DESC));
 	if (C4ConfigNetwork::InternetGames)
 	{
-		AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnCreateGameBtn));
+		AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME), nextButton(), &C4StartupNetDlg::OnCreateGameBtn));
 		btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME_DESC));
 	}
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWLOCALGAME), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnCreateLocalGameBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWLOCALGAME), nextButton(), &C4StartupNetDlg::OnCreateLocalGameBtn));
 	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_NEWLOCALGAME_DESC));
 
 	// initial dlg mode
@@ -856,12 +841,6 @@ C4StartupNetDlg::~C4StartupNetDlg()
 
 	delete pKeyBack;
 	delete pKeyRefresh;
-}
-
-void C4StartupNetDlg::DrawElement(C4FacetEx &cgo)
-{
-	// draw background
-	DrawBackground(cgo, C4Startup::Get()->Graphics.fctNetBG);
 }
 
 bool C4StartupNetDlg::IsOpen(C4StartupNetDlg *const instance)

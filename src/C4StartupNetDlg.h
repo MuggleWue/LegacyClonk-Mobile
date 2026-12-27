@@ -112,8 +112,8 @@ private:
 
 protected:
 	virtual int32_t GetListItemTopSpacing() override { return !fVisible ? 0 : fIsCollapsed ? 5 : 10; }
-	virtual void DrawElement(C4FacetEx &cgo) override;
 
+	virtual void DrawElement(C4FacetEx &cgo) override;
 public:
 	static C4GUI::Element *GetNextLower(C4GUI::ListBox *pList, int32_t sortOrder); // returns the element before which an element of this order should be inserted
 
@@ -170,8 +170,6 @@ private:
 	bool fIgnoreUpdate; // set after user pressed "No" on a server redirect once
 
 protected:
-	virtual bool HasBackground() override { return true; }
-	virtual void DrawElement(C4FacetEx &cgo) override;
 
 	virtual C4GUI::Control *GetDefaultControl() override; // get Auto-Focus control
 	C4GUI::Control *GetDlgModeFocusControl(); // get control to be focused when main tabular sheet changes

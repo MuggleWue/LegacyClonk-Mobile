@@ -830,12 +830,10 @@ void C4Game::InitFullscreenComponents(bool fRunning)
 	{
 		// running game: Message board upper board and viewports
 		C4Facet cgo2;
-		cgo2.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, C4UpperBoard::Height());
+		cgo2.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, Config.Graphics.ResY);
 
-		C4Facet cgo;
-		cgo.Set(Application.DDraw->lpBack, 0, Config.Graphics.ResY - GraphicsResource.FontRegular.GetLineHeight(),
-			Config.Graphics.ResX, GraphicsResource.FontRegular.GetLineHeight());
-		GraphicsSystem.UpperBoard.Init(cgo2, cgo);
+		C4Facet cgo{cgo2};
+		GraphicsSystem.UpperBoard.Init(cgo2);
 		GraphicsSystem.MessageBoard.Init(cgo, false);
 
 		GraphicsSystem.RecalculateViewports();

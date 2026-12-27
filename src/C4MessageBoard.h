@@ -24,6 +24,9 @@ const int C4MSGB_MaxMsgFading = 6;
 #include <C4LogBuf.h>
 #include "C4Player.h"
 
+#include <deque>
+#include <string>
+
 class C4MessageBoard
 {
 public:
@@ -53,6 +56,14 @@ protected:
 	int iLineHgt; // line height
 
 	C4LogBuffer LogBuffer; // backbuffer for log
+
+	struct RecentMessage
+	{
+		std::string Text;
+		uint32_t Time;
+	};
+	static constexpr uint32_t MessageTime{7000};
+	std::deque<RecentMessage> recentMessages; // shown while the game is running
 
 public:
 	void Default();

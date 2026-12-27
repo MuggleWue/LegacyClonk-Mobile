@@ -22,12 +22,13 @@
 #include "StdSdlSubSystem.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <stdexcept>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <SDL_mixer.h>
 
@@ -48,8 +49,6 @@ private:
 	static constexpr int Frequency = 44100;
 	static constexpr Uint16 Format = AUDIO_S16SYS;
 	static constexpr int NumChannels = 2;
-	static constexpr int BytesPerSecond =
-	Frequency * (SDL_AUDIO_BITSIZE(Format) / 8) * NumChannels;
 	static constexpr int InvalidChannel{-1};
 
 	// Smart pointers for SDL_mixer objects
@@ -57,6 +56,13 @@ private:
 	using SDLMixMusicUniquePtr = C4DeleterFunctionUniquePtr<Mix_FreeMusic>;
 
 	std::optional<StdSdlSubSystem> system;
+
+	// Of the opened device. Mobile devices usually don't run at the requested frequency.
+	std::uint32_t bytesPerSecond;
+
+	static void SetPlatformHints();
+	static int SDLCALL PauseInBackground(void *, SDL_Event *event);
+	static void SetPaused(bool paused);
 
 	static void ThrowIfFailed(const char *funcName, bool failed, std::string_view errorMessage = {});
 
@@ -95,41 +101,45 @@ public:
 		void SetPosition(std::uint32_t ms) override;
 		void SetVolumeAndPan(float volume, float pan) override;
 		void Unpause() override;
-		int GetChannelId() const { return channel.load(std::memory_order_acquire); }
-		void ClearChannelId() { channel.store(InvalidChannel, std::memory_order_release); }
+		int GetChannelId() const { return channel; }
+		void ClearChannelId() { channel = InvalidChannel; }
 
 	private:
-		std::atomic_int channel;
+		int channel;
 	};
 
 	SoundChannel *CreateSoundChannel(const SoundFile *const sound, bool loop) override
 	{
 		const auto channel = new SoundChannelSdl{static_cast<const SoundFileSdl *>(sound), loop};
-		playingChannels[channel->GetChannelId()] = channel;
+		// SDL_mixer has reused the channel of a sound that has ended
+		auto &owner = playingChannels[channel->GetChannelId()];
+		if (owner) owner->ClearChannelId();
+		owner = channel;
 		return channel;
 	}
 
 	class SoundFileSdl : public SoundFile
 	{
 	public:
-		SoundFileSdl(const void *buf, std::size_t size);
+		SoundFileSdl(const void *buf, std::size_t size, std::uint32_t bytesPerSecond);
 
 	public:
 		std::uint32_t GetDuration() const override;
 
 	private:
 		const SDLMixChunkUniquePtr sample;
+		const std::uint32_t duration;
 
 		friend class C4AudioSystemSdl;
 	};
 
-	virtual SoundFile *CreateSoundFile(const void *buf, std::size_t size) override { return new SoundFileSdl{buf, size}; }
+	virtual SoundFile *CreateSoundFile(const void *buf, std::size_t size) override { return new SoundFileSdl{buf, size, bytesPerSecond}; }
 
 private:
+	// The latest sound of each channel, which may have ended. Only used by the main thread.
 	std::vector<SoundChannelSdl *> playingChannels;
 
 	static inline C4AudioSystemSdl *instance{nullptr};
-	static void ChannelFinished(int channel);
 };
 
 // this is used instead of MIX_MAX_VOLUME, because MIX_MAX_VOLUME is very loud and easily leads to clipping
@@ -162,10 +172,13 @@ C4AudioSystemSdl::C4AudioSystemSdl(const int maxChannels, const bool preferLinea
 			logger->error("SDL_SetHint(SDL_HINT_AUDIO_RESAMPLING_MODE, \"linear\") failed");
 	}
 
+	SetPlatformHints();
+
 	// Initialize SDL_mixer
 	StdSdlSubSystem system{SDL_INIT_AUDIO};
+	// All sounds are kept in memory in the format of the device, so don't let it choose a larger one such as float
 	ThrowIfFailed("Mix_OpenAudioDevice",
-		Mix_OpenAudioDevice(Frequency, Format, NumChannels, 1024, nullptr, SDL_AUDIO_ALLOW_ANY_CHANGE & ~SDL_AUDIO_ALLOW_CHANNELS_CHANGE) != 0);
+		Mix_OpenAudioDevice(Frequency, Format, NumChannels, 1024, nullptr, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE | SDL_AUDIO_ALLOW_SAMPLES_CHANGE) != 0);
 
 	int frequency;
 	Uint16 format;
@@ -174,16 +187,69 @@ C4AudioSystemSdl::C4AudioSystemSdl(const int maxChannels, const bool preferLinea
 
 	logger->debug("SDL_mixer device spec: frequency = {} Hz, format = {}, channels = {}", frequency, format, channels);
 
+	bytesPerSecond = frequency * (SDL_AUDIO_BITSIZE(format) / 8) * channels;
+
 	Mix_AllocateChannels(maxChannels);
-	Mix_ChannelFinished(ChannelFinished);
 	this->system.emplace(std::move(system));
 	playingChannels.resize(maxChannels);
+	SDL_AddEventWatch(PauseInBackground, nullptr);
 }
 
 C4AudioSystemSdl::~C4AudioSystemSdl() noexcept
 {
+	SDL_DelEventWatch(PauseInBackground, nullptr);
 	Mix_CloseAudio();
 	Mix_Quit();
+	instance = nullptr;
+}
+
+void C4AudioSystemSdl::SetPlatformHints()
+{
+#ifdef LC_PLATFORM_IOS
+	// Follow the silent mode and leave the music of other apps alone. By default, SDL would lower its volume.
+	SDL_SetHint(SDL_HINT_AUDIO_CATEGORY, "AVAudioSessionCategoryAmbient");
+#endif
+#ifdef LC_PLATFORM_SAILFISH
+	// The volume keys control sounds with this role; others stay at a fixed volume
+	setenv("PULSE_PROP_media.role", "x-maemo", 0);
+#endif
+}
+
+// SDL calls this while it adds the event, because the regular event handling may be too late:
+// the system may suspend the app right afterwards.
+int C4AudioSystemSdl::PauseInBackground(void *, [[maybe_unused]] SDL_Event *const event)
+{
+	// On Android, SDL pauses the audio device by itself
+#ifndef LC_PLATFORM_ANDROID
+	if (event->type == SDL_APP_DIDENTERBACKGROUND)
+	{
+		SetPaused(true);
+	}
+	else if (event->type == SDL_APP_DIDENTERFOREGROUND)
+	{
+		SetPaused(false);
+	}
+#endif
+	return 0;
+}
+
+void C4AudioSystemSdl::SetPaused(const bool paused)
+{
+#if SDL_MIXER_VERSION_ATLEAST(2, 8, 0)
+	Mix_PauseAudio(paused);
+#else
+	// Does not affect sounds that start while paused
+	if (paused)
+	{
+		Mix_Pause(-1);
+		Mix_PauseMusic();
+	}
+	else
+	{
+		Mix_Resume(-1);
+		Mix_ResumeMusic();
+	}
+#endif
 }
 
 void C4AudioSystemSdl::ThrowIfFailed(const char *const funcName, const bool failed, std::string_view errorMessage)
@@ -281,13 +347,14 @@ C4AudioSystemSdl::MusicFileSdl::MusicFileSdl(const void *const buf, const std::s
 	: sample{LoadSampleCheckMpegLayer3Header(Mix_LoadMUS_RW, "Mix_LoadMUS_RW", buf, size)}
 {}
 
-C4AudioSystemSdl::SoundFileSdl::SoundFileSdl(const void *const buf, const std::size_t size)
-	: sample{LoadSampleCheckMpegLayer3Header(Mix_LoadWAV_RW, "Mix_LoadWAV_RW", buf, size)}
+C4AudioSystemSdl::SoundFileSdl::SoundFileSdl(const void *const buf, const std::size_t size, const std::uint32_t bytesPerSecond)
+	: sample{LoadSampleCheckMpegLayer3Header(Mix_LoadWAV_RW, "Mix_LoadWAV_RW", buf, size)},
+	duration{static_cast<std::uint32_t>(std::uint64_t{1000} * sample->alen / bytesPerSecond)}
 {}
 
 std::uint32_t C4AudioSystemSdl::SoundFileSdl::GetDuration() const
 {
-	return 1000 * sample->alen / BytesPerSecond;
+	return duration;
 }
 
 C4AudioSystemSdl::SoundChannelSdl::SoundChannelSdl(const SoundFileSdl *const sound, const bool loop)
@@ -298,16 +365,16 @@ C4AudioSystemSdl::SoundChannelSdl::SoundChannelSdl(const SoundFileSdl *const sou
 
 C4AudioSystemSdl::SoundChannelSdl::~SoundChannelSdl()
 {
-	if (const auto ch = channel.load(std::memory_order::acquire); ch != InvalidChannel)
+	if (channel != InvalidChannel)
 	{
-		Mix_HaltChannel(ch);
+		Mix_HaltChannel(channel);
+		instance->playingChannels[channel] = nullptr;
 	}
 }
 
 bool C4AudioSystemSdl::SoundChannelSdl::IsPlaying() const
 {
-	const auto ch = channel.load(std::memory_order::acquire);
-	return ch != InvalidChannel && Mix_Playing(ch) == 1;
+	return channel != InvalidChannel && Mix_Playing(channel) == 1;
 }
 
 void C4AudioSystemSdl::SoundChannelSdl::SetPosition(const std::uint32_t ms)
@@ -317,24 +384,16 @@ void C4AudioSystemSdl::SoundChannelSdl::SetPosition(const std::uint32_t ms)
 
 void C4AudioSystemSdl::SoundChannelSdl::SetVolumeAndPan(const float volume, const float pan)
 {
-	const auto ch = channel.load(std::memory_order::acquire);
-	if (ch == InvalidChannel) return;
+	if (channel == InvalidChannel) return;
 
-	Mix_Volume(ch, std::lrint(volume * MaximumSoundVolume));
+	Mix_Volume(channel, std::lrint(volume * MaximumSoundVolume));
 	const Uint8
 		left  = static_cast<Uint8>(std::clamp(std::lrint((1.0f - pan) * 192.0f), 0L, 192L)),
 		right = static_cast<Uint8>(std::clamp(std::lrint((1.0f + pan) * 192.0f), 0L, 192L));
-	ThrowIfFailed("Mix_SetPanning", Mix_SetPanning(ch, left, right) == 0);
+	ThrowIfFailed("Mix_SetPanning", Mix_SetPanning(channel, left, right) == 0);
 }
 
 void C4AudioSystemSdl::SoundChannelSdl::Unpause() { /* Not supported */ }
-
-void C4AudioSystemSdl::ChannelFinished(int channel)
-{
-	auto &soundInstance = instance->playingChannels[channel];
-	soundInstance->ClearChannelId();
-	soundInstance = nullptr;
-}
 
 C4AudioSystem *CreateC4AudioSystemSdl(int maxChannels, const bool preferLinearResampling)
 {

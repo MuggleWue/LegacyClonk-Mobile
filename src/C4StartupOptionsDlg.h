@@ -60,22 +60,32 @@ public:
 
 	// program tab
 private:
-	// button without fancy background
-	class SmallButton : public C4GUI::Button
-	{
-	protected:
-		virtual void DrawElement(C4FacetEx &cgo) override; // draw the button
+	class NetworkPortConfig; class NetworkServerAddressConfig;
 
+	// rows of settings that can be scrolled; the height is set when the form is complete
+	class Form
+	{
 	public:
-		SmallButton(const char *szText, const C4Rect &rtBounds)
-			: C4GUI::Button(szText, rtBounds) {}
-		static int32_t GetDefaultButtonHeight();
+		explicit Form(C4GUI::Window *parent);
+		~Form();
+
+		C4GUI::ScrollWindow *GetWindow() const { return window; }
+		C4Rect GetRow(int32_t hgt);
+		void AddTitle(const std::string &text);
+		C4Rect AddLabel(const std::string &text, const char *toolTip); // returns the area for the control
+		C4GUI::CheckBox *AddCheck(C4GUI::CheckBox *check, const char *toolTip);
+		C4GUI::CheckBox *AddCheck(const char *text, const char *toolTip, bool *value, bool invert = false);
+		C4GUI::ScrollBar *AddSlider(const std::string &text, const char *toolTip, void (C4StartupOptionsDlg::*callback)(int32_t), C4StartupOptionsDlg *dlg, int32_t range, int32_t value, int32_t rightIndent = 0);
+		C4GUI::ComboBox *AddCombo(const C4Rect &area, const char *toolTip, C4GUI::ComboBox_FillCB *callback);
+
+	private:
+		C4GUI::ScrollWindow *const window;
+		CStdFont &font;
+		int32_t y{0};
 	};
 
 	class C4GUI::ComboBox *pLangCombo;
-	class C4GUI::Label *pLangInfoLabel;
 	class C4GUI::ComboBox *pFontFaceCombo, *pFontSizeCombo;
-	class C4GUI::ComboBox *pDisplayModeCombo;
 
 	void OnLangComboFill(C4GUI::ComboBox_FillCB *pFiller);
 	bool OnLangComboSelChange(C4GUI::ComboBox *pForCombo, int32_t idNewSelection);
@@ -90,8 +100,6 @@ private:
 	void OnResetConfigBtn(C4GUI::Control *btn);
 	void OnBlockedPlayersBtn(C4GUI::Control *btn);
 	void OnAdvancedConfigBtn(C4GUI::Control *btn);
-	void OnDisplayModeComboFill(C4GUI::ComboBox_FillCB *pFiller);
-	bool OnDisplayModeComboSelChange(C4GUI::ComboBox *pForCombo, int32_t idNewSelection);
 
 	// graphics tab
 private:
@@ -130,10 +138,8 @@ private:
 
 	void SaveGfxTroubleshoot();
 
-	class ScaleEdit;
-
 	C4GUI::ScrollBar *pScaleSlider;
-	ScaleEdit *pScaleEdit;
+	C4GUI::Label *pScaleLabel;
 	int32_t iNewScale;
 
 	void OnScaleSliderChanged(int32_t val);

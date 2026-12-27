@@ -29,10 +29,19 @@ struct C4SafeInsets
 
 namespace C4Mobile
 {
+// Whether the player uses fingers. A mouse can be connected to most devices, too.
+bool IsTouchInput();
+// For tests on a computer: the mouse stands in for a finger
+bool IsTouchSimulated();
+void SetTouchInput(bool touch);
 // Pixels per density-independent point, as set by the system for the display
 float GetDisplayScale();
 // In logical units, like all positions in the menus
 const C4SafeInsets &GetSafeInsets();
 // The display may have changed, e.g. by turning or unfolding the device. Scale is pixels per logical unit.
 void UpdateDisplay(float scale);
+
+// The keyboard of the system is only shown while somebody edits text. Every owner has to end its own input.
+void BeginTextInput(const void *owner);
+void EndTextInput(const void *owner);
 }

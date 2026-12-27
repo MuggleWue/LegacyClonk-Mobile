@@ -423,138 +423,18 @@ OverlayPicture::OverlayPicture(const C4Rect &rcBounds, bool fAspect, const Overl
 
 void OverlayPicture::DrawElement(C4FacetEx &cgo)
 {
-	const auto targetWidth = rcBounds.Wdt;
-	const auto targetHeight = rcBounds.Hgt;
-
-	const auto innerTargetWidth = targetWidth - 2 * iBorderSize;
-	const auto innerTargetHeight = targetHeight - 2 * iBorderSize;
-
-	std::int32_t drawWidth{targetWidth};
-	std::int32_t drawHeight{targetHeight};
-
-	C4FacetEx overlayCgo = cgo;
-
-	//    w1 : h1 <=> w2 : h2
-	// => w1 * h2 <=> w2 * h1
-	const auto aspectRatioRelation = Facet.Wdt * innerTargetHeight <=> innerTargetWidth * Facet.Hgt;
-	if (!fAspect || std::is_eq(aspectRatioRelation))
+	if (!Facet.Surface || !Facet.Wdt || !Facet.Hgt) return;
+	float wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
+	if (fAspect)
 	{
-		// draw outer image
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = rcBounds.Hgt;
+		const float zoom = std::min(wdt / Facet.Wdt, hgt / Facet.Hgt);
+		wdt = Facet.Wdt * zoom;
+		hgt = Facet.Hgt * zoom;
 	}
-	else if (std::is_gt(aspectRatioRelation)) // Scale height
-	{
-		drawHeight = Facet.Hgt * innerTargetWidth / Facet.Wdt + 2 * iBorderSize;
-		const auto drawOffsetY = (targetHeight - drawHeight) / 2;
-
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y + drawOffsetY;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = drawHeight;
-	}
-	else if (std::is_lt(aspectRatioRelation)) // Scale width
-	{
-		drawWidth = Facet.Wdt * innerTargetHeight / Facet.Hgt + 2 * iBorderSize;
-		const auto drawOffsetX = (targetWidth - drawWidth) / 2;
-
-		overlayCgo.X = rcBounds.x + drawOffsetX;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = drawWidth;
-		overlayCgo.Hgt = rcBounds.Hgt;
-	}
-	else
-	{
-		assert(!"Aspect ratio comparison logic failed");
-	}
-
-	const auto minUnscaledOverlayWdt = OverlayImage.Top.fctBegin.Wdt + OverlayImage.Top.fctEnd.Wdt;
-	const auto minUnscaledOverlayHgt = OverlayImage.Top.fctBegin.Hgt + OverlayImage.Bottom.fctBegin.Hgt;
-	const auto [overlayScaleNumerator, overlayScaleDenominator] = [minUnscaledOverlayWdt, minUnscaledOverlayHgt, &overlayCgo]
-	{
-		const auto hgtScaleDenominator = std::max(minUnscaledOverlayHgt, overlayCgo.Hgt);
-		const auto wdtScaleDenominator = std::max(minUnscaledOverlayWdt, overlayCgo.Wdt);
-
-		//    w1 : h1 <=> w2 : h2
-		// => w1 * h2 <=> w2 * h1
-		if (wdtScaleDenominator * overlayCgo.Hgt < hgtScaleDenominator * overlayCgo.Wdt)
-		{
-			return std::pair{overlayCgo.Hgt, hgtScaleDenominator};
-		}
-		else
-		{
-			return std::pair{overlayCgo.Wdt, wdtScaleDenominator};
-		}
-	}();
-	const auto scaleOverlay = [overlayScaleNumerator, overlayScaleDenominator](std::int32_t value, bool ceil = false)
-	{
-		return (value * overlayScaleNumerator + ceil * (overlayScaleDenominator - 1)) / overlayScaleDenominator;
-	};
-
-	const auto scaledBorderSize = scaleOverlay(iBorderSize, true);
-
-	// draw inner image
-	C4Facet innerCgo{cgo};
-	innerCgo.X = overlayCgo.X + cgo.TargetX + scaledBorderSize;
-	innerCgo.Y = overlayCgo.Y + cgo.TargetY + scaledBorderSize;
-	innerCgo.Wdt = overlayCgo.Wdt - 2 * scaledBorderSize;
-	innerCgo.Hgt = overlayCgo.Hgt - 2 * scaledBorderSize;
-	Facet.Draw(innerCgo, true);
-
-
-	if (!fAspect || std::is_eq(aspectRatioRelation))
-	{
-		// draw outer image
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = rcBounds.Hgt;
-	}
-	else if (std::is_gt(aspectRatioRelation))	 // Scale height
-	{
-		drawHeight = innerCgo.Wdt * Facet.Hgt / Facet.Wdt + 2 * scaledBorderSize;
-		const auto drawOffsetY = (targetHeight - drawHeight) / 2;
-
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y + drawOffsetY;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = drawHeight;
-	}
-	else if (std::is_lt(aspectRatioRelation)) //  Scale width
-	{
-		drawWidth = innerCgo.Hgt * Facet.Wdt / Facet.Hgt + 2 * scaledBorderSize;
-		const auto drawOffsetX = (targetWidth - drawWidth) / 2;
-
-		overlayCgo.X = rcBounds.x + drawOffsetX;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = drawWidth;
-		overlayCgo.Hgt = rcBounds.Hgt;
-	}
-
-	C4FacetEx topBarCgo{overlayCgo};
-	topBarCgo.Hgt = scaleOverlay(OverlayImage.Top.fctBegin.Hgt);
-
-	C4FacetEx bottomBarCgo{overlayCgo};
-	bottomBarCgo.Hgt = scaleOverlay(OverlayImage.Bottom.fctBegin.Hgt);
-	bottomBarCgo.Y += overlayCgo.Hgt - bottomBarCgo.Hgt;
-
-	C4FacetEx leftBarCgo{overlayCgo};
-	leftBarCgo.Wdt = scaleOverlay(OverlayImage.LeftTile.Wdt);
-	leftBarCgo.Y += topBarCgo.Hgt;
-	leftBarCgo.Hgt = overlayCgo.Hgt - topBarCgo.Hgt - bottomBarCgo.Hgt;
-
-	C4FacetEx rightBarCgo{overlayCgo};
-	rightBarCgo.Wdt = scaleOverlay(OverlayImage.RightTile.Wdt);
-	rightBarCgo.X += overlayCgo.Wdt - rightBarCgo.Wdt;
-	rightBarCgo.Y += topBarCgo.Hgt;
-	rightBarCgo.Hgt = overlayCgo.Hgt - topBarCgo.Hgt - bottomBarCgo.Hgt;
-
-	OverlayImage.Top.Draw(topBarCgo);
-	OverlayImage.Bottom.Draw(bottomBarCgo);
-	OverlayImage.LeftTile.DrawVTile(leftBarCgo);
-	OverlayImage.RightTile.DrawVTile(rightBarCgo);
+	const int32_t x = cgo.TargetX + rcBounds.x + static_cast<int32_t>(rcBounds.Wdt - wdt) / 2, y = cgo.TargetY + rcBounds.y + static_cast<int32_t>(rcBounds.Hgt - hgt) / 2;
+	C4Facet inner{cgo.Surface, x, y, static_cast<int32_t>(wdt), static_cast<int32_t>(hgt)};
+	Facet.Draw(inner, true);
+	MenuDesign::DrawInset(cgo.Surface, x - 1, y - 1, inner.Wdt + 2, inner.Hgt + 2, 0, MenuDesign::Stroke, 3.0f);
 }
 
 // Icon

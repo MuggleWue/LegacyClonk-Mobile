@@ -156,6 +156,7 @@ public:
 	// Enlarges what is drawn from now on, e.g. the landscape. (x|y) is where the point (0|0) is drawn.
 	// The clipper uses the enlarged coordinates, too.
 	void SetView(float zoom, float x, float y);
+	virtual void GetDrawArea(int &width, int &height) const override;
 	void ResetView() { SetView(1.0f, 0.0f, 0.0f); }
 
 	// Pixels per unit of the coordinates that are used for drawing

@@ -160,6 +160,8 @@ src/C4MessageInput.cpp
 src/C4MessageInput.h
 src/C4Mobile.cpp
 src/C4Mobile.h
+src/C4TouchGestures.cpp
+src/C4TouchGestures.h
 src/C4Moderation.cpp
 src/C4Moderation.h
 src/C4MouseControl.cpp

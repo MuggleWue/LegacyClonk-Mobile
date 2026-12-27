@@ -16,6 +16,8 @@
 
 #include "C4Mobile.h"
 
+#include <SDL.h>
+
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -25,6 +27,8 @@
 namespace
 {
 C4SafeInsets SafeInsets;
+bool TouchInput{true};
+const void *TextInputOwner{nullptr};
 
 // For tests on a computer: LEGACYCLONK_SAFE_INSETS=left,top,right,bottom in pixels
 C4SafeInsets GetPixelInsets()
@@ -64,4 +68,33 @@ void C4Mobile::UpdateDisplay(const float scale)
 	const C4SafeInsets pixels{GetPixelInsets()};
 	const auto toLogical = [scale](const std::int32_t value) { return static_cast<std::int32_t>(std::ceil(value / scale - 0.001f)); };
 	SafeInsets = {toLogical(pixels.Left), toLogical(pixels.Top), toLogical(pixels.Right), toLogical(pixels.Bottom)};
+}
+
+bool C4Mobile::IsTouchInput()
+{
+	return TouchInput || IsTouchSimulated();
+}
+
+bool C4Mobile::IsTouchSimulated()
+{
+	static const bool simulateTouch{std::getenv("LEGACYCLONK_TOUCH") != nullptr};
+	return simulateTouch;
+}
+
+void C4Mobile::BeginTextInput(const void *const owner)
+{
+	TextInputOwner = owner;
+	SDL_StartTextInput();
+}
+
+void C4Mobile::EndTextInput(const void *const owner)
+{
+	if (!owner || TextInputOwner != owner) return;
+	TextInputOwner = nullptr;
+	SDL_StopTextInput();
+}
+
+void C4Mobile::SetTouchInput(const bool touch)
+{
+	TouchInput = touch;
 }

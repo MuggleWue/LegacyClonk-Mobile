@@ -26,6 +26,7 @@
 #include <C4Application.h>
 
 #include <cstring>
+#include "C4Mobile.h"
 
 namespace C4GUI
 {
@@ -79,6 +80,7 @@ Edit::Edit(const C4Rect &rtBounds, bool fFocusEdit) : Control(rtBounds), iCursor
 
 Edit::~Edit()
 {
+	C4Mobile::EndTextInput(this);
 	delete[] Text;
 	delete pKeyCursorBack;
 	delete pKeyCursorDel;
@@ -490,6 +492,8 @@ void Edit::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, u
 			fLeftBtnDown = false;
 			// set cursor to this pos
 			iCursorPos = iSelectionEnd;
+			// the player may have closed the keyboard
+			if (HasFocus()) C4Mobile::BeginTextInput(this);
 		}
 		break;
 
@@ -545,10 +549,13 @@ void Edit::OnGetFocus(bool fByMouse)
 	iSelectionStart = 0; iSelectionEnd = iCursorPos = SLen(Text);
 	// begin with a flashing cursor
 	dwLastInputTime = timeGetTime();
+	// the keyboard covers half of the screen, so only show it if the text is what the player asked for
+	if (fByMouse || (GetDlg() && GetDlg()->IsTopPlacementDialog())) C4Mobile::BeginTextInput(this);
 }
 
 void Edit::OnLooseFocus()
 {
+	C4Mobile::EndTextInput(this);
 	// clear selection
 	iSelectionStart = iSelectionEnd = 0;
 	// inherited

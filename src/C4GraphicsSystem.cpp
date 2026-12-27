@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <format>
 #include <stdexcept>
+#include "C4GuiDesign.h"
 
 C4GraphicsSystem::C4GraphicsSystem()
 {
@@ -318,11 +319,8 @@ void C4GraphicsSystem::RecalculateViewports()
 	SortViewportsByPlayerControl();
 
 	// Viewport area
-	int32_t iBorderTop = 0, iBorderBottom = 0;
-	if (Config.Graphics.UpperBoard)
-		iBorderTop = C4UpperBoard::Height();
-	iBorderBottom = MessageBoard.Output.Hgt;
-	ViewportArea.Set(Application.DDraw->lpBack, 0, iBorderTop, Config.Graphics.ResX, Config.Graphics.ResY - iBorderTop - iBorderBottom);
+	// All displays float above the landscape.
+	ViewportArea.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, Config.Graphics.ResY);
 
 	// Redraw flag
 	InvalidateBg();
@@ -354,18 +352,13 @@ void C4GraphicsSystem::RecalculateViewports()
 			cOffX = ViewportArea.X;
 			cOffY = ViewportArea.Y;
 			cOffWdt = cOffHgt = 0;
-			int32_t ViewportScrollBorder = C4ViewportScrollBorder;
-			if (ciViewsX * std::min<int32_t>(cViewWdt, GBackWdt + 2 * ViewportScrollBorder) < ViewportArea.Wdt)
-				cOffX = (ViewportArea.Wdt - ciViewsX * std::min<int32_t>(cViewWdt, GBackWdt + 2 * ViewportScrollBorder)) / 2;
-			if (iViewsH * std::min<int32_t>(cViewHgt, GBackHgt + 2 * ViewportScrollBorder) < ViewportArea.Hgt)
-				cOffY = (ViewportArea.Hgt - iViewsH * std::min<int32_t>(cViewHgt, GBackHgt + 2 * ViewportScrollBorder)) / 2 + ViewportArea.Y;
 			if (Config.Graphics.SplitscreenDividers)
 			{
 				if (cViewX < ciViewsX - 1) cOffWdt = 4;
 				if (cViewH < iViewsH - 1) cOffHgt = 4;
 			}
-			int32_t coViewWdt = cViewWdt - cOffWdt; if (coViewWdt > GBackWdt + 2 * ViewportScrollBorder) { coViewWdt = GBackWdt + 2 * ViewportScrollBorder; }
-			int32_t coViewHgt = cViewHgt - cOffHgt; if (coViewHgt > GBackHgt + 2 * ViewportScrollBorder) { coViewHgt = GBackHgt + 2 * ViewportScrollBorder; }
+			const int32_t coViewWdt{cViewWdt - cOffWdt};
+			const int32_t coViewHgt{cViewHgt - cOffHgt};
 			C4Rect rcOut(cOffX + cViewX * cViewWdt, cOffY + cViewH * cViewHgt, coViewWdt, coViewHgt);
 			(*cvp)->SetOutputSize(rcOut.x, rcOut.y, rcOut.x, rcOut.y, rcOut.Wdt, rcOut.Hgt);
 			++cvp;
@@ -589,7 +582,12 @@ void C4GraphicsSystem::DrawHoldMessages()
 {
 	if (Game.HaltCount)
 	{
-		Application.DDraw->TextOut("Pause", Game.GraphicsResource.FontRegular, 1.0, Application.DDraw->lpBack, Config.Graphics.ResX / 2, Config.Graphics.ResY / 2 - Game.GraphicsResource.FontRegular.GetLineHeight() * 2, CStdDDraw::DEFAULT_MESSAGE_COLOR, ACenter);
+		const char *const text{LoadResStrChoice(Game.Network.isEnabled(), C4ResStrTableKey::IDS_MSG_PAUSE, C4ResStrTableKey::IDS_MSG_PAUSETOUCH)};
+		CStdFont &font{Game.GraphicsResource.FontRegular};
+		const int32_t wdt{font.GetTextWidth(text) + 40}, hgt{font.GetLineHeight() + 24};
+		const int32_t x{Config.Graphics.ResX / 2}, y{Config.Graphics.ResY / 2 - hgt};
+		C4GUI::MenuDesign::DrawGlass(Application.DDraw->lpBack, x - wdt / 2, y, wdt, hgt, C4GUI::MenuDesign::PanelStrong, C4GUI::MenuDesign::Stroke, hgt / 2.0f);
+		Application.DDraw->TextOut(text, font, 1.0, Application.DDraw->lpBack, x, y + 12, C4GUI::MenuDesign::TextPrimary, ACenter);
 		Game.GraphicsSystem.OverwriteBg();
 	}
 }
@@ -604,7 +602,7 @@ void C4GraphicsSystem::FlashMessage(const char *szMessage)
 	FlashMessageX = -1;
 	FlashMessageY = 10;
 	// Upper board active: stay below upper board
-	FlashMessageY += C4UpperBoard::Height();
+	FlashMessageY += C4UpperBoard::Top() + C4UpperBoard::Height();
 	// More than one viewport: try to stay below portraits etc.
 	if (GetViewportCount() > 1)
 		FlashMessageY += 64;
@@ -705,8 +703,8 @@ int32_t C4GraphicsSystem::GetAudibility(int32_t iX, int32_t iY, int32_t *iPan, i
 	int32_t iAudible = 0; *iPan = 0;
 	for (const auto &cvp : Viewports)
 	{
-		auto listenerX = cvp->ViewX + cvp->ViewWdt / 2;
-		auto listenerY = cvp->ViewY + cvp->ViewHgt / 2;
+		auto listenerX = cvp->ViewX + cvp->GetWorldWdt() / 2;
+		auto listenerY = cvp->ViewY + cvp->GetWorldHgt() / 2;
 
 		const auto player = Game.Players.Get(cvp->GetPlayer());
 		if (player)
@@ -729,7 +727,7 @@ int32_t C4GraphicsSystem::GetAudibility(int32_t iX, int32_t iY, int32_t *iPan, i
 
 		iAudible = (std::max)(iAudible,
 			BoundBy<int32_t>(100 - 100 * Distance(listenerX, listenerY, iX, iY) / C4SoundSystem::AudibilityRadius, 0, 100));
-		*iPan += (iX - (cvp->ViewX + cvp->ViewWdt / 2)) / 5;
+		*iPan += (iX - (cvp->ViewX + cvp->GetWorldWdt() / 2)) / 5;
 	}
 	*iPan = BoundBy<int32_t>(*iPan, -100, 100);
 	return iAudible;

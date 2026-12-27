@@ -37,10 +37,6 @@ namespace C4GUI
 
 bool ExpandHotkeyMarkup(StdStrBuf &sText, char &rcHotkey)
 {
-	const char *HotkeyMarkup = "<c ffffff7f>x</c>";
-	size_t iHotkeyMarkupLength = 17;
-	size_t iHotkeyMarkupHotkeyPos = 12;
-
 	int iHotkeyPos;
 	const char *szCheckText = sText.getData();
 	if (!szCheckText || (iHotkeyPos = SCharPos('&', szCheckText)) < 0)
@@ -49,20 +45,11 @@ bool ExpandHotkeyMarkup(StdStrBuf &sText, char &rcHotkey)
 		rcHotkey = 0;
 		return false;
 	}
-	// set hotkey
-	sText.Grow(iHotkeyMarkupLength - 2);
-	char *szText = sText.GrabPointer();
-	char *szTextBegin = szText;
-	rcHotkey = szText[iHotkeyPos + 1]; char cOrigHotkey = rcHotkey;
-	if (Inside(rcHotkey, 'a', 'z')) rcHotkey += 'A' - 'a';
-	// mark hotkey
-	size_t iTextLen = SLen(szText);
-	szText += iHotkeyPos; iTextLen -= iHotkeyPos;
-	memmove(szText + iHotkeyMarkupLength * sizeof(char), szText + 2 * sizeof(char), (iTextLen - 1) * sizeof(char));
-	memcpy(szText, HotkeyMarkup, iHotkeyMarkupLength);
-	szText[iHotkeyMarkupHotkeyPos] = cOrigHotkey; // set original here, so no conversion to UpperCase
-	// write back string
-	sText.Take(szTextBegin);
+	// Keys still work, but are not marked: The menus are made for fingers.
+	rcHotkey = CharCapital(szCheckText[iHotkeyPos + 1]);
+	std::string text{szCheckText};
+	text.erase(iHotkeyPos, 1);
+	sText.Copy(text.c_str());
 	// done, success
 	return true;
 }
@@ -540,26 +527,30 @@ void CMouse::Draw(C4FacetEx &cgo, bool fDrawToolTip)
 	// only if owned
 	if (!fActive) return;
 
-	int32_t iOffsetX, iOffsetY;
-	if (GfxR->fOldStyleCursor)
+	// fingers need no cursor
+	if (!C4Mobile::IsTouchInput())
 	{
-		iOffsetX = iOffsetY = 0;
-	}
-	else
-	{
-		iOffsetX = -GfxR->fctMouseCursor.Wdt / 2;
-		iOffsetY = -GfxR->fctMouseCursor.Hgt / 2;
-	}
+		int32_t iOffsetX, iOffsetY;
+		if (GfxR->fOldStyleCursor)
+		{
+			iOffsetX = iOffsetY = 0;
+		}
+		else
+		{
+			iOffsetX = -GfxR->fctMouseCursor.Wdt / 2;
+			iOffsetY = -GfxR->fctMouseCursor.Hgt / 2;
+		}
 
-	const auto scale = Application.GetScale();
-	const auto inverseScale = 1 / scale;
-	C4DrawTransform transform;
-	transform.SetMoveScale(0.f, 0.f, inverseScale, inverseScale);
-	GfxR->fctMouseCursor.DrawT(cgo.Surface, static_cast<int>(x * scale + iOffsetX), static_cast<int>(y * scale + iOffsetY), 0, 0, &transform, true);
-	if (Game.MouseControl.IsHelp())
-		GfxR->fctMouseCursor.DrawT(cgo.Surface, static_cast<int>(x * scale + iOffsetX + 5), static_cast<int>(y * scale + iOffsetY - 5), 29, 0, &transform, true);
+		const auto scale = Application.GetScale();
+		const auto inverseScale = 1 / scale;
+		C4DrawTransform transform;
+		transform.SetMoveScale(0.f, 0.f, inverseScale, inverseScale);
+		GfxR->fctMouseCursor.DrawT(cgo.Surface, static_cast<int>(x * scale + iOffsetX), static_cast<int>(y * scale + iOffsetY), 0, 0, &transform, true);
+		if (Game.MouseControl.IsHelp())
+			GfxR->fctMouseCursor.DrawT(cgo.Surface, static_cast<int>(x * scale + iOffsetX + 5), static_cast<int>(y * scale + iOffsetY - 5), 29, 0, &transform, true);
+	}
 	// ToolTip
-	if (fDrawToolTip && pMouseOverElement)
+	if (fDrawToolTip && pMouseOverElement && (!C4Mobile::IsTouchInput() || LDown))
 	{
 		const char *szTip = pMouseOverElement->GetToolTip();
 		if (szTip && *szTip)
@@ -663,13 +654,12 @@ void Screen::ShowDialog(Dialog *pDlg, bool fFade)
 	// evaluate own placement proc first
 	if (!pDlg->DoPlacement(this, PreferredDlgRect))
 	{
-		if (pDlg->IsFreePlaceDialog())
-			pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2 + pDlg->IsBottomPlacementDialog() * GetHeight() / 3);
-		else if (IsExclusive())
-			pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2);
-		else
-			// non-exclusive mode at preferred viewport pos
-			pDlg->SetPos(PreferredDlgRect.x + 30, PreferredDlgRect.y + 30);
+		// centered in the part of the screen that nothing covers; dialogs with an input field are at the top, because of the keyboard
+		const C4SafeInsets &insets = C4Mobile::GetSafeInsets();
+		const int32_t roomX = GetWidth() - insets.Left - insets.Right - pDlg->GetWidth(), roomY = GetHeight() - insets.Top - insets.Bottom - pDlg->GetHeight();
+		int32_t y = pDlg->IsBottomPlacementDialog() ? roomY * 5 / 6 : roomY / 2;
+		if (pDlg->IsTopPlacementDialog()) y = std::min<int32_t>(8, y);
+		pDlg->SetPos(insets.Left + std::max<int32_t>(roomX / 2, 0), insets.Top + std::max<int32_t>(y, 0));
 	}
 	// add to local component list at correct ordering
 	int32_t iNewZ = pDlg->GetZOrdering(); Element *pEl; Dialog *pOtherDlg;
@@ -816,6 +806,44 @@ bool Screen::CharIn(const char *c)
 	if (!pActiveDlg || !pActiveDlg->IsVisible()) return fResult;
 	// forward to dialog
 	return pActiveDlg->CharIn(c) || fResult;
+}
+
+bool Screen::IsTouchTarget(const int32_t iX, const int32_t iY)
+{
+	if (IsExclusive() || pContext || Mouse.pDragElement) return true;
+	for (Element *pEl = pLast; pEl; pEl = pEl->GetPrev())
+	{
+		Dialog *const pDlg{pEl->GetDlg()};
+		if (!pDlg || !pDlg->IsShown()) continue;
+		C4Rect bounds{pDlg->GetBounds()};
+		if (pDlg->IsExternalDrawDialog())
+		{
+			C4Viewport *const viewport{pDlg->GetViewport()};
+			if (!viewport) continue;
+			const C4Rect output{viewport->GetOutputRect()};
+			bounds.x += output.x;
+			bounds.y += output.y;
+		}
+		if (bounds.Contains(iX, iY)) return true;
+	}
+	return false;
+}
+
+bool Screen::IsTouchScrollable() const
+{
+	for (Element *element{Mouse.pMouseOverElement}; element; element = element->GetParent())
+		if (auto *const window = dynamic_cast<ScrollWindow *>(element); window && window->IsScrollingNecessary()) return true;
+	return false;
+}
+
+const Element *Screen::GetDoubleTapTarget() const
+{
+	for (Element *element{Mouse.pMouseOverElement}; element; element = element->GetParent())
+	{
+		Container *const parent{element->GetParent()};
+		if (parent && dynamic_cast<ScrollWindow *>(parent) && dynamic_cast<ListBox *>(parent->GetParent())) return element;
+	}
+	return nullptr;
 }
 
 bool Screen::MouseInput(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, Dialog *pForDlg, class C4Viewport *pForVP)
@@ -1014,15 +1042,16 @@ void Screen::DrawToolTip(const char *szTip, C4FacetEx &cgo, int32_t x, int32_t y
 	int32_t tWdt, tHgt;
 	if (pUseFont->GetTextExtent(sText.getData(), tWdt, tHgt, true))
 	{
-		tWdt += 6; tHgt += 4;
+		tWdt += 20; tHgt += 12;
+		// above the finger, so that it does not cover the text
+		const int32_t dist = C4Mobile::IsTouchInput() ? 40 : 8;
 		int32_t tX, tY;
-		if (y < cgo.Y + cgo.TargetY + tHgt + 5) tY = std::min<int32_t>(y + 5, cgo.TargetY + cgo.Hgt - tHgt); else tY = y - tHgt - 5;
+		if (y < cgo.Y + cgo.TargetY + tHgt + dist) tY = std::min<int32_t>(y + dist, cgo.TargetY + cgo.Hgt - tHgt); else tY = y - tHgt - dist;
 		tX = BoundBy<int32_t>(x - tWdt / 2, cgo.TargetX + cgo.X, cgo.TargetX + cgo.Wdt - tWdt);
-		// draw tooltip box
-		lpDDraw->DrawBoxDw(cgo.Surface, tX, tY, tX + tWdt - 1, tY + tHgt - 2, C4GUI_ToolTipBGColor);
-		lpDDraw->DrawFrameDw(cgo.Surface, tX, tY, tX + tWdt - 1, tY + tHgt - 1, C4GUI_ToolTipFrameColor);
+		MenuDesign::BeginLayer();
+		MenuDesign::DrawGlass(cgo.Surface, tX, tY, tWdt, tHgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 10.0f);
 		// draw tooltip
-		lpDDraw->TextOut(sText.getData(), *pUseFont, 1.0f, cgo.Surface, tX + 3, tY + 1, C4GUI_ToolTipColor, ALeft);
+		lpDDraw->TextOut(sText.getData(), *pUseFont, 1.0f, cgo.Surface, tX + 10, tY + 6, MenuDesign::TextPrimary, ALeft);
 		// while there's a tooltip, redraw the bg, because it might overlap
 		Game.GraphicsSystem.InvalidateBg();
 	}

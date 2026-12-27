@@ -287,6 +287,13 @@ void CStdGL::FillBG(const uint32_t dwClr)
 	glEnable(GL_SCISSOR_TEST);
 }
 
+void CStdGL::GetDrawArea(int &width, int &height) const
+{
+	CStdDDraw::GetDrawArea(width, height);
+	width = static_cast<int>(std::ceil((width - viewX) / viewZoom));
+	height = static_cast<int>(std::ceil((height - viewY) / viewZoom));
+}
+
 void CStdGL::SetView(const float zoom, const float x, const float y)
 {
 	if (zoom == viewZoom && x == viewX && y == viewY) return;

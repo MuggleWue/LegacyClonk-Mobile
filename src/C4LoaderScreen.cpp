@@ -25,6 +25,8 @@
 #include <C4Game.h>
 #include <C4Random.h>
 #include <C4GroupSet.h>
+#include "C4GuiDesign.h"
+#include "C4Mobile.h"
 
 C4LoaderScreen::C4LoaderScreen() : TitleFont(Game.GraphicsResource.FontTitle), LogFont(Game.GraphicsResource.FontTiny)
 {}
@@ -122,56 +124,23 @@ int C4LoaderScreen::SeekLoaderScreens(C4Group &rFromGrp, const char *szWildcard,
 	return iLocalLoaders;
 }
 
-void C4LoaderScreen::Draw(C4Facet &cgo, int iProgress, C4LogBuffer *pLog, int Process)
+void C4LoaderScreen::Draw(C4Facet &cgo, int iProgress, C4LogBuffer *, int)
 {
+	using namespace C4GUI;
 	// cgo.X/Y is assumed 0 here...
-	// fixed positions for now
-	int iHIndent = 20;
-	int iVIndent = 20;
-	int iLogBoxHgt = 84;
-	int iLogBoxMargin = 2;
-	int iVMargin = 5;
-	int iProgressBarHgt = 15;
-	CStdFont &rLogBoxFont = LogFont, &rProgressBarFont = Game.GraphicsResource.FontRegular;
-	float fLogBoxFontZoom = 1.0f;
-	// Background (loader)
 	fctBackground.DrawFullScreen(cgo);
-	// draw scenario title
-	Application.DDraw->StringOut(Game.Parameters.ScenarioTitle.getData(), TitleFont, 1.0f, cgo.Surface, cgo.Wdt - iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt - iVMargin - TitleFont.GetLineHeight(), 0xdddddddd, ARight, true);
-	// draw progress bar
-	Application.DDraw->DrawBoxDw(cgo.Surface, iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt, cgo.Wdt - iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin, 0x4f000000);
-	int iProgressBarWdt = cgo.Wdt - iHIndent * 2 - 2;
-	if (C4GUI::IsGUIValid())
-	{
-		C4GUI::GetRes()->fctProgressBar.DrawX(cgo.Surface, iHIndent + 1, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt + 1, iProgressBarWdt * iProgress / 100, iProgressBarHgt - 2);
-	}
-	else
-	{
-		Application.DDraw->DrawBoxDw(cgo.Surface, iHIndent + 1, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - iProgressBarHgt + 1, iHIndent + 1 + iProgressBarWdt * iProgress / 100, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - 1, 0x4fff0000);
-	}
-	Application.DDraw->StringOut((std::to_string(iProgress) + '%').c_str(), rProgressBarFont, 1.0f, cgo.Surface, cgo.Wdt / 2, cgo.Hgt - iVIndent - iLogBoxHgt - iVMargin - rProgressBarFont.GetLineHeight() / 2 - iProgressBarHgt / 2, 0xffffffff, ACenter, true);
-	// draw log box
-	if (pLog)
-	{
-		Application.DDraw->DrawBoxDw(cgo.Surface, iHIndent, cgo.Hgt - iVIndent - iLogBoxHgt, cgo.Wdt - iHIndent, cgo.Hgt - iVIndent, 0x7f000000);
-		int iLineHgt = int(fLogBoxFontZoom * rLogBoxFont.GetLineHeight()); if (!iLineHgt) iLineHgt = 5;
-		int iLinesVisible = (iLogBoxHgt - 2 * iLogBoxMargin) / iLineHgt;
-		int iX = iHIndent + iLogBoxMargin;
-		int iY = cgo.Hgt - iVIndent - iLogBoxHgt + iLogBoxMargin;
-		int32_t w, h;
-		for (int i = -iLinesVisible; i < 0; ++i)
-		{
-			const char *szLine = pLog->GetLine(i, nullptr, nullptr, nullptr);
-			if (!szLine || !*szLine) continue;
-			rLogBoxFont.GetTextExtent(szLine, w, h, true);
-			lpDDraw->TextOut(szLine, rLogBoxFont, fLogBoxFontZoom, cgo.Surface, iX, iY);
-			iY += h;
-		}
-		// append process text
-		if (Process)
-		{
-			iY -= h; iX += w;
-			lpDDraw->TextOut((std::to_string(Process) + "%").c_str(), rLogBoxFont, fLogBoxFontZoom, cgo.Surface, iX, iY);
-		}
-	}
+	const C4SafeInsets &safe{C4Mobile::GetSafeInsets()};
+	CStdFont &font{Game.GraphicsResource.FontRegular};
+	const int32_t margin{20}, padding{18}, barHgt{8};
+	const int32_t wdt{cgo.Wdt - 2 * margin - safe.Left - safe.Right};
+	const int32_t hgt{2 * padding + TitleFont.GetLineHeight() + 10 + barHgt};
+	const int32_t x{margin + safe.Left}, y{cgo.Hgt - margin - safe.Bottom - hgt};
+	MenuDesign::DrawGlass(cgo.Surface, x, y, wdt, hgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 18.0f);
+	const std::string percent{std::to_string(iProgress) + " %"};
+	Application.DDraw->StringOut(percent.c_str(), font, 1.0f, cgo.Surface, x + wdt - padding, y + padding + TitleFont.GetLineHeight() - font.GetLineHeight() - 2, MenuDesign::TextSecondary, ARight, false);
+	Application.DDraw->StringOut(Game.Parameters.ScenarioTitle.getData(), TitleFont, 1.0f, cgo.Surface, x + padding, y + padding, MenuDesign::TextPrimary, ALeft, true);
+	const float barY{static_cast<float>(y + hgt - padding - barHgt)};
+	MenuDesign::DrawInset(cgo.Surface, x + padding, barY, wdt - 2 * padding, barHgt, MenuDesign::ButtonSecondary, 0, barHgt / 2.0f);
+	if (iProgress > 0)
+		MenuDesign::DrawInset(cgo.Surface, x + padding, barY, std::max((wdt - 2 * padding) * std::min(iProgress, 100) / 100.0f, static_cast<float>(barHgt)), barHgt, MenuDesign::Accent, 0, barHgt / 2.0f);
 }

@@ -38,8 +38,10 @@ public:
 	~C4UpperBoard();
 	void Default();
 	void Clear();
-	void Init(C4Facet &cgo, C4Facet &messageBoardCgo);
+	void Init(C4Facet &cgo);
 	void Execute();
+	// Vertical position on the screen
+	static int Top();
 	static int Height();
 
 protected:
@@ -47,6 +49,4 @@ protected:
 	C4Facet Output;
 	char cTimeString[64];
 	char cTimeString2[64];
-	int TextWidth;
-	int TextYPosition;
 };

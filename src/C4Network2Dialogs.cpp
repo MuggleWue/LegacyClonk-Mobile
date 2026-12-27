@@ -613,7 +613,7 @@ C4GameOptionButtons::C4GameOptionButtons(const C4Rect &rcBounds, bool fNetwork, 
 	const bool fInternetButton{fNetwork && fHost && C4ConfigNetwork::InternetGames};
 	const bool fLeagueButton{fNetwork && C4ConfigNetwork::InternetGames};
 	int32_t iButtonCount = 2 + fInternetButton + fLeagueButton + (fNetwork && fHost ? 2 : 0);
-	int32_t iIconSize = std::min<int32_t>(C4GUI_IconExHgt, rcBounds.Hgt), iIconSpacing = rcBounds.Wdt / (rcBounds.Wdt >= 400 ? 64 : 128);
+	int32_t iIconSize = std::min<int32_t>(48, rcBounds.Hgt), iIconSpacing = rcBounds.Wdt / (rcBounds.Wdt >= 400 ? 64 : 128);
 	if ((iIconSize + iIconSpacing * 2) * iButtonCount > rcBounds.Wdt)
 	{
 		if (iIconSize * iButtonCount <= rcBounds.Wdt)

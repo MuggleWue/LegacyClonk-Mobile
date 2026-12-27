@@ -279,6 +279,20 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.08f, 0.74f, 0.36f, 0.46f); line(0.36f, 0.46f, 0.6f, 0.7f); line(0.6f, 0.7f, 0.72f, 0.58f); line(0.72f, 0.58f, 0.92f, 0.76f);
 		dot(0.7f, 0.35f, 0.075f);
 		break;
+	case Sound:
+		// loudspeaker
+		line(0.08f, 0.36f, 0.26f, 0.36f); line(0.08f, 0.36f, 0.08f, 0.64f); line(0.08f, 0.64f, 0.26f, 0.64f);
+		line(0.26f, 0.36f, 0.5f, 0.14f); line(0.5f, 0.14f, 0.5f, 0.86f); line(0.5f, 0.86f, 0.26f, 0.64f);
+		arc(0.5f, 0.5f, 0.2f, -pi * 0.25f, pi * 0.25f); arc(0.5f, 0.5f, 0.38f, -pi * 0.27f, pi * 0.27f);
+		break;
+	case Keyboard:
+		line(0.06f, 0.2f, 0.94f, 0.2f); line(0.94f, 0.2f, 0.94f, 0.8f); line(0.94f, 0.8f, 0.06f, 0.8f); line(0.06f, 0.8f, 0.06f, 0.2f);
+		for (int i = 0; i < 4; ++i)
+		{
+			dot(0.23f + 0.18f * i, 0.36f, 0.045f); dot(0.23f + 0.18f * i, 0.5f, 0.045f);
+		}
+		line(0.32f, 0.65f, 0.68f, 0.65f);
+		break;
 	case Cube:
 		line(0.5f, 0.06f, 0.88f, 0.28f); line(0.88f, 0.28f, 0.88f, 0.72f); line(0.88f, 0.72f, 0.5f, 0.94f);
 		line(0.5f, 0.94f, 0.12f, 0.72f); line(0.12f, 0.72f, 0.12f, 0.28f); line(0.12f, 0.28f, 0.5f, 0.06f);
