@@ -203,6 +203,8 @@ void C4GamePadOpener::SetGamePad(int iGamepad)
 {
 	if (Joy)
 		SDL_JoystickClose(Joy);
+	Joy = nullptr;
+	if (iGamepad >= SDL_NumJoysticks()) return;
 	Joy = SDL_JoystickOpen(iGamepad);
 	if (!Joy)
 		LogNTr(spdlog::level::err, "SDL: {}", SDL_GetError());
