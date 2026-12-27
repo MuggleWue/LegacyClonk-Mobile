@@ -434,7 +434,7 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 	// Draw overlay
 	C4ST_STARTNEW(OvrStat, "C4Viewport::Draw: Overlay")
 
-	if (fDrawOverlay) DrawOverlay(cgo);
+	if (fDrawOverlay && !C4Mobile::IsDisplayHidden()) DrawOverlay(cgo);
 
 	// Netstats
 	if (Game.GraphicsSystem.ShowNetstatus)
@@ -472,7 +472,7 @@ void C4Viewport::AdjustPosition()
 {
 	if (Zoom < GetMinZoom()) SetZoom(Zoom);
 	const int32_t worldWdt{GetWorldWdt()}, worldHgt{GetWorldHgt()};
-	int32_t ViewportScrollBorder = fIsNoOwnerViewport ? 0 : C4ViewportScrollBorder;
+	int32_t ViewportScrollBorder = fIsNoOwnerViewport || C4Mobile::IsDisplayHidden() ? 0 : C4ViewportScrollBorder;
 	// View position
 	if (ValidPlr(Player))
 	{
@@ -492,8 +492,8 @@ void C4Viewport::AdjustPosition()
 			if (pPlr->ViewY < ViewportScrollBorder) iExtraBoundsY = std::min<int32_t>(ViewportScrollBorder - pPlr->ViewY, ViewportScrollBorder);
 			else if (pPlr->ViewY >= GBackHgt - ViewportScrollBorder) iExtraBoundsY = std::min<int32_t>(pPlr->ViewY - GBackHgt, 0) + ViewportScrollBorder;
 		}
-		iExtraBoundsX = std::max<int32_t>(iExtraBoundsX, (worldWdt - GBackWdt) / 2 + 1);
-		iExtraBoundsY = std::max<int32_t>(iExtraBoundsY, (worldHgt - GBackHgt) / 2 + 1);
+		if (worldWdt > GBackWdt) iExtraBoundsX = std::max<int32_t>(iExtraBoundsX, (worldWdt - GBackWdt) / 2 + 1);
+		if (worldHgt > GBackHgt) iExtraBoundsY = std::max<int32_t>(iExtraBoundsY, (worldHgt - GBackHgt) / 2 + 1);
 		// calc target view position
 		int32_t iTargetViewX = pPlr->ViewX - worldWdt / 2;
 		int32_t iTargetViewY = pPlr->ViewY - worldHgt / 2;

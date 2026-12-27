@@ -104,6 +104,7 @@ private:
 	bool IsMovementArea(const C4Rect &output, float x, float y) const;
 	void MoveMovement(Finger &finger);
 	void SetDirections(const std::array<bool, DirectionCount> &wanted);
+	void DigTowards(const Finger &finger);
 	void StopMovement();
 	void Interact();
 

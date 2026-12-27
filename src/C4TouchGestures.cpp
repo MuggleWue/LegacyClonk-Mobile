@@ -350,7 +350,13 @@ void C4TouchGestures::End(Finger &finger, const bool cancel)
 		}
 		break;
 	case Role::Movement:
-		if (finger.walking)
+		if (Finger *const action{FindRole(Role::Action)}; finger.walking && action && action->digging && IsAutoStop())
+		{
+			// The Clonk goes on digging towards the other finger.
+			finger.role = Role::Finished;
+			DigTowards(*action);
+		}
+		else if (finger.walking)
 			StopMovement();
 		else if (!cancel && !finger.moved && eventTime - finger.downTime <= TapMs && !CloseMenu())
 			Interact();
@@ -359,7 +365,10 @@ void C4TouchGestures::End(Finger &finger, const bool cancel)
 		if (finger.digging)
 		{
 			if (IsAutoStop())
+			{
 				Release(COM_Dig);
+				if (const Finger *const stick{FindRole(Role::Movement)}; !stick || !stick->walking) SetDirections({});
+			}
 			else if (C4Player *const player{GetPlayer()}; player && player->Cursor && player->Cursor->GetProcedure() == DFA_DIG)
 				Send(COM_Down);
 		}
@@ -399,6 +408,8 @@ void C4TouchGestures::Execute()
 				Press(COM_Dig);
 			}
 		}
+		else if (finger.role == Role::Action && finger.digging)
+			DigTowards(finger);
 		else if (finger.role == Role::Menu && finger.menu == MenuState::Pressed && !finger.moved && held >= PeekDelayMs)
 		{
 			finger.menu = MenuState::ContextClick;
@@ -450,9 +461,18 @@ bool C4TouchGestures::IsMovementArea(const C4Rect &output, const float x, const 
 void C4TouchGestures::SetDirections(const std::array<bool, DirectionCount> &wanted)
 {
 	static constexpr std::array<int, DirectionCount> Coms{COM_Left, COM_Right, COM_Up, COM_Down};
+	// Digging ends as soon as no direction is held.
+	const Finger *const action{FindRole(Role::Action)};
+	const C4Player *const player{GetPlayer()};
+	const bool digging{action && action->digging && IsAutoStop() && player && player->Cursor && player->Cursor->GetProcedure() == DFA_DIG};
+	const bool turning{(directions[Left] && wanted[Right]) || (directions[Right] && wanted[Left]) || (directions[Upward] && wanted[Downward]) || (directions[Downward] && wanted[Upward])};
+	const auto letGo = [&]
+	{
+		for (std::size_t i{0}; i < DirectionCount; ++i)
+			if (directions[i] && !wanted[i]) Release(Coms[i]);
+	};
 	// First let go, so turning round never holds both directions.
-	for (std::size_t i{0}; i < DirectionCount; ++i)
-		if (directions[i] && !wanted[i]) Release(Coms[i]);
+	if (!digging || turning) letGo();
 	for (std::size_t i{0}; i < DirectionCount; ++i)
 	{
 		if (directions[i] || !wanted[i]) continue;
@@ -469,7 +489,34 @@ void C4TouchGestures::SetDirections(const std::array<bool, DirectionCount> &want
 		}
 		Press(Coms[i]);
 	}
+	if (digging && turning) Press(COM_Dig);
+	if (digging && !turning) letGo();
 	directions = wanted;
+}
+
+void C4TouchGestures::DigTowards(const Finger &finger)
+{
+	// Only this control style takes directions from keys that are held. The other thumb goes first.
+	if (!IsAutoStop()) return;
+	if (const Finger *const stick{FindRole(Role::Movement)}; stick && stick->walking) return;
+	C4Viewport *viewport{nullptr};
+	const C4Player *const player{GetPlayer(&viewport)};
+	std::array<bool, DirectionCount> wanted{};
+	if (player && player->Cursor && player->Cursor->GetProcedure() == DFA_DIG)
+	{
+		const C4Rect output{viewport->GetOutputRect()};
+		const float dx{finger.x - output.x - (player->Cursor->x - viewport->ViewX) * viewport->GetZoom()};
+		const float dy{finger.y - output.y - (player->Cursor->y - viewport->ViewY) * viewport->GetZoom()};
+		const float distance{std::hypot(dx, dy)};
+		// The Clonk has reached the finger.
+		if (distance <= Points(RestPt)) return;
+		const auto within = [&](const float part, const Direction direction)
+		{ return part > distance * (directions[direction] ? 0.34f : 0.42f); };
+		wanted = {within(-dx, Left), within(dx, Right), within(-dy, Upward), within(dy, Downward)};
+		// Digging down is no double press, however often the direction changes.
+		lastDownTime = 0;
+	}
+	SetDirections(wanted);
 }
 
 void C4TouchGestures::MoveMovement(Finger &finger)

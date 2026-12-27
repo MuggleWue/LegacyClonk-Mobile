@@ -14,6 +14,7 @@
  * for the above references.
  */
 
+#include "C4GuiResource.h"
 #include "C4StartupRail.h"
 
 #include "C4Application.h"

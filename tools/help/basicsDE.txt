@@ -72,11 +72,11 @@ Text=Tippe auf die Handlungsseite, um den Gegenstand in der Hand zu benutzen, zu
 
 [Touch_Dig]
 Name=Graben
-Text=Halte einen Finger auf der Handlungsseite. Der Clonk gräbt, bis du loslässt.
+Text=Halte einen Finger auf der Handlungsseite. Der Clonk gräbt dorthin, wo dein Finger liegt, bis du loslässt. Ziehst du den Finger weiter, ändert er die Richtung.
 
 [Touch_Steer]
 Name=Graben lenken
-Text=Halte einen Daumen auf der Handlungsseite, damit der Clonk gräbt. Mit dem anderen Daumen gibst du auf der Laufseite die Richtung vor, wie beim Laufen. So gräbst du Gänge schräg nach oben oder unten.
+Text=Halte einen Daumen auf der Handlungsseite, damit der Clonk gräbt. Ziehst du dabei mit dem anderen Daumen auf der Laufseite, gräbt er in diese Richtung. So behältst du die Stelle im Blick, an der er gräbt.
 
 [Touch_Throw]
 Name=Werfen

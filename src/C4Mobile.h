@@ -34,6 +34,8 @@ bool IsTouchInput();
 // For tests on a computer: the mouse stands in for a finger
 bool IsTouchSimulated();
 void SetTouchInput(bool touch);
+// For recording the scenes of the help: only the landscape is drawn, see tools/help/record_gestures.py
+bool IsDisplayHidden();
 // Pixels per density-independent point, as set by the system for the display
 float GetDisplayScale();
 // In logical units, like all positions in the menus

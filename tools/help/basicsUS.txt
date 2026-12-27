@@ -72,11 +72,11 @@ Text=Tap the action side to use the item in your hand, for example the construct
 
 [Touch_Dig]
 Name=Digging
-Text=Hold a finger on the action side. The Clonk digs until you let go.
+Text=Hold a finger on the action side. The Clonk digs towards your finger until you let go. Move the finger to change the direction.
 
 [Touch_Steer]
 Name=Steering While Digging
-Text=Hold one thumb on the action side to make the Clonk dig. Set the direction with your other thumb on the movement side, just like walking. This way, you dig tunnels that go up or down.
+Text=Hold one thumb on the action side to make the Clonk dig. Drag your other thumb on the movement side meanwhile to dig in that direction. This way, your finger does not cover the place where it digs.
 
 [Touch_Throw]
 Name=Throwing

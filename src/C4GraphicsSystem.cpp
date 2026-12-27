@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <format>
 #include <stdexcept>
+#include "C4Mobile.h"
 #include "C4GuiDesign.h"
 
 C4GraphicsSystem::C4GraphicsSystem()
@@ -120,7 +121,7 @@ void C4GraphicsSystem::Execute()
 		{
 			// Message board
 			if (iRedrawBackground) ClearFullscreenBackground();
-			MessageBoard.Execute();
+			if (!C4Mobile::IsDisplayHidden()) MessageBoard.Execute();
 			if (!Game.pGUI || !C4GUI::IsActive())
 			{
 				FinishDrawing(); return;
@@ -160,10 +161,10 @@ void C4GraphicsSystem::Execute()
 		cvp->Execute();
 
 	// Message board
-	MessageBoard.Execute();
+	if (!C4Mobile::IsDisplayHidden()) MessageBoard.Execute();
 
 	// Upper board
-	UpperBoard.Execute();
+	if (!C4Mobile::IsDisplayHidden()) UpperBoard.Execute();
 
 	// Help & Messages
 	DrawHelp();

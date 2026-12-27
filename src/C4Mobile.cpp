@@ -94,6 +94,12 @@ void C4Mobile::EndTextInput(const void *const owner)
 	SDL_StopTextInput();
 }
 
+bool C4Mobile::IsDisplayHidden()
+{
+	static const bool hidden{std::getenv("LEGACYCLONK_HIDE_DISPLAY") != nullptr};
+	return hidden;
+}
+
 void C4Mobile::SetTouchInput(const bool touch)
 {
 	TouchInput = touch;
