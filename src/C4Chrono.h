@@ -16,15 +16,6 @@
 
 #pragma once
 
-#ifdef _WIN32
-#include "C4Windows.h"
-#include <timeapi.h>
-#endif
-
-#ifndef _WIN32
-
 unsigned long timeGetTime(void);
-
-#endif
 
 const char *GetCurrentTimeStamp(bool enableMarkupColor = true);

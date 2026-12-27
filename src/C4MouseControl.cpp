@@ -172,30 +172,6 @@ void C4MouseControl::UpdateClip()
 	// never in debug
 	return;
 #endif
-#ifdef _WIN32
-	// fullscreen only
-	if (!Application.isFullScreen) return;
-	// application or mouse control not active? remove any clips
-	if (!Active || !Application.Active || (Game.pGUI && Game.pGUI->HasMouseFocus())) { ClipCursor(nullptr); return; }
-	// get controlled viewport
-	C4Viewport *pVP = Game.GraphicsSystem.GetViewport(Player);
-	if (!pVP) { ClipCursor(nullptr); return; }
-	// adjust size by viewport size
-	const auto scale = Application.GetScale();
-	RECT vpRct;
-	vpRct.left = static_cast<int32_t>(floorf(pVP->OutX * scale)); vpRct.top = static_cast<int32_t>(floorf(pVP->OutY * scale)); vpRct.right = static_cast<int32_t>(ceilf((pVP->OutX + pVP->ViewWdt) * scale)); vpRct.bottom = static_cast<int32_t>(ceilf((pVP->OutY + pVP->ViewHgt) * scale));
-	// adjust by window pos
-	RECT rtWindow;
-	if (GetWindowRect(FullScreen.hWindow, &rtWindow))
-	{
-		vpRct.left += rtWindow.left; vpRct.top += rtWindow.top;
-		vpRct.right += rtWindow.left; vpRct.bottom += rtWindow.top;
-	}
-	ClipCursor(&vpRct);
-	// and inform GUI
-	if (Game.pGUI)
-		Game.pGUI->SetPreferredDlgRect(C4Rect(pVP->OutX, pVP->OutY, pVP->ViewWdt, pVP->ViewHgt));
-#endif
 	// StdWindow manages this.
 }
 
@@ -214,32 +190,12 @@ void C4MouseControl::Move(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKe
 	fctViewport.Set(nullptr, rcViewport.x, rcViewport.y, rcViewport.Wdt, rcViewport.Hgt);
 	ViewX = Viewport->ViewX; ViewY = Viewport->ViewY;
 	// First time viewport attachment: center mouse
-#ifdef _WIN32
-	if (!InitCentered || fCenter)
-	{
-		iX = Viewport->ViewWdt / 2;
-		iY = Viewport->ViewHgt / 2;
-		if (Application.isFullScreen)
-		{
-			int32_t iMidX = Viewport->OutX + iX;
-			int32_t iMidY = Viewport->OutY + iY;
-			RECT rtWindow;
-			if (GetWindowRect(Application.pWindow->hWindow, &rtWindow))
-			{
-				iMidX += rtWindow.left; iMidY += rtWindow.top;
-			}
-			SetCursorPos(iMidX, iMidY);
-		}
-		InitCentered = true;
-	}
-#else
 	if (!InitCentered || fCenter)
 	{
 		iX = Viewport->ViewWdt / 2;
 		iY = Viewport->ViewHgt / 2;
 		InitCentered = true;
 	}
-#endif
 	// passive mode: scrolling and player buttons only
 	if (IsPassive())
 	{

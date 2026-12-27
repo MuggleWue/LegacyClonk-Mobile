@@ -25,20 +25,11 @@
 #include <errno.h>
 #include <fcntl.h>
 
-#ifdef _WIN32
-
-#include <process.h>
-#include <mmsystem.h>
-
-#endif
-
-#ifndef _WIN32
 #include <ranges>
 #include <unordered_map>
 
 // For pipe()
 #include <unistd.h>
-#endif
 
 // *** StdSchedulerProc
 
@@ -47,10 +38,6 @@
 void StdScheduler::Clear()
 {
 	procs.clear();
-#ifdef _WIN32
-	eventHandles.clear();
-	eventProcs.clear();
-#endif
 }
 
 void StdScheduler::Add(StdSchedulerProc *const proc)
@@ -80,45 +67,6 @@ bool StdScheduler::Execute(int iTimeout)
 		}
 	}
 
-#ifdef _WIN32
-	eventHandles.clear();
-	eventProcs.clear();
-
-	// Collect event handles
-	for (auto *const proc : procs)
-	{
-		if (const HANDLE event{proc->GetEvent()}; event)
-		{
-			eventHandles.emplace_back(event);
-			eventProcs.emplace_back(proc);
-		}
-	}
-
-	// Add Unblocker
-	eventHandles.emplace_back(unblocker.GetEvent());
-
-	// Wait for something to happen
-	const DWORD ret{WaitForMultipleObjects(eventHandles.size(), eventHandles.data(), false, iTimeout < 0 ? INFINITE : iTimeout)};
-
-	bool success{false};
-
-	if (ret != WAIT_TIMEOUT)
-	{
-		// Which event?
-		const auto eventNumber = ret - WAIT_OBJECT_0;
-
-		// Execute the signaled proces
-		if (eventNumber < eventHandles.size() - 1)
-		{
-			if (!eventProcs[eventNumber]->Execute())
-			{
-				OnError(eventProcs[eventNumber]);
-				success = false;
-			}
-		}
-	}
-
-#else
 	fds.resize(1);
 
 	struct FdRange
@@ -173,8 +121,6 @@ bool StdScheduler::Execute(int iTimeout)
 	{
 		printf("StdScheduler::Execute: poll failed %s\n", strerror(errno));
 	}
-
-#endif
 
 	for (auto *const proc : procs)
 	{

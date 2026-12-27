@@ -18,24 +18,14 @@
 
 #include <C4Application.h>
 #include <C4Version.h>
-#ifdef _WIN32
-#include <StdRegistry.h>
-#include <C4UpdateDlg.h>
-#endif
 
-#include <C4FileClasses.h>
 #include <C4FullScreen.h>
 #include <C4Language.h>
-#include <C4Console.h>
 #include <C4Startup.h>
 #include <C4Log.h>
 #include <C4GamePadCon.h>
 #include <C4GameLobby.h>
 #include "C4Toast.h"
-
-#ifdef _WIN32
-#include "StdRegistry.h" // For DDraw emulation warning
-#endif
 
 #include <cassert>
 #include <stdexcept>
@@ -49,7 +39,7 @@ C4Sec1TimerCallbackBase::C4Sec1TimerCallbackBase() : pNext(nullptr), iRefs(2)
 }
 
 C4Application::C4Application() :
-	isFullScreen(true), UseStartupDialog(true), CheckForUpdates(false), launchEditor(false),
+	UseStartupDialog(true),
 	restartAtEnd(false), pGamePadControl(nullptr),
 	iLastGameTick(0), iGameTickDelay(defaultGameTickDelay), iExtraGameTickDelay(0), DDraw(nullptr),
 	AppState(C4AS_None) {}
@@ -60,17 +50,6 @@ C4Application::~C4Application()
 	delete pGamePadControl;
 	// flush loggers
 	spdlog::apply_all([](const auto &logger) { logger->flush(); });
-	// Launch editor
-	if (launchEditor)
-	{
-#ifdef _WIN32
-		char strCommandLine[_MAX_PATH + 1]; SCopy(Config.AtExePath(C4CFN_Editor), strCommandLine);
-		STARTUPINFOA StartupInfo{};
-		StartupInfo.cb = sizeof(StartupInfo);
-		PROCESS_INFORMATION ProcessInfo{};
-		CreateProcessA(nullptr, strCommandLine, nullptr, nullptr, TRUE, 0, nullptr, nullptr, &StartupInfo, &ProcessInfo);
-#endif
-	}
 }
 
 void C4Application::DoInit()
@@ -116,7 +95,6 @@ void C4Application::DoInit()
 
 	// Init C4Group
 	C4Group_SetMaker(Config.General.Name);
-	C4Group_SetProcessCallback(&ProcessCallback);
 	C4Group_SetTempPath(Config.General.TempPath);
 	C4Group_SetSortList(C4CFN_FLS);
 
@@ -151,54 +129,22 @@ void C4Application::DoInit()
 	// Parse command line
 	Game.ParseCommandLine(GetCommandLine());
 
-#ifdef _WIN32
-	C4ThreadPool::Global = std::make_shared<C4ThreadPool>();
-#else
 	C4ThreadPool::Global = std::make_shared<C4ThreadPool>(Config.General.ThreadPoolThreadCount, Config.General.ThreadPoolThreadCount);
-#endif
 
 	// Initialize curl
 	CurlSystem.emplace();
-
-#ifdef _WIN32
-	// Windows: handle incoming updates directly, even before starting up the gui
-	//          because updates will be applied in the console anyway.
-	if (Application.IncomingUpdate)
-		if (C4UpdateDlg::ApplyUpdate(Application.IncomingUpdate.getData(), false, nullptr))
-			return;
-#endif
 
 	// activate
 	Active = true;
 
 	// Init carrier window
-	if (isFullScreen)
+	if (!FullScreen.Init(this))
 	{
-		if (!FullScreen.Init(this))
-		{
-			Clear(); return;
-		}
-		pWindow = &FullScreen;
-		pWindow->SetSize(static_cast<int32_t>(Config.Graphics.ResX * GetScale()), static_cast<int32_t>(Config.Graphics.ResY * GetScale()));
-		SetDisplayMode(Config.Graphics.UseDisplayMode);
-
-#ifdef _WIN32
-		if (Config.Graphics.UseDisplayMode == DisplayMode::Window)
-		{
-			if (Config.Graphics.Maximized) pWindow->Maximize();
-			else pWindow->SetPosition(Config.Graphics.PositionX, Config.Graphics.PositionY);
-		}
-#endif
+		Clear(); return;
 	}
-	else
-	{
-		if (!Console.Init(this))
-		{
-			Clear(); return;
-		}
-
-		pWindow = &Console;
-	}
+	pWindow = &FullScreen;
+	pWindow->SetSize(static_cast<int32_t>(Config.Graphics.ResX * GetScale()), static_cast<int32_t>(Config.Graphics.ResY * GetScale()));
+	SetDisplayMode(Config.Graphics.UseDisplayMode);
 
 	// init timers (needs window)
 	if (!InitTimer())
@@ -214,12 +160,6 @@ void C4Application::DoInit()
 	// Initialize OpenGL
 	DDraw = DDrawInit(this, LogSystem, Config.Graphics.Engine);
 	if (!DDraw) { LogFatal(C4ResStrTableKey::IDS_ERR_DDRAW); Clear(); throw StartupException{LogSystem.GetFatalErrorString()}; }
-
-#if defined(_WIN32) && !defined(USE_CONSOLE)
-	// Register clonk file classes - notice: this will only work if we have administrator rights
-	char szModule[_MAX_PATH + 1]; GetModuleFileNameA(nullptr, szModule, _MAX_PATH);
-	SetC4FileClasses(szModule);
-#endif
 
 	// Initialize gamepad
 	if (!pGamePadControl && Config.General.GamepadEnabled)
@@ -294,12 +234,6 @@ bool C4Application::PreInit()
 	return true;
 }
 
-bool C4Application::ProcessCallback(const char *szMessage, int iProcess)
-{
-	Console.Out(szMessage);
-	return true;
-}
-
 void C4Application::Clear()
 {
 	Game.Clear();
@@ -325,43 +259,19 @@ void C4Application::Clear()
 	delete DDraw; DDraw = nullptr;
 	// Close window
 	FullScreen.Clear();
-	Console.Clear();
 	// The very final stuff
 	CStdApp::Clear();
 }
 
 bool C4Application::OpenGame()
 {
-	if (isFullScreen)
-	{
-		// Open game
-		return Game.Init();
-	}
-	else
-	{
-		// Execute command line
-		if (Game.ScenarioFilename[0] || Game.DirectJoinAddress[0])
-			return Console.OpenGame(szCmdLine);
-	}
-	// done; success
-	return true;
+	return Game.Init();
 }
 
 void C4Application::Quit()
 {
 	// Clear definitions passed by frontend for this round
 	Config.General.Definitions[0] = 0;
-#ifdef _WIN32
-	if (pWindow)
-	{
-		// store if window is maximized and where it is positioned
-		WINDOWPLACEMENT placement;
-		GetWindowPlacement(pWindow->hWindow, &placement);
-		Config.Graphics.Maximized = placement.showCmd == SW_SHOWMAXIMIZED;
-		Config.Graphics.PositionX = placement.rcNormalPosition.left;
-		Config.Graphics.PositionY = placement.rcNormalPosition.top;
-	}
-#endif
 	// Save config if there was no loading error
 	if (Config.fConfigLoaded) Config.Save();
 	// quit app
@@ -388,7 +298,7 @@ void C4Application::QuitGame()
 		if (NextMission)
 		{
 			SCopy(NextMission.getData(), Game.ScenarioFilename, _MAX_PATH);
-			SReplaceChar(Game.ScenarioFilename, '\\', DirSep[0]); // linux/mac: make sure we are using forward slashes
+			SReplaceChar(Game.ScenarioFilename, '\\', DirSep[0]); // make sure we are using forward slashes
 			Game.fLobby = Game.NetworkActive = fWasNetworkActive;
 			if (fWasNetworkActive) Game.Network.SetPassword(password.getData());
 			Game.DefinitionFilenames = defs;
@@ -462,12 +372,7 @@ void C4Application::Execute()
 		if (!Game.DoSkipFrame)
 		{
 			uint32_t iPreGfxTime = timeGetTime();
-			// Fullscreen mode
-			if (isFullScreen)
-				FullScreen.Execute();
-			// Console mode
-			else
-				Console.Execute();
+			FullScreen.Execute();
 			// Automatic frame skip if graphics are slowing down the game (skip max. every 2nd frame)
 			Game.DoSkipFrame = Game.Parameters.AutoFrameSkip && ((iPreGfxTime + iGameTickDelay) < timeGetTime());
 		}
@@ -656,10 +561,3 @@ void C4Application::SetNextMission(const char *szMissionFilename)
 	else
 		NextMission.Clear();
 }
-
-#ifdef WITH_GLIB
-std::shared_ptr<spdlog::logger> C4Application::CreateGLibLogger()
-{
-	return LogSystem.CreateLogger(Config.Logging.GLib);
-}
-#endif

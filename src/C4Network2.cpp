@@ -21,7 +21,7 @@
 
 #include <C4Log.h>
 #include <C4Application.h>
-#include <C4Console.h>
+#include <C4Game.h>
 #include <C4GameSave.h>
 #include <C4RoundResults.h>
 
@@ -36,13 +36,9 @@
 #include "C4Toast.h"
 #endif
 
-#ifdef _WIN32
-#include <direct.h>
-#else
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 #include <cassert>
 #include <format>
@@ -412,7 +408,7 @@ C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2
 	LogNTr(message);
 	// show box
 	C4GUI::MessageDialog *pDlg = nullptr;
-	if (Game.pGUI && !Console.Active)
+	if (Game.pGUI)
 	{
 		// create & show
 		pDlg = new C4GUI::MessageDialog(message.c_str(), LoadResStr(C4ResStrTableKey::IDS_NET_JOINGAME),
@@ -462,12 +458,11 @@ bool C4Network2::DoLobby()
 		ChangeGameStatus(GS_Lobby, 0);
 
 	// determine lobby type
-	bool fFullscreenLobby = !Console.Active && (lpDDraw->GetEngine() != GFXENGN_NOGFX);
+	bool fFullscreenLobby = (lpDDraw->GetEngine() != GFXENGN_NOGFX);
 
 	if (!fFullscreenLobby)
 	{
 		// console lobby - update console
-		if (Console.Active) Console.UpdateMenus();
 		// init lobby countdown if specified
 		if (Game.iLobbyTimeout) StartLobbyCountdown(Game.iLobbyTimeout);
 		// do console lobby
@@ -571,7 +566,7 @@ bool C4Network2::FinalInit()
 
 		// show box
 		C4GUI::Dialog *pDlg = nullptr;
-		if (Game.pGUI && !Console.Active)
+		if (Game.pGUI)
 		{
 			// separate dlgs for host/client
 			if (isHost())
@@ -1920,7 +1915,7 @@ C4Network2Res::Ref C4Network2::RetrieveRes(const C4Network2ResCore &Core, int32_
 			fLog = true;
 		}
 		// show progress dialog
-		if (!pDlg && !Console.Active && Game.pGUI)
+		if (!pDlg && Game.pGUI)
 		{
 			// create
 			pDlg = new C4GUI::ProgressDialog(LoadResStr(C4ResStrTableKey::IDS_NET_WAITFORRES, szResName).c_str(),
@@ -2049,7 +2044,6 @@ void C4Network2::CheckStatusReached(bool fFromFinalInit)
 				// run ctrl so the tick can be reached
 				pControl->SetRunning(true, Status.getTargetCtrlTick());
 				Game.HaltCount = 0;
-				Console.UpdateHaltCtrls(!!Game.HaltCount);
 			}
 		}
 	}
@@ -2098,7 +2092,7 @@ void C4Network2::OnStatusReached()
 	// stop ctrl, wait for ack
 	if (pControl->IsEnabled())
 	{
-		Console.UpdateHaltCtrls(!!++Game.HaltCount);
+		++Game.HaltCount;
 		pControl->SetRunning(false);
 	}
 }
@@ -2111,7 +2105,7 @@ void C4Network2::OnStatusAck()
 	if (Status.getState() == GS_Pause)
 	{
 		// set halt-flag (show hold message)
-		Console.UpdateHaltCtrls(!!++Game.HaltCount);
+		++Game.HaltCount;
 	}
 	// go?
 	if (Status.getState() == GS_Go)
@@ -2124,7 +2118,6 @@ void C4Network2::OnStatusAck()
 		pControl->SetRunning(true);
 		// reset halt-flag
 		Game.HaltCount = 0;
-		Console.UpdateHaltCtrls(!!Game.HaltCount);
 	}
 }
 
@@ -2283,7 +2276,7 @@ bool C4Network2::InitLeague(bool *pCancel)
 			Game.Parameters.LeagueAddress.Clear();
 		// Show message, allow abort
 		bool fResult = true;
-		if (Game.pGUI && !Console.Active)
+		if (Game.pGUI)
 			fResult = Game.pGUI->ShowMessageModal(message.c_str(), LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE),
 			(pCancel ? C4GUI::MessageDialog::btnOK : 0) | C4GUI::MessageDialog::btnAbort,
 				C4GUI::Ico_Error);
@@ -2322,7 +2315,7 @@ bool C4Network2::LeagueStart(bool *pCancel)
 		const std::string message{LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE_STARTGAME, pLeagueClient->GetError())};
 		LogFatalNTr(message.c_str());
 		// Show message
-		if (Game.pGUI && !Console.Active)
+		if (Game.pGUI)
 		{
 			// Show option to cancel, if possible
 			bool fResult = Game.pGUI->ShowMessageModal(
@@ -2344,7 +2337,7 @@ bool C4Network2::LeagueStart(bool *pCancel)
 	LogNTr(message);
 	// Set up a dialog
 	C4GUI::MessageDialog *pDlg = nullptr;
-	if (Game.pGUI && !Console.Active)
+	if (Game.pGUI)
 	{
 		// create & show
 		pDlg = new C4GUI::MessageDialog(message.c_str(), LoadResStr(C4ResStrTableKey::IDS_NET_LEAGUE_STARTGAME),
@@ -2385,7 +2378,7 @@ bool C4Network2::LeagueStart(bool *pCancel)
 		// Log message
 		LogNTr(message);
 		// Show message
-		if (Game.pGUI && !Console.Active)
+		if (Game.pGUI)
 		{
 			// Show option to cancel, if possible
 			bool fResult = Game.pGUI->ShowMessageModal(
@@ -2407,7 +2400,7 @@ bool C4Network2::LeagueStart(bool *pCancel)
 		// Log message
 		LogNTr(message);
 		// Show message
-		if (Game.pGUI && !Console.Active)
+		if (Game.pGUI)
 		{
 			// Show option to cancel, if possible
 			bool fResult = Game.pGUI->ShowMessageModal(
@@ -2551,7 +2544,7 @@ bool C4Network2::LeagueEnd(const char *szRecordName, const uint8_t *pRecordSHA)
 			resultMessage = LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE_FINISHGAME, pLeagueClient->GetError());
 			LogNTr(resultMessage);
 			// Show message, allow retry
-			if (!Game.pGUI || Console.Active) break;
+			if (!Game.pGUI) break;
 			bool fRetry = Game.pGUI->ShowMessageModal(resultMessage.c_str(), LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE),
 				C4GUI::MessageDialog::btnRetryAbort, C4GUI::Ico_Error);
 			if (fRetry) continue;
@@ -2575,7 +2568,7 @@ bool C4Network2::LeagueEnd(const char *szRecordName, const uint8_t *pRecordSHA)
 				LeagueServerMessage.getLength() ? LeagueServerMessage.getData() :
 				LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE_EMPTYREPLY);
 			resultMessage = LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE_SENDRESULT, pError);
-			if (!Game.pGUI || Console.Active) continue;
+			if (!Game.pGUI) continue;
 			// Only retry if we didn't get an answer from the league server
 			bool fRetry = !pLeagueClient->isSuccess();
 			fRetry = Game.pGUI->ShowMessageModal(resultMessage.c_str(), LoadResStr(C4ResStrTableKey::IDS_NET_ERR_LEAGUE),
@@ -2664,7 +2657,7 @@ bool C4Network2::LeaguePlrAuth(C4PlayerInfo *pInfo)
 		LogNTr(message);
 		// Set up a dialog
 		C4GUI::MessageDialog *pDlg = nullptr;
-		if (Game.pGUI && !Console.Active)
+		if (Game.pGUI)
 		{
 			// create & show
 			pDlg = new C4GUI::MessageDialog(message.c_str(), LoadResStr(C4ResStrTableKey::IDS_DLG_LEAGUESIGNUP), C4GUI::MessageDialog::btnAbort, C4GUI::Ico_NetWait, C4GUI::MessageDialog::dsRegular);
@@ -2843,7 +2836,7 @@ void C4Network2::LeagueSurrender()
 
 void C4Network2::LeagueShowError(const char *szMsg)
 {
-	if (Game.pGUI && Application.isFullScreen)
+	if (Game.pGUI)
 	{
 		Game.pGUI->ShowErrorMessage(szMsg);
 	}

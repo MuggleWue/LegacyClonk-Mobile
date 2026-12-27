@@ -25,7 +25,6 @@
 #include <C4Object.h>
 #include <C4Script.h>
 #include <C4Gui.h>
-#include <C4Console.h>
 #include <C4Application.h>
 #include <C4Network2Dialogs.h>
 #include <C4Log.h>
@@ -303,8 +302,6 @@ bool C4MessageInput::StartTypeIn(bool fObjInput, C4Object *pObj, bool fUpperCase
 
 bool C4MessageInput::KeyStartTypeIn(C4ChatInputDialog::Mode mode)
 {
-	// fullscreen only
-	if (!Application.isFullScreen) return false;
 	// OK, start typing
 	return StartTypeIn(false, nullptr, false, mode);
 }
@@ -553,11 +550,6 @@ bool C4MessageInput::ProcessCommand(const char *szCommand)
 		// fullscreen
 		else if (Game.GraphicsSystem.MessageBoard.Active)
 			Game.GraphicsSystem.MessageBoard.ClearLog();
-		else
-		{
-			// EM mode
-			Console.ClearLog();
-		}
 		return true;
 	}
 	// kick client

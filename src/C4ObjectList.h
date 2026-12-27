@@ -156,17 +156,6 @@ protected:
 	friend class C4ObjResort;
 };
 
-class C4ObjectListChangeListener
-{
-public:
-	virtual void OnObjectRemove(C4ObjectList *pList, C4ObjectLink *pLnk) = 0;
-	virtual void OnObjectAdded(C4ObjectList *pList, C4ObjectLink *pLnk) = 0;
-	virtual void OnObjectRename(C4ObjectList *pList, C4ObjectLink *pLnk) = 0;
-	virtual ~C4ObjectListChangeListener() {}
-};
-
-extern C4ObjectListChangeListener &ObjectListChangeListener;
-
 class C4NotifyingObjectList : public C4ObjectList
 {
 public:

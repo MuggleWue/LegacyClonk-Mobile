@@ -22,7 +22,6 @@
 #include <C4GameSave.h>
 #include <C4GameLobby.h>
 #include <C4Random.h>
-#include <C4Console.h>
 #include <C4Log.h>
 #include <C4Wrappers.h>
 #include <C4Player.h>
@@ -270,7 +269,7 @@ void C4ControlScript::Execute(const std::shared_ptr<spdlog::logger> &) const
 				return;
 			}
 		}
-		else if (!Console.Active)
+		else
 		{
 			return;
 		}
@@ -562,8 +561,6 @@ void C4ControlClientJoin::Execute(const std::shared_ptr<spdlog::logger> &) const
 	// lobby callback
 	C4GameLobby::MainDlg *pLobby = Game.Network.GetLobby();
 	if (pLobby) pLobby->OnClientJoin(pClient);
-	// console callback
-	if (Console.Active) Console.UpdateMenus();
 }
 
 void C4ControlClientJoin::CompileFunc(StdCompiler *pComp)
@@ -672,7 +669,6 @@ void C4ControlClientRemove::Execute(const std::shared_ptr<spdlog::logger> &) con
 	// player list callback
 	Game.Network.Players.OnClientPart(pClient);
 	// console callback
-	if (Console.Active) Console.UpdateMenus();
 
 	// delete
 	delete pClient;
@@ -879,7 +875,6 @@ void C4ControlEMMoveObject::Execute(const std::shared_ptr<spdlog::logger> &logge
 	if (Game.Parameters.isLeague())
 		return;
 
-	bool fLocalCall = LocalControl();
 	switch (eAction)
 	{
 	case EMMO_Move:
@@ -910,22 +905,11 @@ void C4ControlEMMoveObject::Execute(const std::shared_ptr<spdlog::logger> &logge
 	case EMMO_Duplicate:
 	{
 		if (!pObjects) break;
-		// local call? adjust selection then
-		if (fLocalCall) Console.EditCursor.GetSelection().Clear();
 		// perform duplication
 		C4Object *pObj;
 		for (int i = 0; i < iObjectNum; ++i)
 			if ((pObj = Game.Objects.SafeObjectPointer(pObjects[i])))
-			{
-				pObj = Game.CreateObject(pObj->id, pObj, pObj->Owner, pObj->x, pObj->y);
-				if (pObj && fLocalCall) Console.EditCursor.GetSelection().Add(pObj, C4ObjectList::stNone);
-			}
-		// update status
-		if (fLocalCall)
-		{
-			Console.EditCursor.SetHold(true);
-			Console.PropertyDlg.Update(Console.EditCursor.GetSelection());
-		}
+				Game.CreateObject(pObj->id, pObj, pObj->Owner, pObj->x, pObj->y);
 	}
 	break;
 	case EMMO_Script:
@@ -963,9 +947,6 @@ void C4ControlEMMoveObject::Execute(const std::shared_ptr<spdlog::logger> &logge
 	}
 	break; // Same. ck.
 	}
-	// update property dlg & status bar
-	if (fLocalCall)
-		Console.EditCursor.OnSelectionChanged();
 }
 
 void C4ControlEMMoveObject::CompileFunc(StdCompiler *pComp)
@@ -1006,7 +987,13 @@ void C4ControlEMDrawTool::Execute(const std::shared_ptr<spdlog::logger> &) const
 	// set new mode
 	if (eAction == EMDT_SetMode)
 	{
-		Console.ToolsDlg.SetLandscapeMode(iMode, true);
+		const int32_t lastMode{Game.Landscape.Mode};
+		Game.Landscape.SetMode(iMode);
+		// exact to static: redraw landscape from map
+		if (lastMode == C4LSC_Exact && iMode == C4LSC_Static)
+		{
+			Game.Landscape.MapToLandscape();
+		}
 		return;
 	}
 	// check current mode

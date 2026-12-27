@@ -41,13 +41,6 @@ public:
 	bool GetLanguageString(const char *szLanguage, class StdStrBuf &rTarget);
 	void TrimSpaces();
 
-#ifdef _WIN32
-	void ShowDialog(HWND parent);
-
-private:
-	static INT_PTR CALLBACK ComponentDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam);
-#endif
-
 protected:
 	StdStrBuf Data;
 	bool Modified;

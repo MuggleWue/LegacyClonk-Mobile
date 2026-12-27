@@ -15,10 +15,6 @@
 
 #pragma once
 
-#ifdef _WIN32
-#include "C4Com.h"
-#endif
-
 #include <string_view>
 #include <thread>
 
@@ -29,10 +25,6 @@ namespace C4Thread
 	struct CreateOptions
 	{
 		std::string_view Name;
-
-#ifdef _WIN32
-		winrt::apartment_type ApartmentType{winrt::apartment_type::multi_threaded};
-#endif
 	};
 
 	template<typename Func, typename... Args>
@@ -41,10 +33,6 @@ namespace C4Thread
 		return std::thread([](const CreateOptions &options, Func &&func, Args &&...args) mutable
 		{
 			SetCurrentThreadName(options.Name);
-
-#ifdef _WIN32
-			const C4Com com{options.ApartmentType};
-#endif
 
 			std::move(func)(std::forward<Args>(args)...);
 		},

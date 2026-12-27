@@ -595,42 +595,36 @@ bool C4MainMenu::ActivateDisplay(int32_t iPlayer, int32_t selection)
 	// ShowCommandKeys
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_SHOWCOMMANDKEYS), GfxR->fctOptions.GetPhase(21 + Config.Graphics.ShowCommandKeys), "Display:ShowCommandKeys", C4MN_Item_NoCount);
 	// Upper Board
-	if (Application.isFullScreen)
+	std::string text{LoadResStr(C4ResStrTableKey::IDS_MNU_UPPERBOARD)};
+	text += ": ";
+
+	std::string_view modeName;
+
+	if (Config.Graphics.UpperBoard >= C4UpperBoard::First && Config.Graphics.UpperBoard <= C4UpperBoard::Last)
 	{
-		std::string text{LoadResStr(C4ResStrTableKey::IDS_MNU_UPPERBOARD)};
-		text += ": ";
-
-		std::string_view modeName;
-
-		if (Config.Graphics.UpperBoard >= C4UpperBoard::First && Config.Graphics.UpperBoard <= C4UpperBoard::Last)
+		static constexpr std::array<C4ResStrTableKeyFormat<>, 4> ModeNames
 		{
-			static constexpr std::array<C4ResStrTableKeyFormat<>, 4> ModeNames
-			{
-				C4ResStrTableKey::IDS_MNU_UPPERBOARD_OFF,
-				C4ResStrTableKey::IDS_MNU_UPPERBOARD_NORMAL,
-				C4ResStrTableKey::IDS_MNU_UPPERBOARD_SMALL,
-				C4ResStrTableKey::IDS_MNU_UPPERBOARD_MINI
-			};
+			C4ResStrTableKey::IDS_MNU_UPPERBOARD_OFF,
+			C4ResStrTableKey::IDS_MNU_UPPERBOARD_NORMAL,
+			C4ResStrTableKey::IDS_MNU_UPPERBOARD_SMALL,
+			C4ResStrTableKey::IDS_MNU_UPPERBOARD_MINI
+		};
 
-			modeName = LoadResStr(ModeNames[Config.Graphics.UpperBoard]);
-		}
-		else
-		{
-			modeName = "???";
-		}
-
-		text += modeName;
-		AddRefSym(text.c_str(), GfxR->fctOptions.GetPhase(3 + (Config.Graphics.UpperBoard != C4UpperBoard::Hide)), "Display:UpperBoard", C4MN_Item_NoCount);
+		modeName = LoadResStr(ModeNames[Config.Graphics.UpperBoard]);
 	}
+	else
+	{
+		modeName = "???";
+	}
+
+	text += modeName;
+	AddRefSym(text.c_str(), GfxR->fctOptions.GetPhase(3 + (Config.Graphics.UpperBoard != C4UpperBoard::Hide)), "Display:UpperBoard", C4MN_Item_NoCount);
 	// FPS
-	if (Application.isFullScreen)
-		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_FPS), GfxR->fctOptions.GetPhase(5 + Config.General.FPS), "Display:FPS", C4MN_Item_NoCount);
+	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_FPS), GfxR->fctOptions.GetPhase(5 + Config.General.FPS), "Display:FPS", C4MN_Item_NoCount);
 	// Clock
-	if (Application.isFullScreen)
-		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_CLOCK), GfxR->fctOptions.GetPhase(15 + Config.Graphics.ShowClock), "Display:Clock", C4MN_Item_NoCount);
+	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_CLOCK), GfxR->fctOptions.GetPhase(15 + Config.Graphics.ShowClock), "Display:Clock", C4MN_Item_NoCount);
 	// White chat
-	if (Application.isFullScreen)
-		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_WHITECHAT), GfxR->fctOptions.GetPhase(3 + Config.General.UseWhiteIngameChat), "Display:WhiteChat", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_INGAME));
+	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_WHITECHAT), GfxR->fctOptions.GetPhase(3 + Config.General.UseWhiteIngameChat), "Display:WhiteChat", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_INGAME));
 	// Restore selection
 	SetSelection(selection, false, true);
 	// Go back to options menu on close
@@ -705,8 +699,7 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 	if (pPlr)
 		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPSURRENDER), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Surrender), "ActivateMenu:Surrender", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPSURRENDERINFO));
 	// Abort
-	if (Application.isFullScreen)
-		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_ABORT), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Exit), "Abort", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_ABORT_DESC));
+	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_ABORT), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Exit), "Abort", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_ABORT_DESC));
 	// No empty menus
 	if (GetItemCount() == 0) Close(false);
 	// Done

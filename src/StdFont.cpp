@@ -30,12 +30,7 @@
 #include <stdexcept>
 #include <string>
 
-#ifdef _WIN32
-#include <tchar.h>
-#include <stdio.h>
-#else
 #define _T(x) x
-#endif // _WIN32
 
 #ifdef HAVE_FREETYPE
 #include <ft2build.h>
@@ -380,8 +375,6 @@ void CStdFont::Init(CStdVectorFont &VectorFont, uint32_t dwHeight, uint32_t dwFo
 #else
 	iconv_t_wrapper iconv_handle("UCS-4LE", C4Config::GetCharsetCodeName(szCharset));
 #endif
-#elif defined(_WIN32)
-	int32_t iCodePage = C4Config::GetCharsetCodePage(szCharset);
 #endif
 	int cMax = fUTF8 ? 127 : 255;
 	for (int c = ' '; c <= cMax; ++c)
@@ -398,27 +391,6 @@ void CStdFont::Init(CStdVectorFont &VectorFont, uint32_t dwHeight, uint32_t dwFo
 			size_t insize = 1;
 			size_t outsize = 4;
 			iconv(iconv_handle, const_cast<ICONV_CONST char * *>(&in), &insize, &out, &outsize);
-		}
-#elif defined(_WIN32)
-		// convert using Win32 API
-		if (!fUTF8 && c >= 128)
-		{
-			char cc[2] = { static_cast<char>(c), '\0' };
-			wchar_t outbuf[4];
-			if (MultiByteToWideChar(iCodePage, 0, cc, -1, outbuf, 4)) // 2do: Convert using proper codepage
-			{
-				// now convert from UTF-16 to UCS-4
-				if (((outbuf[0] & 0xfc00) == 0xd800) && ((outbuf[1] & 0xfc00) == 0xdc00))
-				{
-					dwChar = 0x10000 + (((outbuf[0] & 0x3ff) << 10) | (outbuf[1] & 0x3ff));
-				}
-				else
-					dwChar = outbuf[0];
-			}
-			else
-			{
-				// conversion error. Shouldn't be fatal; just pretend it were a Unicode character
-			}
 		}
 #else
 		// no conversion available? Just break for non-iso8859-1.

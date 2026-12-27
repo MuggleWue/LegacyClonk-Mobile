@@ -15,12 +15,10 @@
  * for the above references.
  */
 
-#ifndef _WIN32
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <netdb.h>
-#endif
 
 #include "C4Network2Address.h"
 #include "StdAdaptors.h"
