@@ -27,18 +27,8 @@
 
 #include <tuple>
 
-#ifdef _WIN32
-#include "C4Com.h"
-#include "C4WinRT.h"
-#include <shobjidl.h>
-#endif
-
 class CStdApp;
-#ifdef USE_X11
-// Forward declarations because xlib.h is evil
-typedef union _XEvent XEvent;
-typedef struct _XDisplay Display;
-#elif defined(USE_SDL_MAINLOOP)
+#if defined(USE_SDL_MAINLOOP)
 struct SDL_Window;
 union SDL_Event;
 #endif
@@ -66,9 +56,6 @@ public:
 	void RestorePosition();
 	bool GetSize(C4Rect &rect);
 
-#ifdef _WIN32
-	virtual
-#endif
 	void SetSize(unsigned int cx, unsigned int cy); // resiz
 	void SetTitle(const char *Title);
 	void FlashWindow();
@@ -78,51 +65,7 @@ public:
 protected:
 	virtual void Sec1Timer() {}
 
-#ifdef _WIN32
-
-public:
-	static constexpr C4Rect DefaultBounds{CW_USEDEFAULT, CW_USEDEFAULT, 0, 0};
-
-	HWND hWindow{nullptr};
-	void Maximize();
-	void SetPosition(int x, int y);
-	virtual HWND GetRenderWindow() const { return hWindow; }
-
-	static LRESULT DefaultWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-
-protected:
-	virtual WNDCLASSEX GetWindowClass(HINSTANCE instance) const = 0;
-	virtual bool Win32DialogMessageHandling(MSG *msg) { return false; };
-	virtual bool GetPositionData(std::string &id, std::string &subKey, bool &storeSize) const { return {}; }
-	virtual std::pair<DWORD, DWORD> GetWindowStyle() const { return {WS_OVERLAPPEDWINDOW, 0}; }
-	virtual bool SupportsDarkMode() const { return true; }
-
-private:
-	C4Com com;
-	DWORD style = WS_OVERLAPPEDWINDOW;
-	DWORD styleEx = 0;
-	winrt::com_ptr<ITaskbarList3> taskBarList{nullptr};
-
-#elif defined(USE_X11)
-
-public:
-	static constexpr C4Rect DefaultBounds{0, 0, 640, 480};
-
-protected:
-	bool FindInfo();
-	virtual bool HideCursor() const { return false; }
-
-	unsigned long wnd{0};
-	unsigned long renderwnd{0};
-	Display *dpy{nullptr};
-	virtual void HandleMessage(XEvent &);
-	// The currently set window hints
-	void *Hints{nullptr};
-	bool HasFocus{false}; // To clear urgency hint
-	// The XVisualInfo the window was created with
-	void *Info{nullptr};
-
-#elif defined(USE_SDL_MAINLOOP)
+#if defined(USE_SDL_MAINLOOP)
 public:
 	static constexpr C4Rect DefaultBounds{0, 0, 100, 100};
 
@@ -146,5 +89,4 @@ public:
 	friend class CStdGL;
 	friend class CStdGLCtx;
 	friend class CStdApp;
-	friend class CStdGtkWindow;
 };

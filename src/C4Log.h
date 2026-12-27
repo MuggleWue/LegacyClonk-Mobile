@@ -255,7 +255,6 @@ public:
 		return CreateLogger(C4LoggerConfig::Name<T>::Value, config);
 	}
 
-
 	template<typename T>
 	std::shared_ptr<spdlog::logger> CreateLoggerWithDifferentName(C4LoggerConfig::Config<T> &config, std::string name)
 	{
@@ -270,10 +269,6 @@ public:
 
 	void EnableDebugLog(bool enable);
 
-#ifdef _WIN32
-	void SetConsoleInputCharset(std::int32_t charset);
-#endif
-
 private:
 	spdlog::level::level_enum AdjustLevelIfVerbose(const spdlog::level::level_enum level) const noexcept;
 	std::shared_ptr<spdlog::logger> CreateLogger(std::string name, C4LoggerConfig::ConfigBase config);
@@ -285,9 +280,6 @@ private:
 	std::shared_ptr<spdlog::logger> loggerSilent;
 	std::shared_ptr<spdlog::logger> loggerDebug;
 
-#ifdef _WIN32
-	spdlog::sink_ptr debugSink;
-#endif
 	std::shared_ptr<ClonkToUtf8Sink> clonkToUtf8Sink;
 	std::shared_ptr<GuiSink> loggerSilentGuiSink;
 

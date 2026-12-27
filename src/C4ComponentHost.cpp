@@ -21,13 +21,6 @@
 #include <C4Application.h>
 #include <C4Language.h>
 
-#ifdef _WIN32
-#include "C4Console.h"
-#include "StdRegistry.h"
-#include "StdStringEncodingConverter.h"
-#include "res/engine_resource.h"
-#endif
-
 C4ComponentHost::C4ComponentHost()
 {
 	Default();
@@ -268,84 +261,3 @@ void C4ComponentHost::TrimSpaces()
 	Data.TrimSpaces();
 	Modified = true;
 }
-
-#ifdef _WIN32
-INT_PTR CALLBACK C4ComponentHost::ComponentDlgProc(const HWND hDlg, const UINT msg, const WPARAM wParam, const LPARAM lParam)
-{
-	const auto close = [hDlg](C4ComponentHost &host)
-	{
-		host.Close();
-		EndDialog(hDlg, 1);
-	};
-
-	switch (msg)
-	{
-	case WM_INITDIALOG:
-	{
-		const auto &componentHost = *reinterpret_cast<C4ComponentHost *>(lParam);
-
-		SetWindowLongPtr(hDlg, DWLP_USER, lParam);
-		SetWindowText(hDlg, StdStringEncodingConverter::WinAcpToUtf16(componentHost.Name).c_str());
-		SetDlgItemText(hDlg, IDOK, StdStringEncodingConverter::WinAcpToUtf16(LoadResStr(C4ResStrTableKey::IDS_BTN_OK)).c_str());
-		SetDlgItemText(hDlg, IDCANCEL, StdStringEncodingConverter::WinAcpToUtf16(LoadResStr(C4ResStrTableKey::IDS_BTN_CANCEL)).c_str());
-
-		if (const char *const data{componentHost.GetData()}; data)
-		{
-			SetDlgItemText(hDlg, IDC_EDITDATA, StdStringEncodingConverter::WinAcpToUtf16(data).c_str());
-		}
-
-		RestoreWindowPosition(hDlg, "Component", Config.GetSubkeyPath("Console"));
-
-		return TRUE;
-	}
-
-	case WM_CLOSE:
-		close(*reinterpret_cast<C4ComponentHost *>(GetWindowLongPtr(hDlg, DWLP_USER)));
-		return 0;
-
-	case WM_DESTROY:
-		StoreWindowPosition(hDlg, "Component", Config.GetSubkeyPath("Console"), false);
-		return 0;
-
-	case WM_COMMAND:
-	{
-		auto &componentHost = *reinterpret_cast<C4ComponentHost *>(GetWindowLongPtr(hDlg, DWLP_USER));
-		switch (LOWORD(wParam))
-		{
-		case IDCANCEL:
-			close(componentHost);
-			return TRUE;
-
-		case IDOK:
-		{
-			StdStrBuf &data{componentHost.Data};
-			const auto size = static_cast<std::size_t>(SendDlgItemMessage(hDlg, IDC_EDITDATA, WM_GETTEXTLENGTH, 0, 0));
-			if (size == 0)
-			{
-				data.Clear();
-			}
-			else
-			{
-				const std::string text{StdStringEncodingConverter::Utf16ToWinAcp(C4Console::GetDialogItemText(hDlg, IDC_EDITDATA))};
-				componentHost.Data.Copy(text.c_str(), text.size());
-			}
-
-			componentHost.Modified = true;
-			close(componentHost);
-
-			return TRUE;
-		}
-		}
-
-		return FALSE;
-	}
-	}
-
-	return FALSE;
-}
-
-void C4ComponentHost::ShowDialog(const HWND parent)
-{
-	DialogBoxParam(Application.hInstance, MAKEINTRESOURCE(IDD_COMPONENT), parent, &ComponentDlgProc, reinterpret_cast<LPARAM>(this));
-}
-#endif

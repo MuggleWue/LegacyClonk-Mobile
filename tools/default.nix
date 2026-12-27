@@ -3,11 +3,7 @@
   lib ? pkgs.lib,
 
   content ? null, # path to content repository
-  useSDLMainloop ? false,
-  withDeveloperMode ? true,
 }:
-
-assert useSDLMainloop -> !withDeveloperMode;
 
 pkgs.stdenv.mkDerivation {
   name = "legacyclonk";
@@ -36,7 +32,6 @@ pkgs.stdenv.mkDerivation {
     libpng
     SDL2
     SDL2_mixer
-    libnotify
     miniupnpc
     zlib
     (spdlog.overrideAttrs (final: prev: {
@@ -45,15 +40,12 @@ pkgs.stdenv.mkDerivation {
         (lib.cmakeBool "SPDLOG_USE_STD_FORMAT" true)
       ];
     }))
-  ] ++ lib.optional withDeveloperMode gtk3
-    ++ lib.optionals (!useSDLMainloop) [ xorg.libXpm xorg.libXxf86vm ];
+  ];
 
   cmakeBuildType = "RelWithDebInfo";
 
   cmakeFlags = [
     (lib.cmakeBool "USE_SYSTEM_SPDLOG" true)
-    (lib.cmakeBool "USE_SDL_MAINLOOP" useSDLMainloop)
-    (lib.cmakeBool "WITH_DEVELOPER_MODE" withDeveloperMode)
   ];
 
   postBuild = ''

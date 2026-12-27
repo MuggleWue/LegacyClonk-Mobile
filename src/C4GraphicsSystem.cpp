@@ -20,7 +20,6 @@
 
 #include <C4Viewport.h>
 #include <C4Application.h>
-#include <C4Console.h>
 #include <C4Random.h>
 #include <C4SurfaceFile.h>
 #include <C4FullScreen.h>
@@ -33,10 +32,6 @@
 
 #include <StdBitmap.h>
 #include <StdPNG.h>
-
-#ifdef _WIN32
-#include "res/engine_resource.h"
-#endif
 
 #include <algorithm>
 #include <format>
@@ -98,10 +93,7 @@ bool C4GraphicsSystem::StartDrawing()
 	{
 		// Player mode
 		const auto &renderInactive = Config.Graphics.RenderInactive;
-		if (Application.isFullScreen && !(renderInactive & C4ConfigGraphics::Fullscreen))
-			return false;
-		// Developer mode
-		if (!Application.isFullScreen && !(renderInactive & C4ConfigGraphics::Console))
+		if (!(renderInactive & C4ConfigGraphics::Fullscreen))
 			return false;
 	}
 
@@ -111,7 +103,7 @@ bool C4GraphicsSystem::StartDrawing()
 
 void C4GraphicsSystem::FinishDrawing()
 {
-	if (Application.isFullScreen) Application.DDraw->PageFlip();
+	Application.DDraw->PageFlip();
 }
 
 void C4GraphicsSystem::Execute()
@@ -124,20 +116,19 @@ void C4GraphicsSystem::Execute()
 	// If lobby running, message board only (page flip done by startup message board)
 	if (!Game.pGUI || !Game.pGUI->HasFullscreenDialog(true)) // allow for message board behind GUI
 		if (Game.Network.isLobbyActive() || !Game.IsRunning)
-			if (Application.isFullScreen)
+		{
+			// Message board
+			if (iRedrawBackground) ClearFullscreenBackground();
+			MessageBoard.Execute();
+			if (!Game.pGUI || !C4GUI::IsActive())
 			{
-				// Message board
-				if (iRedrawBackground) ClearFullscreenBackground();
-				MessageBoard.Execute();
-				if (!Game.pGUI || !C4GUI::IsActive())
-				{
-					FinishDrawing(); return;
-				}
-				fBGDrawn = true;
+				FinishDrawing(); return;
 			}
+			fBGDrawn = true;
+		}
 
 	// fullscreen GUI?
-	if (Application.isFullScreen && Game.pGUI && C4GUI::IsActive() && (Game.pGUI->HasFullscreenDialog(false) || !Game.IsRunning))
+	if (Game.pGUI && C4GUI::IsActive() && (Game.pGUI->HasFullscreenDialog(false) || !Game.IsRunning))
 	{
 		if (!fBGDrawn && iRedrawBackground) ClearFullscreenBackground();
 		Game.pGUI->Render(!fBGDrawn);
@@ -149,9 +140,8 @@ void C4GraphicsSystem::Execute()
 	ScreenRate = 1;
 
 	// Background redraw
-	if (Application.isFullScreen)
-		if (iRedrawBackground)
-			DrawFullscreenBackground();
+	if (iRedrawBackground)
+		DrawFullscreenBackground();
 
 	// Screen rate skip frame draw
 	ScreenTick++; if (ScreenTick >= ScreenRate) ScreenTick = 0;
@@ -168,19 +158,16 @@ void C4GraphicsSystem::Execute()
 	for (const auto &cvp : Viewports)
 		cvp->Execute();
 
-	if (Application.isFullScreen)
-	{
-		// Message board
-		MessageBoard.Execute();
+	// Message board
+	MessageBoard.Execute();
 
-		// Upper board
-		UpperBoard.Execute();
+	// Upper board
+	UpperBoard.Execute();
 
-		// Help & Messages
-		DrawHelp();
-		DrawHoldMessages();
-		DrawFlashMessage();
-	}
+	// Help & Messages
+	DrawHelp();
+	DrawHoldMessages();
+	DrawFlashMessage();
 
 	// InGame-GUI
 	if (Game.pGUI && C4GUI::IsActive())
@@ -227,12 +214,7 @@ bool C4GraphicsSystem::CreateViewport(int32_t iPlayer, bool fSilent)
 {
 	// Create and init new viewport, add to viewport list
 	C4Viewport *nvp = new C4Viewport;
-	bool fOkay = false;
-	if (Application.isFullScreen)
-		fOkay = nvp->Init(iPlayer, false);
-	else
-		fOkay = nvp->Init(&Console, &Application, iPlayer);
-	if (!fOkay)
+	if (!nvp->Init(iPlayer, false))
 	{
 		delete nvp;
 		return false;
@@ -332,9 +314,6 @@ bool C4GraphicsSystem::CloseViewport(int32_t iPlayer, bool fSilent)
 
 void C4GraphicsSystem::RecalculateViewports()
 {
-	// Fullscreen only
-	if (!Application.isFullScreen) return;
-
 	// Sort viewports
 	SortViewportsByPlayerControl();
 
@@ -347,12 +326,7 @@ void C4GraphicsSystem::RecalculateViewports()
 
 	// Redraw flag
 	InvalidateBg();
-#ifdef _WIN32
-	// reset mouse clipping
-	ClipCursor(nullptr);
-#else
 	// StdWindow handles this.
-#endif
 	// reset GUI dlg pos
 	if (Game.pGUI)
 		Game.pGUI->SetPreferredDlgRect(C4Rect(ViewportArea.X, ViewportArea.Y, ViewportArea.Wdt, ViewportArea.Hgt));
@@ -380,7 +354,7 @@ void C4GraphicsSystem::RecalculateViewports()
 			cOffX = ViewportArea.X;
 			cOffY = ViewportArea.Y;
 			cOffWdt = cOffHgt = 0;
-			int32_t ViewportScrollBorder = Application.isFullScreen ? C4ViewportScrollBorder : 0;
+			int32_t ViewportScrollBorder = C4ViewportScrollBorder;
 			if (ciViewsX * std::min<int32_t>(cViewWdt, GBackWdt + 2 * ViewportScrollBorder) < ViewportArea.Wdt)
 				cOffX = (ViewportArea.Wdt - ciViewsX * std::min<int32_t>(cViewWdt, GBackWdt + 2 * ViewportScrollBorder)) / 2;
 			if (iViewsH * std::min<int32_t>(cViewHgt, GBackHgt + 2 * ViewportScrollBorder) < ViewportArea.Hgt)
@@ -526,8 +500,6 @@ bool C4GraphicsSystem::SaveScreenshot(bool fSaveAll)
 
 bool C4GraphicsSystem::DoSaveScreenshot(bool fSaveAll, const char *szFilename)
 {
-	// Fullscreen only
-	if (!Application.isFullScreen) return false;
 	// back surface must be present
 	if (!Application.DDraw->lpBack) return false;
 
@@ -615,13 +587,10 @@ void C4GraphicsSystem::DeactivateDebugOutput()
 
 void C4GraphicsSystem::DrawHoldMessages()
 {
-	if (Application.isFullScreen)
+	if (Game.HaltCount)
 	{
-		if (Game.HaltCount)
-		{
-			Application.DDraw->TextOut("Pause", Game.GraphicsResource.FontRegular, 1.0, Application.DDraw->lpBack, Config.Graphics.ResX / 2, Config.Graphics.ResY / 2 - Game.GraphicsResource.FontRegular.GetLineHeight() * 2, CStdDDraw::DEFAULT_MESSAGE_COLOR, ACenter);
-			Game.GraphicsSystem.OverwriteBg();
-		}
+		Application.DDraw->TextOut("Pause", Game.GraphicsResource.FontRegular, 1.0, Application.DDraw->lpBack, Config.Graphics.ResX / 2, Config.Graphics.ResY / 2 - Game.GraphicsResource.FontRegular.GetLineHeight() * 2, CStdDDraw::DEFAULT_MESSAGE_COLOR, ACenter);
+		Game.GraphicsSystem.OverwriteBg();
 	}
 }
 
@@ -651,7 +620,6 @@ void C4GraphicsSystem::FlashMessageOnOff(const char *strWhat, bool fOn)
 void C4GraphicsSystem::DrawFlashMessage()
 {
 	if (!FlashMessageTime) return;
-	if (!Application.isFullScreen) return;
 	Application.DDraw->TextOut(FlashMessageText, Game.GraphicsResource.FontRegular, 1.0, Application.DDraw->lpBack,
 		(FlashMessageX == -1) ? Config.Graphics.ResX / 2 : FlashMessageX,
 		(FlashMessageY == -1) ? Config.Graphics.ResY / 2 : FlashMessageY,
@@ -665,7 +633,6 @@ void C4GraphicsSystem::DrawFlashMessage()
 void C4GraphicsSystem::DrawHelp()
 {
 	if (!ShowHelp) return;
-	if (!Application.isFullScreen) return;
 	int32_t iX = ViewportArea.X, iY = ViewportArea.Y;
 	int32_t iWdt = ViewportArea.Wdt;
 
@@ -816,7 +783,7 @@ bool C4GraphicsSystem::ToggleShowNetStatus()
 
 bool C4GraphicsSystem::ToggleShowVertices()
 {
-	if (!Game.DebugMode && !Console.Active) { FlashMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_NODEBUGMODE)); return false; }
+	if (!Game.DebugMode) { FlashMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_NODEBUGMODE)); return false; }
 	Toggle(ShowVertices);
 	Toggle(ShowEntrance); // vertices and entrance now toggled together
 	FlashMessageOnOff("Entrance+Vertices", ShowVertices || ShowEntrance);
@@ -825,7 +792,7 @@ bool C4GraphicsSystem::ToggleShowVertices()
 
 bool C4GraphicsSystem::ToggleShowAction()
 {
-	if (!Game.DebugMode && !Console.Active) { FlashMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_NODEBUGMODE)); return false; }
+	if (!Game.DebugMode) { FlashMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_NODEBUGMODE)); return false; }
 	if (!(ShowAction || ShowCommand || ShowPathfinder))
 	{
 		ShowAction = true; FlashMessage("Actions");
@@ -847,7 +814,7 @@ bool C4GraphicsSystem::ToggleShowAction()
 
 bool C4GraphicsSystem::ToggleShowSolidMask()
 {
-	if (!Game.DebugMode && !Console.Active) { FlashMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_NODEBUGMODE)); return false; }
+	if (!Game.DebugMode) { FlashMessage(LoadResStr(C4ResStrTableKey::IDS_MSG_NODEBUGMODE)); return false; }
 	Toggle(ShowSolidMask);
 	FlashMessageOnOff("SolidMasks", !!ShowSolidMask);
 	return true;

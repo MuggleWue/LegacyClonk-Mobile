@@ -51,9 +51,6 @@ struct C4NetFilenameAdapt
 	explicit C4NetFilenameAdapt(StdStrBuf &FileName) : FileName(FileName) {}
 	inline void CompileFunc(StdCompiler *pComp) const
 	{
-#ifdef _WIN32
-		pComp->Value(FileName);
-#else
 		StdStrBuf FileName2;
 		if (pComp->isDecompiler() && FileName)
 		{
@@ -66,7 +63,6 @@ struct C4NetFilenameAdapt
 			FileName.Take(FileName2);
 			SReplaceChar(FileName.getMData(), '\\', DirectorySeparator);
 		}
-#endif
 	}
 
 	template <class T> bool operator==(const T &rVal) { return FileName == rVal; }

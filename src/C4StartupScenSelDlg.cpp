@@ -821,9 +821,6 @@ bool C4ScenarioListLoader::Folder::Start()
 }
 
 int
-#ifdef _MSC_VER
-__cdecl
-#endif
 EntrySortFunc(const void *pEl1, const void *pEl2)
 {
 	C4ScenarioListLoader::Entry *pEntry1 = *static_cast<C4ScenarioListLoader::Entry * const *>(pEl1), *pEntry2 = *static_cast<C4ScenarioListLoader::Entry * const *>(pEl2);
@@ -1797,7 +1794,7 @@ void C4StartupScenSelDlg::DeleteConfirm(ScenListItem *pSel)
 {
 	// deletion confirmed. Do it.
 	C4ScenarioListLoader::Entry *pEnt = pSel->GetEntry();
-	if (!C4Group_DeleteItem(pEnt->GetEntryFilename().getData(), true))
+	if (!C4Group_DeleteItem(pEnt->GetEntryFilename().getData()))
 	{
 		Game.pGUI->ShowMessageModal(LoadResStr(C4ResStrTableKey::IDS_FAIL_DELETE), LoadResStr(C4ResStrTableKey::IDS_MNU_DELETE), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 		return;

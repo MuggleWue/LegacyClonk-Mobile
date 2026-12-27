@@ -307,9 +307,6 @@ public:
 	virtual void Clear();
 	virtual void Default();
 	virtual CStdGLCtx *CreateContext(CStdWindow *, CStdApp *) { return nullptr; }
-#ifdef _WIN32
-	virtual CStdGLCtx *CreateContext(HWND, CStdApp *) { return nullptr; }
-#endif
 	virtual void PageFlip() = 0;
 	virtual int GetEngine() = 0; // get indexed engine
 	virtual std::string_view GetEngineName() const = 0;

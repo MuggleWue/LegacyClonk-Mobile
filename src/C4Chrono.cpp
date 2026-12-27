@@ -18,8 +18,6 @@
 
 #include <ctime>
 
-#ifndef _WIN32
-
 #include <sys/time.h>
 
 unsigned long timeGetTime(void)
@@ -30,8 +28,6 @@ unsigned long timeGetTime(void)
 	if (!sec_offset) sec_offset = tv.tv_sec;
 	return (tv.tv_sec - sec_offset) * 1000 + tv.tv_usec / 1000;
 }
-
-#endif
 
 const char *GetCurrentTimeStamp(bool enableMarkupColor)
 {

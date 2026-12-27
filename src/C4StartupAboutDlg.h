@@ -38,7 +38,6 @@ protected:
 	bool KeyBack() { DoBack(); return true; }
 	void OnBackBtn(C4GUI::Control *btn) { currentPage ? SwitchPage(currentPage - 1) : DoBack();}
 	void OnAdvanceButton(C4GUI::Control *btn) { SwitchPage(currentPage + 1); }
-	void OnUpdateBtn(C4GUI::Control *btn);
 
 private:
 	uint32_t currentPage = 0;

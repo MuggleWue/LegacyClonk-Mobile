@@ -28,7 +28,6 @@
 #include <C4ObjectCom.h>
 #include <C4Random.h>
 #include <C4Command.h>
-#include <C4Console.h>
 #include <C4Viewport.h>
 #include <C4Wrappers.h>
 #include <C4ObjectInfoList.h>
@@ -45,9 +44,7 @@
 #include <type_traits>
 #include <utility>
 
-#ifndef _WIN32
 #include <sys/time.h>
-#endif
 
 // Some Support Functions
 
@@ -3691,8 +3688,8 @@ static C4Value FnPrivateCall(C4AulContext *cthr,
 
 static C4Object *FnEditCursor(C4AulContext *cth)
 {
-	if (Game.Control.SyncMode()) return nullptr;
-	return Console.EditCursor.GetTarget();
+	// there is no editor
+	return nullptr;
 }
 
 static void FnResort(C4AulContext *cthr, C4Object *pObj)
@@ -4823,12 +4820,6 @@ static std::optional<C4ValueInt> FnGetSystemTime(C4AulContext *cthr, C4ValueInt 
 	if (Game.Control.SyncMode()) return {};
 	// check bounds
 	if (!Inside<C4ValueInt>(iWhat, 0, 7)) return {};
-#ifdef _WIN32
-	SYSTEMTIME time;
-	GetLocalTime(&time);
-	// return queried value
-	return {*(((WORD *)&time) + iWhat)};
-#else
 	struct timeval tv;
 	if (gettimeofday(&tv, nullptr)) return {};
 	if (iWhat == 7) return tv.tv_usec / 1000;
@@ -4846,7 +4837,6 @@ static std::optional<C4ValueInt> FnGetSystemTime(C4AulContext *cthr, C4ValueInt 
 	}
 
 	return {};
-#endif
 }
 
 static C4Value FnSetPlrExtraData(C4AulContext *cthr, C4ValueInt iPlayer, C4String *DataName, C4Value Data)
@@ -6219,9 +6209,9 @@ static void FnPauseGame(C4AulContext *ctx, bool fToggle)
 	if (Game.Control.isReplay()) return;
 	// script method for halting game (for films)
 	if (fToggle)
-		Console.TogglePause();
+		Game.TogglePause();
 	else
-		Console.DoHalt();
+		Game.Pause();
 }
 
 static void FnSetNextMission(C4AulContext *ctx, C4String *szNextMission, C4String *szNextMissionText, C4String *szNextMissionDesc)

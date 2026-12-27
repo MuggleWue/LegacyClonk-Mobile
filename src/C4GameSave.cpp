@@ -23,7 +23,6 @@
 #include <C4Game.h>
 #include "C4Version.h"
 #include "StdMarkup.h"
-#include <C4Console.h>
 #include <C4Log.h>
 #include <C4Player.h>
 #include <C4RTF.h>

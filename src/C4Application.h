@@ -85,16 +85,8 @@ private:
 public:
 	C4Application();
 	~C4Application();
-	// set by ParseCommandLine
-	bool isFullScreen;
 	// set by ParseCommandLine, if neither scenario nor direct join adress has been specified
 	bool UseStartupDialog;
-	// set by ParseCommandLine, for manually applying downloaded update packs
-	StdStrBuf IncomingUpdate;
-	// set by ParseCommandLine, for manually invoking an update check by command line or url
-	bool CheckForUpdates;
-	// Flag for launching editor on quit
-	bool launchEditor;
 	// Flag for restarting the engine at the end
 	bool restartAtEnd;
 	// main System.c4g in working folder
@@ -134,7 +126,6 @@ protected:
 	bool OpenGame();
 	bool PreInit();
 	virtual void OnNetworkEvents() override;
-	static bool ProcessCallback(const char *szMessage, int iProcess);
 
 	std::vector<std::unique_ptr<C4Sec1TimerCallbackBase>> sec1TimerCallbacks;
 	void AddSec1Timer(C4Sec1TimerCallbackBase *callback);
@@ -142,10 +133,6 @@ protected:
 	friend class C4Sec1TimerCallbackBase;
 
 	virtual void OnCommand(const char *szCmd) override;
-
-#ifdef WITH_GLIB
-	std::shared_ptr<spdlog::logger> CreateGLibLogger() override;
-#endif
 
 public:
 	virtual void Quit() override;

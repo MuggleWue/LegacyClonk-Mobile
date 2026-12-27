@@ -18,8 +18,6 @@
 
 #include <C4Viewport.h>
 
-#include <C4Console.h>
-#include <C4UserMessages.h>
 #include <C4Object.h>
 #include <C4ObjectInfo.h>
 #include <C4Wrappers.h>
@@ -36,775 +34,11 @@
 
 #include <StdGL.h>
 
-#ifdef _WIN32
-#include "StdRegistry.h"
-#include "res/engine_resource.h"
-#elif defined(USE_X11)
-#include <X11/Xlib.h>
-#include <X11/XKBlib.h>
-#ifdef WITH_DEVELOPER_MODE
-#include <gdk/gdkx.h>
-#include <gdk/gdkkeysyms.h>
-#include <gtk/gtk.h>
-#endif
-#endif
-
 #include <format>
 
 namespace
 {
 	const int32_t ViewportScrollSpeed = 10;
-}
-
-#ifdef _WIN32
-
-#include <shellapi.h>
-
-LRESULT APIENTRY C4ViewportWindow::WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-	// Determine viewport
-	auto *const window = reinterpret_cast<C4ViewportWindow *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
-	if (!window)
-	{
-		return CStdWindow::DefaultWindowProc(hwnd, uMsg, wParam, lParam);
-	}
-
-	C4Viewport *const cvp{window->cvp};
-
-	const auto scale = Application.GetScale();
-
-	// Process message
-	switch (uMsg)
-	{
-	case WM_KEYDOWN:
-		switch (wParam)
-		{
-		case VK_SCROLL:
-			// key bound to this specific viewport. Don't want to pass this through C4Game...
-			cvp->TogglePlayerLock();
-			break;
-
-		default:
-			if (Game.DoKeyboardInput(wParam, KEYEV_Down, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), !!(lParam & 0x40000000), nullptr)) return 0;
-			break;
-		}
-		break;
-
-	case WM_KEYUP:
-		if (Game.DoKeyboardInput(wParam, KEYEV_Up, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), false, nullptr)) return 0;
-		break;
-
-	case WM_SYSKEYDOWN:
-		if (wParam == 18) break;
-		if (Game.DoKeyboardInput(wParam, KEYEV_Down, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), !!(lParam & 0x40000000), nullptr)) return 0;
-		break;
-
-	case WM_CLOSE:
-		cvp->pWindow->Close();
-		break;
-
-	case WM_DROPFILES:
-		cvp->DropFiles((HANDLE)wParam);
-		break;
-
-	case WM_USER_DROPDEF:
-		Game.DropDef(lParam, cvp->ViewX + static_cast<int32_t>(LOWORD(wParam) / scale), cvp->ViewY + static_cast<int32_t>(HIWORD(wParam) / scale));
-		break;
-
-	case WM_SIZE:
-		cvp->UpdateOutputSize();
-		break;
-
-	case WM_PAINT:
-		Game.GraphicsSystem.Execute();
-		break;
-
-	case WM_HSCROLL:
-		switch (LOWORD(wParam))
-		{
-		case SB_THUMBTRACK: case SB_THUMBPOSITION: cvp->ViewX = HIWORD(wParam); break;
-		case SB_LINELEFT:  cvp->ViewX -= ViewportScrollSpeed; break;
-		case SB_LINERIGHT: cvp->ViewX += ViewportScrollSpeed; break;
-		case SB_PAGELEFT:  cvp->ViewX -= cvp->ViewWdt; break;
-		case SB_PAGERIGHT: cvp->ViewX += cvp->ViewWdt; break;
-		}
-		cvp->Execute();
-		cvp->ScrollBarsByViewPosition();
-		return 0;
-
-	case WM_VSCROLL:
-		switch (LOWORD(wParam))
-		{
-		case SB_THUMBTRACK: case SB_THUMBPOSITION: cvp->ViewY = HIWORD(wParam); break;
-		case SB_LINEUP:   cvp->ViewY -= ViewportScrollSpeed; break;
-		case SB_LINEDOWN: cvp->ViewY += ViewportScrollSpeed; break;
-		case SB_PAGEUP:   cvp->ViewY -= cvp->ViewWdt; break;
-		case SB_PAGEDOWN: cvp->ViewY += cvp->ViewWdt; break;
-		}
-		cvp->Execute();
-		cvp->ScrollBarsByViewPosition();
-		return 0;
-	}
-
-	// Viewport mouse control
-	if (Game.MouseControl.IsViewport(cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-	{
-		switch (uMsg)
-		{
-		case WM_LBUTTONDOWN:   Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDown,    LOWORD(lParam), HIWORD(lParam), wParam, cvp); break;
-		case WM_LBUTTONUP:     Game.GraphicsSystem.MouseMove(C4MC_Button_LeftUp,      LOWORD(lParam), HIWORD(lParam), wParam, cvp); break;
-		case WM_RBUTTONDOWN:   Game.GraphicsSystem.MouseMove(C4MC_Button_RightDown,   LOWORD(lParam), HIWORD(lParam), wParam, cvp); break;
-		case WM_RBUTTONUP:     Game.GraphicsSystem.MouseMove(C4MC_Button_RightUp,     LOWORD(lParam), HIWORD(lParam), wParam, cvp); break;
-		case WM_LBUTTONDBLCLK: Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDouble,  LOWORD(lParam), HIWORD(lParam), wParam, cvp); break;
-		case WM_RBUTTONDBLCLK: Game.GraphicsSystem.MouseMove(C4MC_Button_RightDouble, LOWORD(lParam), HIWORD(lParam), wParam, cvp); break;
-
-		case WM_MOUSEMOVE:
-			if (Inside<int32_t>(LOWORD(lParam) - cvp->DrawX, 0, cvp->ViewWdt - 1)
-				&& Inside<int32_t>(HIWORD(lParam) - cvp->DrawY, 0, cvp->ViewHgt - 1))
-				SetCursor(nullptr);
-			Game.GraphicsSystem.MouseMove(C4MC_Button_None, LOWORD(lParam), HIWORD(lParam), wParam, cvp);
-			break;
-
-		case WM_MOUSEWHEEL:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel, LOWORD(lParam), HIWORD(lParam), wParam, cvp);
-			break;
-		}
-	}
-	// Console edit cursor control
-	else
-	{
-		switch (uMsg)
-		{
-		case WM_LBUTTONDOWN:
-			// movement update needed before, so target is always up-to-date
-			Console.EditCursor.Move(cvp->ViewX + static_cast<int32_t>(LOWORD(lParam) / scale), cvp->ViewY + static_cast<int32_t>(HIWORD(lParam) / scale), wParam);
-			Console.EditCursor.LeftButtonDown(wParam & MK_CONTROL); break;
-
-		case WM_LBUTTONUP: Console.EditCursor.LeftButtonUp(); break;
-
-		case WM_RBUTTONDOWN: Console.EditCursor.RightButtonDown(wParam & MK_CONTROL); break;
-
-		case WM_RBUTTONUP: Console.EditCursor.RightButtonUp(); break;
-
-		case WM_MBUTTONUP: Console.EditCursor.MiddleButtonUp(); break;
-
-		case WM_MOUSEMOVE: Console.EditCursor.Move(cvp->ViewX + static_cast<int32_t>(LOWORD(lParam) / scale), cvp->ViewY + static_cast<int32_t>(HIWORD(lParam) / scale), wParam); break;
-		}
-	}
-
-	return CStdWindow::DefaultWindowProc(hwnd, uMsg, wParam, lParam);
-}
-
-WNDCLASSEX C4ViewportWindow::GetWindowClass(const HINSTANCE instance) const
-{
-	return {
-		.cbSize = sizeof(WNDCLASSEX),
-		.style = CS_DBLCLKS | CS_BYTEALIGNCLIENT,
-		.lpfnWndProc = &C4ViewportWindow::WinProc,
-		.cbClsExtra = 0,
-		.cbWndExtra = 0,
-		.hInstance = instance,
-		.hIcon = LoadIcon(instance, MAKEINTRESOURCE(IDI_01_C4S)),
-		.hCursor = LoadCursor(nullptr, IDC_ARROW),
-		.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BACKGROUND),
-		.lpszMenuName = nullptr,
-		.lpszClassName = L"C4Viewport",
-		.hIconSm = LoadIcon(instance, MAKEINTRESOURCE(IDI_01_C4S))
-	};
-}
-
-bool C4ViewportWindow::GetPositionData(std::string &id, std::string &subKey, bool &storeSize) const
-{
-	id = std::format("Viewport{}", cvp->Player + 1);
-	subKey = Config.GetSubkeyPath("Console");
-	storeSize = true;
-	return true;
-}
-
-bool C4Viewport::DropFiles(HANDLE hDrop)
-{
-	if (!Console.Editing) { Console.Message(LoadResStr(C4ResStrTableKey::IDS_CNS_NONETEDIT)); return false; }
-
-	int32_t iFileNum = DragQueryFile((HDROP)hDrop, 0xFFFFFFFF, nullptr, 0);
-	POINT pntPoint;
-	char szFilename[500 + 1];
-	for (int32_t cnt = 0; cnt < iFileNum; cnt++)
-	{
-		DragQueryFileA((HDROP)hDrop, cnt, szFilename, 500);
-		DragQueryPoint((HDROP)hDrop, &pntPoint);
-		Game.DropFile(szFilename, ViewX + pntPoint.x, ViewY + pntPoint.y);
-	}
-	DragFinish((HDROP)hDrop);
-	return true;
-}
-
-void UpdateWindowLayout(HWND hwnd)
-{
-	RECT rect;
-	GetWindowRect(hwnd, &rect);
-	MoveWindow(hwnd, rect.left, rect.top, rect.right - rect.left - 1, rect.bottom - rect.top, TRUE);
-	MoveWindow(hwnd, rect.left, rect.top, rect.right - rect.left,     rect.bottom - rect.top, TRUE);
-}
-
-bool C4Viewport::TogglePlayerLock()
-{
-	// Disable player lock
-	if (PlayerLock)
-	{
-		PlayerLock = false;
-		SetWindowLong(pWindow->hWindow, GWL_STYLE, GetWindowLong(pWindow->hWindow, GWL_STYLE) | WS_HSCROLL | WS_VSCROLL);
-		UpdateWindowLayout(pWindow->hWindow);
-		ScrollBarsByViewPosition();
-	}
-	// Enable player lock
-	else if (ValidPlr(Player))
-	{
-		PlayerLock = true;
-		SetWindowLong(pWindow->hWindow, GWL_STYLE, GetWindowLong(pWindow->hWindow, GWL_STYLE) & ~(WS_HSCROLL | WS_VSCROLL));
-		UpdateWindowLayout(pWindow->hWindow);
-	}
-	return true;
-}
-
-bool C4Viewport::ScrollBarsByViewPosition()
-{
-	if (PlayerLock) return false;
-	SCROLLINFO scroll;
-	scroll.cbSize = sizeof(SCROLLINFO);
-	// Vertical
-	scroll.fMask = SIF_ALL;
-	scroll.nMin = 0;
-	scroll.nMax = GBackHgt;
-	scroll.nPage = ViewHgt;
-	scroll.nPos = ViewY;
-	SetScrollInfo(pWindow->hWindow, SB_VERT, &scroll, TRUE);
-	// Horizontal
-	scroll.fMask = SIF_ALL;
-	scroll.nMin = 0;
-	scroll.nMax = GBackWdt;
-	scroll.nPage = ViewWdt;
-	scroll.nPos = ViewX;
-	SetScrollInfo(pWindow->hWindow, SB_HORZ, &scroll, TRUE);
-	return true;
-}
-
-#elif defined(WITH_DEVELOPER_MODE)
-static GtkTargetEntry drag_drop_entries[] =
-{
-	{ const_cast<char *>("text/uri-list"), 0, 0 }
-};
-
-// GTK+ Viewport window implementation
-GtkWidget *C4ViewportWindow::InitGUI()
-{
-	const auto scale = Application.GetScale();
-	gtk_window_set_default_size(GTK_WINDOW(window), static_cast<int32_t>(ceilf(640 * scale)), static_cast<int32_t>(ceilf(480 * scale)));
-
-	// Cannot just use ScrolledWindow because this would just move
-	// the GdkWindow of the DrawingArea.
-	GtkWidget *table;
-
-	drawing_area = gtk_drawing_area_new();
-	h_scrollbar = gtk_scrollbar_new(GTK_ORIENTATION_HORIZONTAL, nullptr);
-	v_scrollbar = gtk_scrollbar_new(GTK_ORIENTATION_VERTICAL, nullptr);
-	table = gtk_table_new(2, 2, FALSE);
-
-	GtkAdjustment *adjustment = gtk_range_get_adjustment(GTK_RANGE(h_scrollbar));
-	gtk_adjustment_set_lower(adjustment, 0);
-	gtk_adjustment_set_upper(adjustment, GBackWdt);
-	gtk_adjustment_set_step_increment(adjustment, ViewportScrollSpeed);
-
-	g_signal_connect(
-		G_OBJECT(adjustment),
-		"value-changed",
-		G_CALLBACK(OnHScrollStatic),
-		this
-	);
-
-	adjustment = gtk_range_get_adjustment(GTK_RANGE(v_scrollbar));
-	gtk_adjustment_set_lower(adjustment, 0);
-	gtk_adjustment_set_upper(adjustment, GBackHgt);
-	gtk_adjustment_set_step_increment(adjustment, ViewportScrollSpeed);
-
-	g_signal_connect(
-		G_OBJECT(adjustment),
-		"value-changed",
-		G_CALLBACK(OnVScrollStatic),
-		this
-	);
-
-	gtk_table_attach(GTK_TABLE(table), drawing_area, 0, 1, 0, 1, static_cast<GtkAttachOptions>(GTK_EXPAND | GTK_FILL), static_cast<GtkAttachOptions>(GTK_EXPAND | GTK_FILL), 0, 0);
-	gtk_table_attach(GTK_TABLE(table), v_scrollbar, 1, 2, 0, 1, GTK_SHRINK, static_cast<GtkAttachOptions>(GTK_FILL | GTK_EXPAND), 0, 0);
-	gtk_table_attach(GTK_TABLE(table), h_scrollbar, 0, 1, 1, 2, static_cast<GtkAttachOptions>(GTK_EXPAND | GTK_FILL), GTK_SHRINK, 0, 0);
-
-	gtk_container_add(GTK_CONTAINER(window), table);
-
-	gtk_widget_add_events(window, GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_STRUCTURE_MASK | GDK_POINTER_MOTION_MASK);
-
-	gtk_drag_dest_set(drawing_area, GTK_DEST_DEFAULT_ALL, drag_drop_entries, 1, GDK_ACTION_COPY);
-	g_signal_connect(G_OBJECT(drawing_area), "drag-data-received", G_CALLBACK(OnDragDataReceivedStatic), this);
-	g_signal_connect(G_OBJECT(drawing_area), "expose-event",       G_CALLBACK(OnExposeStatic),           this);
-
-	g_signal_connect(G_OBJECT(window), "key-press-event",      G_CALLBACK(OnKeyPressStatic),      this);
-	g_signal_connect(G_OBJECT(window), "key-release-event",    G_CALLBACK(OnKeyReleaseStatic),    this);
-	g_signal_connect(G_OBJECT(window), "scroll-event",         G_CALLBACK(OnScrollStatic),        this);
-	g_signal_connect(G_OBJECT(window), "button-press-event",   G_CALLBACK(OnButtonPressStatic),   this);
-	g_signal_connect(G_OBJECT(window), "button-release-event", G_CALLBACK(OnButtonReleaseStatic), this);
-	g_signal_connect(G_OBJECT(window), "motion-notify-event",  G_CALLBACK(OnMotionNotifyStatic),  this);
-	g_signal_connect(G_OBJECT(window), "configure-event",      G_CALLBACK(OnConfigureStatic),     this);
-	g_signal_connect(G_OBJECT(window), "realize",              G_CALLBACK(OnRealizeStatic),       this);
-
-	g_signal_connect_after(G_OBJECT(drawing_area), "configure-event", G_CALLBACK(OnConfigureDareaStatic), this);
-
-	// do not draw the default background
-	gtk_widget_set_double_buffered(drawing_area, FALSE);
-
-	return drawing_area;
-}
-
-bool C4Viewport::TogglePlayerLock()
-{
-	if (PlayerLock)
-	{
-		PlayerLock = false;
-		gtk_widget_show(pWindow->h_scrollbar);
-		gtk_widget_show(pWindow->v_scrollbar);
-		ScrollBarsByViewPosition();
-	}
-	else
-	{
-		PlayerLock = true;
-		gtk_widget_hide(pWindow->h_scrollbar);
-		gtk_widget_hide(pWindow->v_scrollbar);
-	}
-
-	return true;
-}
-
-bool C4Viewport::ScrollBarsByViewPosition()
-{
-	if (PlayerLock) return false;
-
-	GtkAllocation allocation;
-	gtk_widget_get_allocation(pWindow->drawing_area, &allocation);
-	GtkAdjustment *adjustment = gtk_range_get_adjustment(GTK_RANGE(pWindow->h_scrollbar));
-	gtk_adjustment_set_page_increment(adjustment, allocation.width);
-	gtk_adjustment_set_page_size(adjustment, allocation.width);
-	gtk_adjustment_set_value(adjustment, ViewX);
-
-	adjustment = gtk_range_get_adjustment(GTK_RANGE(pWindow->v_scrollbar));
-	gtk_adjustment_set_page_increment(adjustment, allocation.height);
-	gtk_adjustment_set_page_size(adjustment, allocation.height);
-	gtk_adjustment_set_value(adjustment, ViewY);
-
-	return true;
-}
-
-bool C4Viewport::ViewPositionByScrollBars()
-{
-	if (PlayerLock) return false;
-
-	GtkAdjustment *adjustment = gtk_range_get_adjustment(GTK_RANGE(pWindow->h_scrollbar));
-	ViewX = static_cast<int32_t>(gtk_adjustment_get_value(adjustment));
-
-	adjustment = gtk_range_get_adjustment(GTK_RANGE(pWindow->v_scrollbar));
-	ViewY = static_cast<int32_t>(gtk_adjustment_get_value(adjustment));
-
-	return true;
-}
-
-void C4ViewportWindow::OnDragDataReceivedStatic(GtkWidget *widget, GdkDragContext *context, gint x, gint y, GtkSelectionData *data, guint info, guint time, gpointer user_data)
-{
-	const auto scale = Application.GetScale();
-
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-
-	gchar **uris = gtk_selection_data_get_uris(data);
-	if (!uris) return;
-
-	for (gchar **uri = uris; *uri != nullptr; ++uri)
-	{
-		gchar *file = g_filename_from_uri(*uri, nullptr, nullptr);
-		if (!file) continue;
-
-		Game.DropFile(file, window->cvp->ViewX + static_cast<int32_t>(x / scale), window->cvp->ViewY + static_cast<int32_t>(y / scale));
-		g_free(file);
-	}
-
-	g_strfreev(uris);
-}
-
-gboolean C4ViewportWindow::OnExposeStatic(GtkWidget *widget, GdkEventExpose *event, gpointer user_data)
-{
-	C4Viewport *cvp = static_cast<C4ViewportWindow *>(user_data)->cvp;
-
-	// TODO: Redraw only event->area
-	cvp->Execute();
-	return TRUE;
-}
-
-void C4ViewportWindow::OnRealizeStatic(GtkWidget *widget, gpointer user_data)
-{
-	// Initial PlayerLock
-	if (static_cast<C4ViewportWindow *>(user_data)->cvp->PlayerLock == true)
-	{
-		gtk_widget_hide(static_cast<C4ViewportWindow *>(user_data)->h_scrollbar);
-		gtk_widget_hide(static_cast<C4ViewportWindow *>(user_data)->v_scrollbar);
-	}
-}
-
-gboolean C4ViewportWindow::OnKeyPressStatic(GtkWidget *widget, GdkEventKey *event, gpointer user_data)
-{
-	if (event->keyval == GDK_KEY_Scroll_Lock)
-		static_cast<C4ViewportWindow *>(user_data)->cvp->TogglePlayerLock();
-#ifndef NDEBUG
-	switch (event->keyval)
-	{
-	case GDK_KEY_1: Config.Graphics.BlitOffset -= 5; printf("%d\n", Config.Graphics.BlitOffset); break;
-	case GDK_KEY_2: Config.Graphics.BlitOffset += 5; printf("%d\n", Config.Graphics.BlitOffset); break;
-	case GDK_KEY_3: Config.Graphics.TexIndent  -= 5; printf("%d\n", Config.Graphics.TexIndent);  break;
-	case GDK_KEY_4: Config.Graphics.TexIndent  += 5; printf("%d\n", Config.Graphics.TexIndent);  break;
-	}
-#endif
-	uint32_t key = XkbKeycodeToKeysym(GDK_WINDOW_XDISPLAY(event->window), event->hardware_keycode, 0, 0);
-	Game.DoKeyboardInput(key, KEYEV_Down, !!(event->state & GDK_MOD1_MASK), !!(event->state & GDK_CONTROL_MASK), !!(event->state & GDK_SHIFT_MASK), false, nullptr);
-	return TRUE;
-}
-
-gboolean C4ViewportWindow::OnKeyReleaseStatic(GtkWidget *widget, GdkEventKey *event, gpointer user_data)
-{
-	uint32_t key = XkbKeycodeToKeysym(GDK_WINDOW_XDISPLAY(event->window), event->hardware_keycode, 0, 0);
-	Game.DoKeyboardInput(key, KEYEV_Up, !!(event->state & GDK_MOD1_MASK), !!(event->state & GDK_CONTROL_MASK), !!(event->state & GDK_SHIFT_MASK), false, nullptr);
-	return TRUE;
-}
-
-gboolean C4ViewportWindow::OnScrollStatic(GtkWidget *widget, GdkEventScroll *event, gpointer user_data)
-{
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-
-	if (Game.MouseControl.IsViewport(window->cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-	{
-		switch (event->direction)
-		{
-		case GDK_SCROLL_UP:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state + (short(1) << 16), window->cvp);
-			break;
-		case GDK_SCROLL_DOWN:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state + (short(-1) << 16), window->cvp);
-			break;
-		case GDK_SCROLL_LEFT: case GDK_SCROLL_RIGHT:
-			// no horizontal scrolling implemented so far
-			break;
-		}
-	}
-
-	return TRUE;
-}
-
-gboolean C4ViewportWindow::OnButtonPressStatic(GtkWidget *widget, GdkEventButton *event, gpointer user_data)
-{
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-
-	if (Game.MouseControl.IsViewport(window->cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-	{
-		switch (event->button)
-		{
-		case 1:
-			if (event->type == GDK_BUTTON_PRESS)
-				Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDown, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			else if (event->type == GDK_2BUTTON_PRESS)
-				Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDouble, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			break;
-		case 2:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_MiddleDown, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			break;
-		case 3:
-			if (event->type == GDK_BUTTON_PRESS)
-				Game.GraphicsSystem.MouseMove(C4MC_Button_RightDown, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			else if (event->type == GDK_2BUTTON_PRESS)
-				Game.GraphicsSystem.MouseMove(C4MC_Button_RightDouble, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			break;
-		}
-	}
-	else
-	{
-		switch (event->button)
-		{
-		case 1:
-			Console.EditCursor.LeftButtonDown(event->state & MK_CONTROL);
-			break;
-		case 3:
-			Console.EditCursor.RightButtonDown(event->state & MK_CONTROL);
-			break;
-		}
-	}
-
-	return TRUE;
-}
-
-gboolean C4ViewportWindow::OnButtonReleaseStatic(GtkWidget *widget, GdkEventButton *event, gpointer user_data)
-{
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-
-	if (Game.MouseControl.IsViewport(window->cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-	{
-		switch (event->button)
-		{
-		case 1:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_LeftUp, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			break;
-		case 2:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_MiddleUp, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			break;
-		case 3:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_RightUp, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-			break;
-		}
-	}
-	else
-	{
-		switch (event->button)
-		{
-		case 1:
-			Console.EditCursor.LeftButtonUp();
-			break;
-		case 2:
-			Console.EditCursor.MiddleButtonUp();
-			break;
-		case 3:
-			Console.EditCursor.RightButtonUp();
-			break;
-		}
-	}
-
-	return TRUE;
-}
-
-gboolean C4ViewportWindow::OnMotionNotifyStatic(GtkWidget *widget, GdkEventMotion *event, gpointer user_data)
-{
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-
-	if (Game.MouseControl.IsViewport(window->cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-	{
-		Game.GraphicsSystem.MouseMove(C4MC_Button_None, static_cast<int32_t>(event->x), static_cast<int32_t>(event->y), event->state, window->cvp);
-	}
-	else
-	{
-		const auto scale = Application.GetScale();
-
-		Console.EditCursor.Move(window->cvp->ViewX + static_cast<int32_t>(event->x / scale), window->cvp->ViewY + static_cast<int32_t>(event->y / scale), event->state);
-	}
-
-	return TRUE;
-}
-
-gboolean C4ViewportWindow::OnConfigureStatic(GtkWidget *widget, GdkEventConfigure *event, gpointer user_data)
-{
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-	C4Viewport *cvp = window->cvp;
-
-	cvp->ScrollBarsByViewPosition();
-
-	return FALSE;
-}
-
-gboolean C4ViewportWindow::OnConfigureDareaStatic(GtkWidget *widget, GdkEventConfigure *event, gpointer user_data)
-{
-	C4ViewportWindow *window = static_cast<C4ViewportWindow *>(user_data);
-	C4Viewport *cvp = window->cvp;
-
-	cvp->UpdateOutputSize();
-
-	return FALSE;
-}
-
-void C4ViewportWindow::OnVScrollStatic(GtkAdjustment *adjustment, gpointer user_data)
-{
-	static_cast<C4ViewportWindow *>(user_data)->cvp->ViewPositionByScrollBars();
-}
-
-void C4ViewportWindow::OnHScrollStatic(GtkAdjustment *adjustment, gpointer user_data)
-{
-	static_cast<C4ViewportWindow *>(user_data)->cvp->ViewPositionByScrollBars();
-}
-
-#else // WITH_DEVELOPER_MODE
-
-bool C4Viewport::TogglePlayerLock() { return false; }
-bool C4Viewport::ScrollBarsByViewPosition() { return false; }
-
-#if defined(USE_X11)
-
-void C4ViewportWindow::HandleMessage(XEvent &e)
-{
-	switch (e.type)
-	{
-	case KeyPress:
-	{
-		// Do not take into account the state of the various modifiers and locks
-		// we don't need that for keyboard control
-		uint32_t key = XkbKeycodeToKeysym(e.xany.display, e.xkey.keycode, 0, 0);
-		Game.DoKeyboardInput(key, KEYEV_Down, Application.IsAltDown(), Application.IsControlDown(), Application.IsShiftDown(), false, nullptr);
-		break;
-	}
-	case KeyRelease:
-	{
-		uint32_t key = XkbKeycodeToKeysym(e.xany.display, e.xkey.keycode, 0, 0);
-		Game.DoKeyboardInput(key, KEYEV_Up, e.xkey.state & Mod1Mask, e.xkey.state & ControlMask, e.xkey.state & ShiftMask, false, nullptr);
-		break;
-	}
-	case ButtonPress:
-	{
-		static int last_left_click, last_right_click;
-		if (Game.MouseControl.IsViewport(cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-		{
-			switch (e.xbutton.button)
-			{
-			case Button1:
-				if (timeGetTime() - last_left_click < 400)
-				{
-					Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDouble,
-						e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-					last_left_click = 0;
-				}
-				else
-				{
-					Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDown,
-						e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-					last_left_click = timeGetTime();
-				}
-				break;
-			case Button2:
-				Game.GraphicsSystem.MouseMove(C4MC_Button_MiddleDown,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-				break;
-			case Button3:
-				if (timeGetTime() - last_right_click < 400)
-				{
-					Game.GraphicsSystem.MouseMove(C4MC_Button_RightDouble,
-						e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-					last_right_click = 0;
-				}
-				else
-				{
-					Game.GraphicsSystem.MouseMove(C4MC_Button_RightDown,
-						e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-					last_right_click = timeGetTime();
-				}
-				break;
-			case Button4:
-				Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state + (short(1) << 16), cvp);
-				break;
-			case Button5:
-				Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state + (short(-1) << 16), cvp);
-				break;
-			default:
-				break;
-			}
-		}
-		else
-		{
-			switch (e.xbutton.button)
-			{
-			case Button1:
-				Console.EditCursor.LeftButtonDown(e.xbutton.state & MK_CONTROL);
-				break;
-			case Button3:
-				Console.EditCursor.RightButtonDown(e.xbutton.state & MK_CONTROL);
-				break;
-			}
-		}
-	}
-	break;
-	case ButtonRelease:
-		if (Game.MouseControl.IsViewport(cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-		{
-			switch (e.xbutton.button)
-			{
-			case Button1:
-				Game.GraphicsSystem.MouseMove(C4MC_Button_LeftUp, e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-				break;
-			case Button2:
-				Game.GraphicsSystem.MouseMove(C4MC_Button_MiddleUp, e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-				break;
-			case Button3:
-				Game.GraphicsSystem.MouseMove(C4MC_Button_RightUp, e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-				break;
-			default:
-				break;
-			}
-		}
-		else
-		{
-			switch (e.xbutton.button)
-			{
-			case Button1:
-				Console.EditCursor.LeftButtonUp();
-				break;
-			case Button3:
-				Console.EditCursor.RightButtonUp();
-				break;
-			}
-		}
-		break;
-	case MotionNotify:
-		if (Game.MouseControl.IsViewport(cvp) && (Console.EditCursor.GetMode() == C4CNS_ModePlay))
-		{
-			Game.GraphicsSystem.MouseMove(C4MC_Button_None, e.xbutton.x, e.xbutton.y, e.xbutton.state, cvp);
-		}
-		else
-		{
-			const auto scale = Application.GetScale();
-
-			Console.EditCursor.Move(cvp->ViewX + static_cast<int32_t>(e.xbutton.x / scale), cvp->ViewY + static_cast<int32_t>(e.xbutton.y / scale), e.xbutton.state);
-		}
-		break;
-	case ConfigureNotify:
-		cvp->UpdateOutputSize();
-		break;
-	}
-}
-
-#endif // USE_X11
-
-#endif // WITH_DEVELOPER_MODE/_WIN32
-
-void C4ViewportWindow::Close()
-{
-	Game.GraphicsSystem.CloseViewport(cvp);
-}
-
-bool C4Viewport::UpdateOutputSize()
-{
-	if (!pWindow) return false;
-	// Output size
-	C4Rect rect;
-#ifdef WITH_DEVELOPER_MODE
-	GtkAllocation allocation;
-	gtk_widget_get_allocation(pWindow->drawing_area, &allocation);
-	// Use only size of drawing area without scrollbars
-	rect.x = allocation.x;
-	rect.y = allocation.y;
-	rect.Wdt = allocation.x + allocation.width;
-	rect.Hgt = allocation.y + allocation.height;
-#else
-	if (!pWindow->GetSize(rect)) return false;
-#endif
-	OutX = rect.x; OutY = rect.y;
-	const auto scale = Application.GetScale();
-	ViewWdt = static_cast<int32_t>(ceilf(rect.Wdt / scale)); ViewHgt = static_cast<int32_t>(ceilf(rect.Hgt / scale));
-	// Scroll bars
-	ScrollBarsByViewPosition();
-	// Reset menus
-	ResetMenuPositions = true;
-#ifndef USE_CONSOLE
-	// update internal GL size
-	if (pCtx) pCtx->UpdateSize();
-#endif
-	// Done
-	return true;
 }
 
 C4Viewport::C4Viewport()
@@ -819,10 +53,6 @@ C4Viewport::~C4Viewport()
 
 void C4Viewport::Clear()
 {
-#ifndef USE_CONSOLE
-	if (pCtx) { delete pCtx; pCtx = nullptr; }
-#endif
-	if (pWindow) { pWindow->Clear(); delete pWindow; pWindow = nullptr; }
 	Player = NO_OWNER;
 	ViewX = ViewY = ViewWdt = ViewHgt = 0;
 	OutX = OutY = ViewWdt = ViewHgt = 0;
@@ -862,8 +92,6 @@ void C4Viewport::DrawOverlay(C4FacetEx &cgo)
 			if (Config.Graphics.ShowCommands) // Now, ShowCommands is respected even for mouse control...
 				DrawMouseButtons(cgo);
 			Game.MouseControl.Draw(cgo);
-			// Draw GUI-mouse in EM if active
-			if (pWindow && Game.pGUI) Game.pGUI->RenderMouse(cgo);
 			C4ST_STOP(MouseStat)
 		}
 		// Keyboard/Gamepad
@@ -1103,8 +331,6 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 	// Draw overlay
 	C4ST_STARTNEW(OvrStat, "C4Viewport::Draw: Overlay")
 
-	if (!Application.isFullScreen) Console.EditCursor.Draw(cgo);
-
 	if (fDrawOverlay) DrawOverlay(cgo);
 
 	// Netstats
@@ -1115,11 +341,6 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 
 	// Remove clippers
 	if (fDrawOverlay) Application.DDraw->NoPrimaryClipper();
-}
-
-void C4Viewport::BlitOutput()
-{
-	if (pWindow) Application.DDraw->PageFlip();
 }
 
 void C4Viewport::Execute()
@@ -1137,28 +358,18 @@ void C4Viewport::Execute()
 	}
 	// Adjust position
 	AdjustPosition();
-#ifndef USE_CONSOLE
-	// select rendering context
-	if (pCtx) if (!pCtx->Select()) return;
-#endif
 	// Current graphics output
 	C4FacetEx cgo;
 	cgo.Set(Application.DDraw->lpBack, DrawX, DrawY, ViewWdt, ViewHgt, ViewX, ViewY);
 	// Draw
 	Draw(cgo, true);
-	// Blit output
-	BlitOutput();
-#ifndef USE_CONSOLE
-	// switch back to original context
-	if (pCtx) pGL->GetMainCtx().Select();
-#endif
 }
 
 void C4Viewport::AdjustPosition()
 {
 	int32_t ViewportScrollBorder = fIsNoOwnerViewport ? 0 : C4ViewportScrollBorder;
 	// View position
-	if (PlayerLock && ValidPlr(Player))
+	if (ValidPlr(Player))
 	{
 		C4Player *pPlr = Game.Players.Get(Player);
 		int32_t iScrollRange = (std::min)(ViewWdt / 10, ViewHgt / 10);
@@ -1233,7 +444,7 @@ void C4Viewport::UpdateViewPosition()
 	// no-owner viewports should not scroll outside viewing area
 	if (fIsNoOwnerViewport)
 	{
-		if (Application.isFullScreen && GBackWdt < ViewWdt)
+		if (GBackWdt < ViewWdt)
 		{
 			ViewX = (GBackWdt - ViewWdt) / 2;
 		}
@@ -1242,7 +453,7 @@ void C4Viewport::UpdateViewPosition()
 			ViewX = std::min<int32_t>(ViewX, GBackWdt - ViewWdt);
 			ViewX = std::max<int32_t>(ViewX, 0);
 		}
-		if (Application.isFullScreen && GBackHgt < ViewHgt)
+		if (GBackHgt < ViewHgt)
 		{
 			ViewY = (GBackHgt - ViewHgt) / 2;
 		}
@@ -1261,14 +472,11 @@ void C4Viewport::UpdateViewPosition()
 
 void C4Viewport::Default()
 {
-	pCtx = nullptr;
-	pWindow = nullptr;
 	Player = 0;
 	ViewX = ViewY = ViewWdt = ViewHgt = 0;
 	BorderLeft = BorderTop = BorderRight = BorderBottom = 0;
 	OutX = OutY = ViewWdt = ViewHgt = 0;
 	DrawX = DrawY = 0;
-	PlayerLock = true;
 	ResetMenuPositions = false;
 	SetRegions = nullptr;
 	Regions.Default();
@@ -1333,29 +541,6 @@ bool C4Viewport::Init(int32_t iPlayer, bool fSetTempOnly)
 	if (!fSetTempOnly) fIsNoOwnerViewport = (iPlayer == NO_OWNER);
 	// Owned viewport: clear any flash message explaining observer menu
 	if (ValidPlr(iPlayer)) Game.GraphicsSystem.FlashMessage("");
-	return true;
-}
-
-bool C4Viewport::Init(CStdWindow *pParent, CStdApp *pApp, int32_t iPlayer)
-{
-	// Console viewport initialization
-	// Set Player
-	if (!ValidPlr(iPlayer)) iPlayer = NO_OWNER;
-	Player = iPlayer;
-	fIsNoOwnerViewport = (Player == NO_OWNER);
-	// Create window
-	pWindow = new C4ViewportWindow(this);
-	const auto scale = Application.GetScale();
-	const C4Rect bounds{CStdWindow::DefaultBounds.x, CStdWindow::DefaultBounds.y, static_cast<int32_t>(ceilf(400 * scale)), static_cast<int32_t>(ceilf(250 * scale))};
-	if (!pWindow->Init(pApp, (Player == NO_OWNER) ? LoadResStr(C4ResStrTableKey::IDS_CNS_VIEWPORT) : Game.Players.Get(Player)->GetName(), bounds, pParent))
-		return false;
-	// Updates
-	UpdateOutputSize();
-	// Disable player lock on unowned viewports
-	if (!ValidPlr(Player)) TogglePlayerLock();
-	// create rendering context
-	if (lpDDraw) pCtx = lpDDraw->CreateContext(pWindow, pApp);
-	// Success
 	return true;
 }
 

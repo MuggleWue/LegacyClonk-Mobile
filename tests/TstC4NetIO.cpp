@@ -7,12 +7,7 @@
 #include <iostream>
 #include <sstream>
 #include <time.h>
-#ifdef _WIN32
-#include <windows.h>
-#include <mmsystem.h>
-#else
 #include <arpa/inet.h>
-#endif
 
 using namespace std;
 
@@ -81,7 +76,6 @@ public:
 
 int main(int argc, char *argv[])
 {
-
 	int i;
 	for (i = 0; i < sizeof(DummyData); i++)
 		DummyData[i] = 'A' + i % 100;
@@ -138,9 +132,7 @@ int main(int argc, char *argv[])
 	}
 	if (argc == 1)
 	{
-#ifndef _WIN32
 		cout << "Possible usage: " << argv[0] << " [--server] [address[:port]] --port=port --size=size" << std::endl << std::endl;
-#endif
 
 		cout << "Server? (j/n)";
 		char cChoice;
@@ -205,7 +197,6 @@ int main(int argc, char *argv[])
 
 	if (fHost)
 	{
-
 		cout << "   Broadcast...";
 		C4NetIO::addr_t addr;
 		if (!NetIO.InitBroadcast(&addr))
@@ -227,7 +218,6 @@ int main(int argc, char *argv[])
 		cout << " ok" << endl;
 
 		cout << "listening... " << endl;
-
 	}
 	else
 	{
