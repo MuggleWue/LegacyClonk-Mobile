@@ -267,7 +267,7 @@ public:
 
 public:
 	int32_t iID;
-	C4ControlClientUpdType eType;
+	C4ControlClientUpdType eType{};
 	int32_t iData;
 
 public:
@@ -351,7 +351,7 @@ public:
 	~C4ControlEMMoveObject();
 
 protected:
-	C4ControlEMObjectAction eAction; // action to be performed
+	C4ControlEMObjectAction eAction{}; // action to be performed
 	int32_t tx, ty; // target position
 	int32_t iTargetObj; // enumerated ptr to target object
 	int32_t iObjectNum; // number of objects moved
@@ -381,7 +381,7 @@ public:
 		bool fIFT = true, const char *szMaterial = nullptr, const char *szTexture = nullptr);
 
 protected:
-	C4ControlEMDrawAction eAction; // action to be performed
+	C4ControlEMDrawAction eAction{}; // action to be performed
 	int32_t iMode; // new mode, or mode action was performed in (action will fail if changed)
 	int32_t iX, iY, iX2, iY2, iGrade; // drawing parameters
 	bool fIFT; // sky/tunnel-background

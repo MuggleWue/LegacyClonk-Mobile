@@ -22,6 +22,8 @@
 
 #include <assert.h>
 #include <concepts>
+#include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -177,6 +179,9 @@ public:
 	virtual void String(char *szString, size_t iMaxLength, RawCompileType eType = RCT_Escaped) = 0;
 	virtual void String(std::string &str, RawCompileType type = RCT_Escaped) = 0;
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) = 0;
+
+	// Upper limit for the size of the data that can still be read, if known
+	virtual std::size_t GetRemainingSize() const { return std::numeric_limits<std::size_t>::max(); }
 
 	void String(const char *string, size_t maxLength, RawCompileType type = RCT_Escaped)
 	{
@@ -511,6 +516,7 @@ public:
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) override;
 
 	// Position
+	std::size_t GetRemainingSize() const override { return Buf.getSize() - iPos; }
 	virtual std::string getPosition() const override;
 
 	// Passes
@@ -661,6 +667,7 @@ public:
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) override;
 
 	// Position
+	std::size_t GetRemainingSize() const override { return Buf.getLength() - (pPos - Buf.getData()); }
 	virtual std::string getPosition() const override;
 
 	// Passes

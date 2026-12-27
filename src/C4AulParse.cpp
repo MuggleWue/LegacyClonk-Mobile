@@ -23,6 +23,7 @@
 #include <C4Game.h>
 #include <C4Wrappers.h>
 
+#include <algorithm>
 #include <cinttypes>
 
 #define DEBUG_BYTECODE_DUMP 0
@@ -935,7 +936,7 @@ void C4AulScript::AddBCC(C4AulBCCType eType, std::intptr_t X, const char *SPos)
 		CodeBufSize = CodeBufSize ? 2 * CodeBufSize : C4AUL_CodeBufSize;
 		C4AulBCC *nCode = new C4AulBCC[CodeBufSize];
 		// copy data
-		memcpy(nCode, Code, sizeof(*Code) * CodeSize);
+		std::copy_n(Code, CodeSize, nCode);
 		// replace buffer
 		delete[] Code;
 		Code = nCode;
@@ -1918,6 +1919,8 @@ void C4AulParseState::Parse_Block()
 	default:
 	{
 		Parse_Statement();
+		// the statement was the start of the next function
+		if (Done) throw C4AulParseError(this, "'}' expected");
 		break;
 	}
 	}

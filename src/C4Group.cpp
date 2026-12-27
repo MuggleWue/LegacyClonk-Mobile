@@ -764,7 +764,13 @@ static void TerminateStrings(C4GroupHeader &head)
 }
 
 // totalSize is the size of all entries up to this one
-static bool CheckEntryCore(C4GroupEntryCore &core, std::int64_t &totalSize)
+// Reading an entry allocates its size, so it must be possible that the group file is that big: Compression shrinks data to 1/1032 at most
+static std::int64_t MaxUnpackedSize(const std::size_t packedSize)
+{
+	return std::min<std::int64_t>(std::numeric_limits<std::int32_t>::max(), static_cast<std::int64_t>(packedSize) * 1032);
+}
+
+static bool CheckEntryCore(C4GroupEntryCore &core, std::int64_t &totalSize, const std::int64_t maxTotalSize)
 {
 	core.FileName[std::min<std::size_t>(_MAX_FNAME, std::size(core.FileName) - 1)] = '\0';
 	if (core.Size < 0) return false;
@@ -772,7 +778,7 @@ static bool CheckEntryCore(C4GroupEntryCore &core, std::int64_t &totalSize)
 	// filename validation: Prevent overwriting of user stuff by malicious groups
 	C4InVal::ValidateFilename(core.FileName);
 	// offsets have to fit
-	return totalSize <= std::numeric_limits<std::int32_t>::max();
+	return totalSize <= maxTotalSize;
 }
 
 bool C4Group::OpenRealGrpFile()
@@ -798,10 +804,11 @@ bool C4Group::OpenRealGrpFile()
 	file_entries = Head.Entries;
 	Head.Entries = 0; // Reset, will be recounted by AddEntry
 	std::int64_t totalSize{0};
+	const std::int64_t maxTotalSize{MaxUnpackedSize(FileSize(FileName))};
 	for (cnt = 0; cnt < file_entries; cnt++)
 	{
 		if (!StdFile.Read(reinterpret_cast<uint8_t *>(&corebuf), sizeof(C4GroupEntryCore))) return Error("OpenRealGrpFile: Error reading entries");
-		if (!CheckEntryCore(corebuf, totalSize)) return Error("OpenRealGrpFile: Invalid entry");
+		if (!CheckEntryCore(corebuf, totalSize, maxTotalSize)) return Error("OpenRealGrpFile: Invalid entry");
 		EntryOffset += sizeof(C4GroupEntryCore);
 		if (!AddEntry(C4GRES_InGroup, !!corebuf.ChildGroup,
 			corebuf.FileName, corebuf.Size, corebuf.Time,
@@ -1913,6 +1920,7 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 	int file_entries = Head.Entries;
 	Head.Entries = 0; // Reset, will be recounted by AddEntry
 	std::int64_t totalSize{0};
+	const std::int64_t maxTotalSize{MaxUnpackedSize(iSize)};
 	for (int cnt = 0; cnt < file_entries; cnt++)
 	{
 		if (!Mother->Read(&corebuf, sizeof(C4GroupEntryCore)))
@@ -1920,7 +1928,7 @@ bool C4Group::OpenAsChild(C4Group *pMother,
 			CloseExclusiveMother(); Clear(); return Error("OpenAsChild: Entry reading error");
 		}
 		EntryOffset += sizeof(C4GroupEntryCore);
-		if (!CheckEntryCore(corebuf, totalSize))
+		if (!CheckEntryCore(corebuf, totalSize, maxTotalSize))
 		{
 			CloseExclusiveMother(); Clear(); return Error("OpenAsChild: Invalid entry");
 		}

@@ -1132,6 +1132,11 @@ void C4MCParser::ParseTo(C4MCNode *pToNode)
 				pCpyNode = pToNode->GetNodeByName(CurrTokenIdtf);
 				if (!pCpyNode)
 					throw C4MCParserErr(this, C4MCErr_UnknownObj, +CurrTokenIdtf);
+				// a node can't contain itself
+				for (const C4MCNode *node{pToNode}; node; node = node->Owner)
+				{
+					if (node == pCpyNode) throw C4MCParserErr(this, C4MCErr_ReinstSelf, +CurrTokenIdtf);
+				}
 				// create the copy
 				switch (pCpyNode->Type())
 				{

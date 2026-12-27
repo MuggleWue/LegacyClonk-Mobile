@@ -86,12 +86,14 @@ catch (const std::ios_base::failure &)
 void StdBuf::CompileFunc(StdCompiler *pComp, int iType)
 {
 	// Size (guess it is a small value most of the time - if it's big, an extra byte won't hurt anyway)
-	auto tmp = static_cast<uint32_t>(iSize); pComp->Value(mkIntPackAdapt(tmp)); iSize = tmp;
+	auto tmp = static_cast<uint32_t>(iSize); pComp->Value(mkIntPackAdapt(tmp));
 	pComp->Separator(StdCompiler::SEP_PART2);
 	// Read/write data
 	if (pComp->isCompiler())
 	{
-		New(iSize);
+		// don't allocate memory for data that isn't there
+		if (tmp > pComp->GetRemainingSize()) pComp->excCorrupt("data size out of range");
+		New(tmp);
 		pComp->Raw(getMData(), iSize, StdCompiler::RawCompileType(iType));
 	}
 	else

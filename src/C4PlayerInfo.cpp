@@ -614,15 +614,19 @@ void C4ClientPlayerInfos::CompileFunc(StdCompiler *pComp)
 	};
 	pComp->Value(mkNamingAdapt(mkBitfieldAdapt(dwFlags, Entries), "Flags", 0u));
 
-	pComp->Value(mkNamingCountAdapt<int32_t>(iPlayerCount, "Player"));
-	if (iPlayerCount < 0 || iPlayerCount > C4MaxPlayer)
+	// (set the count only after it was checked, because the destructor uses it)
+	int32_t playerCount{iPlayerCount};
+	pComp->Value(mkNamingCountAdapt<int32_t>(playerCount, "Player"));
+	if (playerCount < 0 || playerCount > C4MaxPlayer)
 	{
 		pComp->excCorrupt("player count out of range"); return;
 	}
-	// Grow list, if necessary
-	if (fCompiler && iPlayerCount > iPlayerCapacity)
+	if (fCompiler)
 	{
-		GrowList(iPlayerCount - iPlayerCapacity);
+		// Grow list, if necessary
+		if (playerCount > iPlayerCapacity) GrowList(playerCount - iPlayerCapacity);
+		iPlayerCount = playerCount;
+		// (always, because loading can stop in the middle of the list)
 		std::fill_n(ppPlayers, iPlayerCount, nullptr);
 	}
 	// Compile
