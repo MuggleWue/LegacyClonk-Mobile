@@ -18,6 +18,7 @@
 // Startup screen for non-parameterized engine start: Options dialog
 
 #include "C4GuiComboBox.h"
+#include "C4LogSheet.h"
 #include "C4ReportDlg.h"
 #include "C4GuiEdit.h"
 #include "C4GuiResource.h"
@@ -625,6 +626,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 	C4GUI::Tabular::Sheet *pSheetKeyboard = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_KEYBOARD), StartupSymbol::AsIcon(StartupSymbol::Keyboard));
 	C4GUI::Tabular::Sheet *pSheetGamepad = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_GAMEPAD), StartupSymbol::AsIcon(StartupSymbol::Games));
 	C4GUI::Tabular::Sheet *pSheetNetwork = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_NETWORK), StartupSymbol::AsIcon(StartupSymbol::Network));
+	C4GUI::Tabular::Sheet *pSheetLog = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_BTN_LOG), StartupSymbol::AsIcon(StartupSymbol::Notes));
 	C4GUI::Tabular::Sheet *pSheetNotes = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), StartupSymbol::AsIcon(StartupSymbol::Notes));
 
 	const auto withColon = [](const char *const text) { return std::string{text} + ':'; };
@@ -661,6 +663,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		// loading and chat
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_PRELOADING), LoadResStr(C4ResStrTableKey::IDS_MSG_PRELOADING_DESC), &Config.General.Preloading);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_TIMESTAMPS), LoadResStr(C4ResStrTableKey::IDS_DESC_TIMESTAMPS), &Config.General.ShowLogTimestamps);
+		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_SHOWLOG), LoadResStr(C4ResStrTableKey::IDS_DESC_SHOWLOG), &Config.Graphics.ShowLog);
 		form.AddTitle(LoadResStrNoAmp(C4ResStrTableKey::IDS_MNU_WHITECHAT));
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_WHITECHAT_INGAME), LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_INGAME), &Config.General.UseWhiteIngameChat);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_WHITECHAT_LOBBY), LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_LOBBY), &Config.General.UseWhiteLobbyChat);
@@ -770,6 +773,9 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		pPortCfgRef = addPort(half(portRow2, false), LoadResStr(C4ResStrTableKey::IDS_NET_PORT_REFERENCE), LoadResStr(C4ResStrTableKey::IDS_NET_PORT_REFERENCE_DESC), Config.Network.PortRefServer, C4NetStdPortRefServer);
 		pPortCfgDsc = addPort(half(portRow2, true), LoadResStr(C4ResStrTableKey::IDS_NET_PORT_DISCOVERY), LoadResStr(C4ResStrTableKey::IDS_NET_PORT_DISCOVERY_DESC), Config.Network.PortDiscovery, C4NetStdPortDiscovery);
 	}
+
+	// page log
+	pSheetLog->AddElement(new C4LogSheet{pSheetLog->GetClientRect()});
 
 	// page release notes
 	{

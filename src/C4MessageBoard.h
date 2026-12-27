@@ -71,7 +71,7 @@ public:
 	void Init(C4Facet &cgo, bool fStartup);
 	void Execute();
 	void Draw(C4Facet &cgo);
-	void AddLog(const char *szMessage);
+	void AddLog(const char *szMessage, bool alwaysShown = false);
 	void ClearLog();
 	void LogNotify();
 	void EnsureLastMessage();

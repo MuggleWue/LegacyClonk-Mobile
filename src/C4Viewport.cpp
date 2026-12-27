@@ -26,6 +26,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 #include <C4Object.h>
 #include <C4ObjectInfo.h>
@@ -722,10 +724,55 @@ std::string PlrControlKeyName(int32_t iPlayer, int32_t iControl, bool fShort)
 	return "";
 }
 
+void C4Viewport::DrawPlayerGestures(C4FacetEx &cgo)
+{
+	// Tutorials show the keys. Those to press now blink, and with fingers these gestures do the same.
+	const C4Player &player = *Game.Players.Get(Player);
+	const std::int32_t blinking{(player.ShowControl >> 20) & 0x3ff};
+	const auto shown = [blinking](const int control) { return (blinking >> control) & 1; };
+	std::vector<std::pair<StartupSymbol::Type, const char *>> lines;
+	const bool inside{player.Cursor && (player.Cursor->Contained || player.Cursor->GetProcedure() == DFA_PUSH)};
+	if (shown(CON_Up) + shown(CON_Left) + shown(CON_Down) + shown(CON_Right) > 1)
+		lines.emplace_back(StartupSymbol::Stick, LoadResStr(C4ResStrTableKey::IDS_TOUCH_MOVE));
+	else if (shown(CON_Up))
+		lines.emplace_back(StartupSymbol::DragUp, LoadResStr(C4ResStrTableKey::IDS_TOUCH_UP));
+	else if (shown(CON_Down))
+		lines.emplace_back(StartupSymbol::DragDown, LoadResStr(C4ResStrTableKey::IDS_TOUCH_DOWN));
+	else if (shown(CON_Left) || shown(CON_Right))
+		lines.emplace_back(StartupSymbol::DragSide, LoadResStrChoice(shown(CON_Left), C4ResStrTableKey::IDS_TOUCH_LEFT, C4ResStrTableKey::IDS_TOUCH_RIGHT));
+	if (shown(CON_Throw))
+		lines.emplace_back(inside ? StartupSymbol::Tap : StartupSymbol::Swipe, LoadResStrChoice(inside, C4ResStrTableKey::IDS_TOUCH_THROWINSIDE, C4ResStrTableKey::IDS_TOUCH_THROW));
+	if (shown(CON_Dig)) lines.emplace_back(StartupSymbol::Hold, LoadResStr(C4ResStrTableKey::IDS_TOUCH_DIG));
+	if (shown(CON_CursorLeft) || shown(CON_CursorToggle) || shown(CON_CursorRight))
+		lines.emplace_back(StartupSymbol::Players, LoadResStr(C4ResStrTableKey::IDS_TOUCH_CURSOR));
+	if (lines.empty()) return;
+
+	CStdFont &font = Game.GraphicsResource.FontRegular;
+	const std::int32_t padding{12}, symbolSize{24}, lineHeight{std::max(symbolSize, font.GetLineHeight()) + 6};
+	std::int32_t textWdt{0};
+	for (const auto &line : lines) textWdt = std::max(textWdt, font.GetTextWidth(line.second));
+	const std::int32_t wdt{textWdt + symbolSize + 3 * padding}, hgt{static_cast<std::int32_t>(lines.size()) * lineHeight - 6 + 2 * padding};
+	const std::int32_t x{cgo.X + (cgo.Wdt - wdt) / 2};
+	std::int32_t y{cgo.Y + cgo.Hgt * 11 / 20};
+	C4GUI::MenuDesign::DrawGlass(cgo.Surface, x, y, wdt, hgt);
+	y += padding;
+	for (const auto &[symbol, text] : lines)
+	{
+		StartupSymbol::Draw(cgo.Surface, symbol, x + padding, y, symbolSize, C4GUI::MenuDesign::Accent);
+		Application.DDraw->TextOut(text, font, 1.0f, cgo.Surface, x + 2 * padding + symbolSize, y + (symbolSize - font.GetLineHeight()) / 2, C4GUI::MenuDesign::TextPrimary, ALeft, false);
+		y += lineHeight;
+	}
+}
+
 void C4Viewport::DrawPlayerControls(C4FacetEx &cgo)
 {
 	if (!ValidPlr(Player)) return;
 	if (!Game.Players.Get(Player)->ShowControl) return;
+	if (C4TouchGestures::IsTouchPlayer(Player))
+	{
+		DrawPlayerGestures(cgo);
+		return;
+	}
 	int32_t size = (std::min)(cgo.Wdt / 3, 7 * cgo.Hgt / 24);
 	int32_t tx;
 	int32_t ty;

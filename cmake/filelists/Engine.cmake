@@ -204,6 +204,10 @@ src/C4Network2Res.h
 src/C4Network2ResDlg.cpp
 src/C4Network2Stats.cpp
 src/C4Network2Stats.h
+src/C4LogSheet.cpp
+src/C4LogSheet.h
+src/C4NetworkLog.cpp
+src/C4NetworkLog.h
 src/C4Network2UPnP.h
 src/C4NumberParsing.h
 src/C4Object.cpp
@@ -225,6 +229,8 @@ src/C4Packet2.cpp
 src/C4PacketBase.h
 src/C4Particles.cpp
 src/C4Particles.h
+src/C4PerformanceMonitor.cpp
+src/C4PerformanceMonitor.h
 src/C4PathFinder.cpp
 src/C4PathFinder.h
 src/C4Physics.h

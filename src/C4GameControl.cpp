@@ -259,7 +259,11 @@ bool C4GameControl::Prepare()
 			return true;
 
 		// check GameGo
-		return Network.CtrlReady(ControlTick);
+		{
+			const bool ready{Network.CtrlReady(ControlTick)};
+			Game.Network.NetLog.OnControl(ready);
+			return ready;
+		}
 
 	case CM_None:
 		assert(!"Unhandled switch case");

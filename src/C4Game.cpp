@@ -1655,6 +1655,7 @@ void C4Game::Sec1Timer()
 	// updates the game clock
 	if (TimeGo) { Time++; TimeGo = false; }
 	FPS = cFPS; cFPS = 0;
+	PerformanceMonitor.OnSec1Timer();
 }
 
 void C4Game::Default()

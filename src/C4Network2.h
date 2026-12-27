@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "C4NetworkLog.h"
 #include "C4NetIO.h"
 
 #include "C4Application.h"
@@ -145,6 +146,8 @@ class C4Network2
 #endif
 
 public:
+	C4NetworkLog NetLog;
+
 	C4Network2();
 	virtual ~C4Network2() { Clear(); }
 

@@ -231,6 +231,7 @@ void C4StartupMainDlg::OnClosed(bool fOK)
 void C4StartupMainDlg::OnLearnBtn()
 {
 	// Show the tutorials
+	C4StartupScenSelDlg::SetFirstFolder("Tutorial.c4f");
 	C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel);
 }
 

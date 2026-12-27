@@ -230,6 +230,7 @@ bool C4Network2::InitHost(bool fLobby)
 	fHost = true;
 	fStatusAck = fStatusReached = true;
 	fChasing = false;
+	NetLog.BeginGame(true, Game.Parameters.ScenarioTitle.getData());
 	fAllowJoin = false;
 	iNextClientID = C4ClientIDStart;
 	NetpuncherGameID = {};
@@ -253,6 +254,7 @@ bool C4Network2::InitHost(bool fLobby)
 	// initialize net i/o
 	if (!InitNetIO(false, true))
 	{
+		NetLog.SetEndReason("the network could not be started", true);
 		Clear(); return false;
 	}
 	// init network control
@@ -383,6 +385,7 @@ C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2
 	Status.Set(GS_Init, -1);
 	fHost = false;
 	fStatusAck = fStatusReached = true;
+	NetLog.BeginGame(false, std::format("game of {}", HostCore.getName()));
 	fChasing = true;
 	fAllowJoin = false;
 	// initialize client list
@@ -396,6 +399,7 @@ C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2
 	// initialize net i/o
 	if (!InitNetIO(true, false))
 	{
+		NetLog.SetEndReason("the network could not be started", true);
 		Clear(); return IR_Fatal;
 	}
 	// set network control
@@ -707,6 +711,7 @@ bool C4Network2::RetrieveScenario(char *szScenario)
 
 void C4Network2::OnSec1Timer()
 {
+	NetLog.OnSec1Timer();
 	Execute();
 }
 
@@ -779,6 +784,7 @@ void C4Network2::Execute()
 
 void C4Network2::Clear()
 {
+	NetLog.EndGame();
 	// stop timer
 	if (pSec1Timer)
 	{
@@ -1516,6 +1522,7 @@ void C4Network2::HandleConnRe(const C4PacketConnRe &Pkt, C4Network2IOConnection 
 		fWrongPassword = Pkt.isPasswordWrong();
 		// show message
 		Logger->info("connection to {} ({}) refused: {}", pClient->getName(), pConn->getPeerAddr().ToString(), Pkt.getMsg());
+		if (!isHost() && pClient->isHost()) NetLog.SetEndReason(std::format("the host refused: {}", Pkt.getMsg()), !fWrongPassword);
 		// close connection
 		pConn->Close();
 		return;
@@ -1554,6 +1561,7 @@ void C4Network2::HandleStatus(const C4Network2Status &nStatus)
 {
 	// set
 	Status = nStatus;
+	NetLog.OnStatusChange();
 	// log
 	Logger->info("going into status {} (tick {})", Status.getStateName(), nStatus.getTargetCtrlTick());
 	// reset flags
@@ -1580,6 +1588,7 @@ void C4Network2::HandleStatusAck(const C4Network2Status &nStatus, C4Network2Clie
 		if (fStatusAck)
 			pClient->SendMsg(MkC4NetIOPacket(PID_StatusAck, nStatus));
 		// mark as ready (will clear chase-flag)
+		if (!fStatusAck && !pClient->isReady()) NetLog.OnClientReady(pClient->getName());
 		pClient->SetStatus(NCS_Ready);
 		// check: everyone ready?
 		if (!fStatusAck && fStatusReached)
@@ -1837,6 +1846,7 @@ void C4Network2::OnClientConnect(C4Network2Client *pClient, C4Network2IOConnecti
 
 void C4Network2::OnClientDisconnect(C4Network2Client *pClient)
 {
+	const bool lost{NetLog.OnClientDisconnect(pClient->getID(), pClient->getName())};
 	// league: Notify regular client disconnect within the game
 	if (pLeagueClient && (isHost() || pClient->isHost())) LeagueNotifyDisconnect(pClient->getID(), C4LDR_ConnectionFailed);
 	// host? Remove this client from the game.
@@ -1864,6 +1874,7 @@ void C4Network2::OnClientDisconnect(C4Network2Client *pClient)
 		const std::string msg{LoadResStr(C4ResStrTableKey::IDS_NET_HOSTDISCONNECTED, pClient->getName())};
 		LogNTr(msg);
 		// host connection lost: clear up everything
+		NetLog.SetEndReason(lost ? "the connection to the host was lost" : "the host closed the game", lost);
 		Game.RoundResults.EvaluateNetwork(C4RoundResults::NR_NetError, msg.c_str());
 		Clear();
 	}
@@ -2049,6 +2060,7 @@ bool C4Network2::ChangeGameStatus(C4NetGameState enState, int32_t iTargetCtrlTic
 	if (!isHost()) return false;
 	// set status
 	Status.Set(enState, iTargetCtrlTick);
+	NetLog.OnStatusChange();
 	// update reference
 	InvalidateReference();
 	// control mode change?
@@ -2141,6 +2153,7 @@ void C4Network2::OnStatusReached()
 
 void C4Network2::OnStatusAck()
 {
+	NetLog.OnStatusReached();
 	// log it
 	Logger->info("status {} (tick {}) reached", Status.getStateName(), Status.getTargetCtrlTick());
 	// pause?

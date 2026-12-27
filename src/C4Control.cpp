@@ -498,6 +498,7 @@ void C4ControlSyncCheck::Execute(const std::shared_ptr<spdlog::logger> &) const
 		}
 		// Message
 		LogFatalNTr("Network: Synchronization loss!");
+		Game.Network.NetLog.Problem("Synchronization loss: the game differs from that of the others (frame {}, tick {})", Frame, ControlTick);
 		LogFatalNTr("Network: {} Frm {} Ctrl {} Rnc {} Rn3 {} Cpx {} PXS {} MMi {} Obc {} Oei {} Sct {}", szThis,            Frame,           ControlTick,           RandomCount,           Random3,           AllCrewPosX,           PXSCount,           MassMoverIndex,           ObjectCount,           ObjectEnumerationIndex,           SectShapeSum);
 		LogFatalNTr("Network: {} Frm {} Ctrl {} Rnc {} Rn3 {} Cpx {} PXS {} MMi {} Obc {} Oei {} Sct {}", szOther, SyncCheck.Frame, SyncCheck.ControlTick, SyncCheck.RandomCount, SyncCheck.Random3, SyncCheck.AllCrewPosX, SyncCheck.PXSCount, SyncCheck.MassMoverIndex, SyncCheck.ObjectCount, SyncCheck.ObjectEnumerationIndex, SyncCheck.SectShapeSum);
 		StartSoundEffect("SyncError");
@@ -590,10 +591,12 @@ void C4ControlClientUpdate::Execute(const std::shared_ptr<spdlog::logger> &) con
 		// log
 		if (iData)
 		{
+			Game.Network.NetLog.Note("Client {} activated", pClient->getName());
 			Log(C4ResStrTableKey::IDS_NET_CLIENT_ACTIVATED, strClient.getData(), pClient->getName());
 		}
 		else
 		{
+			Game.Network.NetLog.Problem("Client {} deactivated: too slow, disconnected or in the background", pClient->getName());
 			Log(C4ResStrTableKey::IDS_NET_CLIENT_DEACTIVATED, strClient.getData(), pClient->getName());
 		}
 		// activate/deactivate
@@ -657,6 +660,7 @@ void C4ControlClientRemove::Execute(const std::shared_ptr<spdlog::logger> &) con
 		return;
 	}
 	// remove client
+	Game.Network.NetLog.Note("Client {} removed: {}", pClient->getName(), strReason.getData());
 	if (!Game.Clients.Remove(pClient)) return;
 	// log
 	Log(C4ResStrTableKey::IDS_NET_CLIENT_REMOVED, strClient.getData(), pClient->getName(), strReason.getData());
@@ -1102,6 +1106,7 @@ void C4ControlMessage::Execute(const std::shared_ptr<spdlog::logger> &) const
 
 	// get lobby to forward to
 	C4GameLobby::MainDlg *pLobby = Game.Network.GetLobby();
+	const C4LogOnScreen onScreen;
 	switch (eType)
 	{
 	case C4CMT_Normal:

@@ -29,6 +29,7 @@
 #include <StdCompiler.h>
 
 #include <mutex>
+#include <optional>
 #include <span>
 
 #include <fmt/printf.h>
@@ -169,13 +170,18 @@ class C4LogSystem
 
 	public:
 		int GetFD() const noexcept { return fileno(file); }
+		const std::string &GetPath() const noexcept { return logFileName; }
+		bool Clear();
 
 	protected:
 		void sink_it_(const spdlog::details::log_msg &msg) override;
 		void flush_() override;
 
 	private:
+		bool Truncate();
+
 		FILE *file{nullptr};
+		std::string logFileName;
 	};
 
 	class GuiSink : public spdlog::sinks::base_sink<spdlog::details::null_mutex>, public std::enable_shared_from_this<GuiSink>
@@ -189,7 +195,7 @@ class C4LogSystem
 		void flush_() override {}
 
 	private:
-		void DoLog(const std::string &message);
+		void DoLog(const std::string &message, bool onScreen);
 	};
 
 	class RingbufferSink : public spdlog::sinks::base_sink<std::mutex>
@@ -237,6 +243,10 @@ public:
 public:
 	void OpenLog(bool verbose);
 	int GetLogFD() const noexcept { return clonkLogFD; }
+	std::string GetLogPath() const { return clonkLogSink ? clonkLogSink->GetPath() : std::string{}; }
+	bool ClearLog();
+	void StartSession();
+	void CloseLog(); // the program ends as it should
 
 public:
 	const std::shared_ptr<spdlog::logger> &GetLogger() const noexcept { return logger; }
@@ -286,6 +296,7 @@ private:
 	std::shared_ptr<GuiSink> loggerDebugGuiSink;
 	std::shared_ptr<RingbufferSink> ringbufferSink;
 
+	std::shared_ptr<LogSink> clonkLogSink;
 	int clonkLogFD{-1};
 	bool verbose{false};
 	std::vector<std::string> fatalErrors;
@@ -358,6 +369,30 @@ void LogFatal(const C4ResStrTableKeyFormat<std::type_identity_t<Args>...> id, Ar
 
 // Used to print a backtrace after a crash
 int GetLogFD();
+
+// Written when the app goes to the background and returns
+inline constexpr const char *LogAppPaused{"App paused"};
+inline constexpr const char *LogAppResumed{"App resumed"};
+
+// The log file, for the page in the options. It contains the previous sessions, too.
+std::string GetLogFilePath();
+std::optional<std::string> ReadLogFile(const std::string &path);
+
+// While an instance exists, logged lines appear on the screen during the game even if the player
+// switched the log display off: chat, answers to the player's own input, saved games.
+class C4LogOnScreen
+{
+public:
+	C4LogOnScreen() { ++count; }
+	~C4LogOnScreen() { --count; }
+	C4LogOnScreen(const C4LogOnScreen &) = delete;
+	C4LogOnScreen &operator=(const C4LogOnScreen &) = delete;
+
+	static bool IsActive() { return count > 0; }
+
+private:
+	static inline thread_local int count{0};
+};
 
 inline void CompileFunc(spdlog::level::level_enum &level, StdCompiler *const comp)
 {

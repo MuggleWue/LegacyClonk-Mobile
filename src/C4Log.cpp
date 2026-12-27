@@ -27,6 +27,12 @@
 
 #include <ranges>
 
+#include <fstream>
+#include <iterator>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
 #include <spdlog/cfg/helpers.h>
 #include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/ringbuffer_sink.h>
@@ -34,6 +40,10 @@
 
 namespace
 {
+// Marks in the log file
+constexpr const char *LogSessionStart{"=== Program start"};
+constexpr const char *LogSessionEnd{"=== Program end ==="};
+
 class LogLevelPrefixFormatterFlag : public spdlog::custom_flag_formatter
 {
 public:
@@ -130,10 +140,10 @@ public:
 C4LogSystem::LogSink::LogSink(std::unique_ptr<spdlog::formatter> formatter)
 	: base_sink{std::move(formatter)}
 {
-	std::string logFileName{C4CFN_Log};
+	logFileName = C4CFN_Log;
 	// open
 	int iLog = 2;
-	while (!(file = fopen(logFileName.c_str(), "wb")))
+	while (!(file = fopen(logFileName.c_str(), "ab")))
 	{
 		if (errno == EACCES)
 		{
@@ -149,6 +159,31 @@ C4LogSystem::LogSink::LogSink(std::unique_ptr<spdlog::formatter> formatter)
 		// try different name
 		logFileName = std::format(C4CFN_LogEx, iLog++);
 	}
+
+	// Old sessions are dropped at some point, so the log does not grow without limit.
+	constexpr std::size_t maxSize{2 * 1024 * 1024}, keptSize{1024 * 1024};
+	if (std::string previous{ReadLogFile(logFileName).value_or("")}; previous.size() > maxSize)
+	{
+		const std::size_t line{previous.find('\n', previous.size() - keptSize)};
+		previous.erase(0, line == std::string::npos ? previous.size() - keptSize : line + 1);
+		if (Truncate())
+		{
+			std::fwrite(previous.data(), 1, previous.size(), file);
+			std::fflush(file);
+		}
+	}
+}
+
+bool C4LogSystem::LogSink::Truncate()
+{
+	std::fflush(file);
+	return !ftruncate(fileno(file), 0);
+}
+
+bool C4LogSystem::LogSink::Clear()
+{
+	const std::lock_guard lock{mutex_};
+	return Truncate();
 }
 
 C4LogSystem::LogSink::~LogSink()
@@ -195,21 +230,21 @@ void C4LogSystem::GuiSink::sink_it_(const spdlog::details::log_msg &msg)
 
 	if (Application.IsMainThread())
 	{
-		DoLog(formatted);
+		DoLog(formatted, C4LogOnScreen::IsActive());
 	}
 	else
 	{
-		Application.InteractiveThread.ExecuteInMainThread([formatted{std::move(formatted)}, weak{weak_from_this()}]
+		Application.InteractiveThread.ExecuteInMainThread([formatted{std::move(formatted)}, onScreen{C4LogOnScreen::IsActive()}, weak{weak_from_this()}]
 		{
 			if (auto strong = weak.lock())
 			{
-				strong->DoLog(formatted);
+				strong->DoLog(formatted, onScreen);
 			}
 		});
 	}
 }
 
-void C4LogSystem::GuiSink::DoLog(const std::string &message)
+void C4LogSystem::GuiSink::DoLog(const std::string &message, const bool onScreen)
 {
 	if (C4GameLobby::MainDlg *const lobby{Game.Network.GetLobby()}; lobby && Game.pGUI)
 	{
@@ -218,7 +253,7 @@ void C4LogSystem::GuiSink::DoLog(const std::string &message)
 
 	if (Game.GraphicsSystem.MessageBoard.Active)
 	{
-		Game.GraphicsSystem.MessageBoard.AddLog(message.c_str());
+		Game.GraphicsSystem.MessageBoard.AddLog(message.c_str(), onScreen);
 		Game.GraphicsSystem.MessageBoard.LogNotify();
 	}
 }
@@ -266,6 +301,9 @@ void C4LogSystem::ClonkToUtf8Sink::log(const spdlog::details::log_msg &msg)
 	{
 		sink->log(utf8Msg);
 	}
+
+	// Network games have a log of their own.
+	Game.Network.NetLog.OnLogMessage({msg.logger_name.data(), msg.logger_name.size()}, payloadAsUtf8, msg.level >= spdlog::level::err);
 }
 
 void C4LogSystem::ClonkToUtf8Sink::flush()
@@ -319,13 +357,13 @@ void C4LogSystem::OpenLog(const bool verbose)
 		stdoutSink->set_formatter(defaultPatternFormatter->clone());
 		stdoutSink->set_level(AdjustLevelIfVerbose(Config.Logging.LogLevelStdout));
 
-		auto clonkLogSink = std::make_shared<LogSink>(defaultPatternFormatter->clone());
+		clonkLogSink = std::make_shared<LogSink>(defaultPatternFormatter->clone());
 		clonkLogFD = clonkLogSink->GetFD();
 
 		clonkToUtf8Sink = std::make_shared<ClonkToUtf8Sink>(
 							  std::initializer_list<spdlog::sink_ptr>{
 								  std::static_pointer_cast<spdlog::sinks::sink>(std::move(stdoutSink)),
-								  std::static_pointer_cast<spdlog::sinks::sink>(std::move(clonkLogSink))
+								  std::static_pointer_cast<spdlog::sinks::sink>(clonkLogSink)
 							  });
 	}
 
@@ -344,6 +382,48 @@ void C4LogSystem::OpenLog(const bool verbose)
 
 	loggerDebugGuiSink = std::make_shared<GuiSink>(spdlog::level::off, false);
 	loggerDebug->sinks().insert(loggerDebug->sinks().begin(), loggerDebugGuiSink);
+
+	// How did the last session end?
+	const std::string previous{ReadLogFile(GetLogPath()).value_or("")};
+	const std::size_t start{previous.rfind(LogSessionStart)};
+	StartSession();
+	if (start == std::string::npos || previous.find(LogSessionEnd, start) != std::string::npos) return;
+	const std::size_t paused{previous.rfind(LogAppPaused)}, resumed{previous.rfind(LogAppResumed)};
+	if (previous.find("Caught signal", start) != std::string::npos || previous.find("[Android runtime crash]", start) != std::string::npos)
+		loggerSilent->info("[CRASH] The previous session crashed. Details are above.");
+	else if (paused != std::string::npos && paused > start && (resumed == std::string::npos || resumed < paused))
+		loggerSilent->info("The previous session was ended by the system while it was in the background.");
+	else
+		loggerSilent->info("[CRASH] The previous session ended without shutting down (crash, out of memory or ended by the system).");
+}
+
+void C4LogSystem::StartSession()
+{
+	loggerSilent->info("{} {} {} ({}) ===", LogSessionStart, C4RELEASE, C4_OS, C4VERSION);
+}
+
+bool C4LogSystem::ClearLog()
+{
+	if (!clonkLogSink || !clonkLogSink->Clear()) return false;
+	StartSession();
+	return true;
+}
+
+void C4LogSystem::CloseLog()
+{
+	if (clonkLogSink) loggerSilent->info(LogSessionEnd);
+}
+
+std::string GetLogFilePath()
+{
+	return Application.LogSystem.GetLogPath();
+}
+
+std::optional<std::string> ReadLogFile(const std::string &path)
+{
+	std::ifstream file{path, std::ios::binary};
+	if (!file) return {};
+	return std::string{std::istreambuf_iterator<char>{file}, {}};
 }
 
 void C4LogSystem::EnableDebugLog(const bool enable)

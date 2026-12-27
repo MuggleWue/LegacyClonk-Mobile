@@ -189,6 +189,7 @@ int C4GamePadControl::GetGamePadCount()
 
 C4GamePadOpener::C4GamePadOpener(int iGamepad)
 {
+	if (iGamepad >= SDL_NumJoysticks()) return; // most phones have none
 	Joy = SDL_JoystickOpen(iGamepad);
 	if (!Joy) LogNTr(spdlog::level::err, "SDL: {}", SDL_GetError());
 }

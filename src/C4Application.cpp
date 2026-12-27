@@ -16,6 +16,7 @@
 
 /* Main class to initialize configuration and execute the game */
 
+#include "C4PerformanceMonitor.h"
 #include <C4Application.h>
 #include <C4Version.h>
 
@@ -49,6 +50,7 @@ C4Application::~C4Application()
 {
 	// clear gamepad
 	delete pGamePadControl;
+	LogSystem.CloseLog();
 	// flush loggers
 	spdlog::apply_all([](const auto &logger) { logger->flush(); });
 }
@@ -101,6 +103,17 @@ void C4Application::DoInit()
 
 	// Open log
 	LogSystem.OpenLog(verbose);
+	C4PerformanceMonitor::LogDevice();
+#ifndef USE_CONSOLE
+	C4Mobile::SetActiveLogPath(GetLogFilePath());
+	// While the event is added, because the system may suspend the app right afterwards
+	SDL_AddEventWatch([](void *, SDL_Event *const event)
+	{
+		if (event->type == SDL_APP_DIDENTERBACKGROUND) spdlog::info(LogAppPaused);
+		else if (event->type == SDL_APP_DIDENTERFOREGROUND) spdlog::info(LogAppResumed);
+		return 0;
+	}, nullptr);
+#endif
 
 	// init system group
 	if (!SystemGroup.Open(C4CFN_System))

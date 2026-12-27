@@ -132,6 +132,7 @@ public:
 	int32_t SmokeLevel;
 	int32_t UpperBoard;
 	bool ShowClock;
+	bool ShowLog; // show log messages during the game (chat is always shown)
 	int32_t ResX, ResY;
 	int32_t Scale;
 	bool ShowCrewNames; // show player name above clonks?

@@ -1441,6 +1441,12 @@ void C4StartupScenSelDlg::OnShown()
 	UpdateList();
 	UpdateSelection();
 	fIsInitialLoading = false;
+	if (!firstFolder.empty())
+	{
+		C4ScenarioListLoader::Entry *const entry{pScenLoader->GetRootFolder()->FindEntryByName(firstFolder.c_str())};
+		firstFolder.clear();
+		if (entry && entry->GetIsFolder()) OpenFolder(entry->GetIsFolder());
+	}
 	// network activation by dialog type
 	Game.NetworkActive = fStartNetworkGame;
 }

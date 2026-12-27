@@ -1,0 +1,13 @@
+TxtMove=Auf dem Bildschirm gibt es zwei Seiten: links die Laufseite, rechts die Handlungsseite.|Lege einen Daumen auf die Laufseite und ziehe ihn zur Seite. Dein Clonk läuft, solange du hältst.
+TxtJump=Ziehe auf der Laufseite nach oben, um zu springen. Ziehst du schräg nach oben, springst du in diese Richtung.|Oder tippe auf den Knopf mit dem Pfeil. Spring auf die Stufe!
+TxtDig=Halte einen Finger auf der Handlungsseite. Dein Clonk gräbt dorthin, wo dein Finger liegt.|Grabe ein kleines Loch.
+TxtCollect=Der Pfeil zeigt auf einen Stein. Laufe darüber, dann hebt ihn dein Clonk von selbst auf.
+TxtThrow=Jetzt werfen: Wische schnell über die Handlungsseite und lass sofort los. Der Stein fliegt in die Richtung, in die du wischst.|Wischst du nach unten, legt dein Clonk ihn ab.
+TxtGrab=Laufe zur Lore. Tippe dann kurz auf die Laufseite, um sie anzufassen.|So betrittst du auch Gebäude. Ein zweites Tippen lässt wieder los.
+TxtLoad=Halte die Lore fest und habe einen Stein dabei. Tippe auf die Handlungsseite, um ihn hineinzulegen.
+TxtView=Setze zwei Finger auf: Spreizen und Zusammenziehen ändert den Zoom, Ziehen bewegt die Ansicht.|Mit drei Fingern oder dem Knopf oben rechts öffnest du das Spielermenü. Probier es aus, gleich kommt deine Aufgabe.
+TxtGold=Deine Aufgabe: Im Hügel rechts stecken 3 Goldklumpen. Grabe sie aus und lade sie in die Lore.
+TxtGoldLoaded=Gold in der Lore: %d von %d
+TxtDone=Geschafft! Das Gold ist in der Lore und du beherrschst die Touch-Steuerung. Weiter geht es mit der ersten Lernrunde.
+BtnNextTutorial=&Nächste Lernrunde
+BtnNextTutorialDesc=Die nächste Lernrunde starten.

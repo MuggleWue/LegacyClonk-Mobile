@@ -278,7 +278,7 @@ void C4MessageBoard::EnsureLastMessage()
 	// Messages are shown at once.
 }
 
-void C4MessageBoard::AddLog(const char *szMessage)
+void C4MessageBoard::AddLog(const char *szMessage, const bool alwaysShown)
 {
 	// Not active
 	if (!Active) return;
@@ -296,7 +296,8 @@ void C4MessageBoard::AddLog(const char *szMessage)
 	}
 	text.Append(szMessage);
 
-	if (!Startup) recentMessages.push_back({text.getData(), timeGetTime()});
+	// The log only appears during the game if the player wants to see it.
+	if (!Startup && (alwaysShown || Config.Graphics.ShowLog)) recentMessages.push_back({text.getData(), timeGetTime()});
 
 	// register message in standard messageboard font
 	LogBuffer.AppendLines(text.getData(), &Game.GraphicsResource.FontRegular, 0, nullptr);

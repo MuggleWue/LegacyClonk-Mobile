@@ -20,6 +20,13 @@
 #include <SDL.h>
 #endif
 
+#ifdef LC_PLATFORM_ANDROID
+#include <SDL_system.h>
+#include <jni.h>
+#endif
+
+#include "StdFile.h"
+
 #include <array>
 #include <charconv>
 #include <cmath>
@@ -110,3 +117,63 @@ void C4Mobile::SetTouchInput(const bool touch)
 {
 	TouchInput = touch;
 }
+
+#ifdef LC_PLATFORM_ANDROID
+namespace
+{
+// Calls a method of the activity that takes a path
+template<typename Function>
+void CallActivity(const char *const name, const char *const signature, const std::string &path, const Function &call)
+{
+	auto *const env = static_cast<JNIEnv *>(SDL_AndroidGetJNIEnv());
+	const auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
+	if (!env || !activity) return;
+	const jclass clazz{env->GetObjectClass(activity)};
+	if (const jmethodID method{env->GetMethodID(clazz, name, signature)})
+	{
+		const jstring argument{env->NewStringUTF(path.c_str())};
+		call(*env, activity, method, argument);
+		env->DeleteLocalRef(argument);
+	}
+	if (env->ExceptionCheck()) env->ExceptionClear();
+	env->DeleteLocalRef(clazz);
+	env->DeleteLocalRef(activity);
+}
+}
+
+void C4Mobile::SetActiveLogPath(const std::string &path)
+{
+	CallActivity("setActiveLogPath", "(Ljava/lang/String;)V", path, [](JNIEnv &env, const jobject activity, const jmethodID method, const jstring argument)
+	{
+		env.CallVoidMethod(activity, method, argument);
+	});
+}
+
+bool C4Mobile::ExportFile(const std::string &source, std::string &target)
+{
+	target.clear();
+	bool result{false};
+	CallActivity("exportLogFile", "(Ljava/lang/String;)Z", source, [&result](JNIEnv &env, const jobject activity, const jmethodID method, const jstring argument)
+	{
+		result = env.CallBooleanMethod(activity, method, argument) && !env.ExceptionCheck();
+	});
+	return result;
+}
+#else
+void C4Mobile::SetActiveLogPath(const std::string &) {}
+
+#ifndef LC_PLATFORM_IOS // see C4MobileIOS.mm
+bool C4Mobile::ExportFile(const std::string &source, std::string &target)
+{
+	std::string name{GetFilename(source.c_str())};
+	name = name.substr(0, name.rfind(".log")) + "-export.log";
+	target = name;
+	// Other apps cannot see the folder of the app.
+	if (const char *const home{std::getenv("HOME")})
+	{
+		if (const std::string downloads{std::string{home} + "/Downloads"}; DirectoryExists(downloads.c_str())) target = downloads + "/" + name;
+	}
+	return CopyItem(source.c_str(), target.c_str());
+}
+#endif
+#endif

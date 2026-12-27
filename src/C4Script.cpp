@@ -2477,6 +2477,7 @@ static bool FnGainMissionAccess(C4AulContext *cthr, C4String *szPassword)
 
 static void FnLog(C4AulContext *cthr, C4String *szMessage, C4Value iPar0, C4Value iPar1, C4Value iPar2, C4Value iPar3, C4Value iPar4, C4Value iPar5, C4Value iPar6, C4Value iPar7, C4Value iPar8)
 {
+	const C4LogOnScreen onScreen; // rounds tell the players what happens
 	LogNTr(FnStringFormat(cthr, FnStringPar(szMessage), &iPar0, &iPar1, &iPar2, &iPar3, &iPar4, &iPar5, &iPar6, &iPar7, &iPar8));
 }
 

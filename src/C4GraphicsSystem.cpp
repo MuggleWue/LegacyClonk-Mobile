@@ -106,6 +106,7 @@ bool C4GraphicsSystem::StartDrawing()
 void C4GraphicsSystem::FinishDrawing()
 {
 	Application.DDraw->PageFlip();
+	Game.PerformanceMonitor.OnFrame();
 }
 
 void C4GraphicsSystem::Execute()

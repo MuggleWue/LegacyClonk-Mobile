@@ -16,6 +16,8 @@
 
 /* Text messages drawn inside the viewport */
 
+#include "C4GuiDesign.h"
+#include "C4Viewport.h"
 #include <C4GameMessage.h>
 
 #include <C4Object.h>
@@ -144,20 +146,24 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 			else if (dwFlags & C4GM_VCenter) iDrawY += cgo.Hgt / 2;
 			if (dwFlags & C4GM_Right) iDrawX += cgo.Wdt;
 			else if (dwFlags & C4GM_HCenter) iDrawX += cgo.Wdt / 2;
-			// draw decoration
+			// All frames are glass, like the other displays, whatever decoration the script asks for.
+			constexpr int32_t padding{12};
+			const int32_t frameWdt{iTextWdt + PortraitWidth + PortraitIndent + 2 * padding}, frameHgt{std::max<int32_t>(iTextHgt, PortraitWidth) + 2 * padding};
 			if (pFrameDeco)
 			{
-				C4Rect rect(iDrawX - cgo.TargetX, iDrawY - cgo.TargetY, iTextWdt + PortraitWidth + PortraitIndent + pFrameDeco->iBorderLeft + pFrameDeco->iBorderRight, (std::max)(iTextHgt, PortraitWidth) + pFrameDeco->iBorderTop + pFrameDeco->iBorderBottom);
-				if (dwFlags & C4GM_Bottom) { rect.y -= rect.Hgt; iDrawY -= rect.Hgt; }
-				else if (dwFlags & C4GM_VCenter) { rect.y -= rect.Hgt / 2; iDrawY -= rect.Hgt / 2; }
-				if (dwFlags & C4GM_Right) { rect.x -= rect.Wdt; iDrawX -= rect.Wdt; }
-				else if (dwFlags & C4GM_HCenter) { rect.x -= rect.Wdt / 2; iDrawX -= rect.Wdt / 2; }
-				pFrameDeco->Draw(cgo, rect);
-				iDrawX += pFrameDeco->iBorderLeft;
-				iDrawY += pFrameDeco->iBorderTop;
+				if (dwFlags & C4GM_Bottom) iDrawY -= frameHgt;
+				else if (dwFlags & C4GM_VCenter) iDrawY -= frameHgt / 2;
+				if (dwFlags & C4GM_Right) iDrawX -= frameWdt;
+				else if (dwFlags & C4GM_HCenter) iDrawX -= frameWdt / 2;
 			}
 			else
 				iDrawY -= iTextHgt;
+			// below the displays at the top of the screen
+			iDrawY = std::max<int32_t>(iDrawY, cgo.Y + std::min<int32_t>(HudTopHeight, std::max<int32_t>(cgo.Hgt - frameHgt, 0)));
+			iDrawX = std::max<int32_t>(std::min<int32_t>(iDrawX, cgo.X + cgo.Wdt - frameWdt - padding), cgo.X + padding);
+			C4GUI::MenuDesign::DrawGlass(cgo.Surface, iDrawX, iDrawY, frameWdt, frameHgt);
+			iDrawX += padding;
+			iDrawY += padding;
 			// draw portrait
 			C4FacetExSurface fctPortrait;
 			Game.DrawTextSpecImage(fctPortrait, PortraitDef.getData());

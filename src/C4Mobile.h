@@ -19,6 +19,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 // Borders where nothing important should be drawn: camera, round corners, home indicator
 struct C4SafeInsets
@@ -42,6 +43,11 @@ float GetDisplayScale();
 const C4SafeInsets &GetSafeInsets();
 // The display may have changed, e.g. by turning or unfolding the device. Scale is pixels per logical unit.
 void UpdateDisplay(float scale);
+
+// Hands a file, e.g. the log, to the player: with the dialog of the system, or else as a copy that target names.
+bool ExportFile(const std::string &source, std::string &target);
+// The app writes what crashed outside of the engine to this file (Android)
+void SetActiveLogPath(const std::string &path);
 
 // The keyboard of the system is only shown while somebody edits text. Every owner has to end its own input.
 void BeginTextInput(const void *owner);

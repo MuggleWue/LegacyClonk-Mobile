@@ -26,6 +26,8 @@
 
 // The displays of the player: glass that floats above the landscape
 inline constexpr int32_t HudMargin{12}, HudGap{8}, HudTileSize{44}, HudButtonSize{44};
+// Messages start below the displays at the top
+inline constexpr int32_t HudTopHeight{78};
 // A tile for something that can be tapped; picture is the area within it.
 void DrawHudTile(C4Surface *sfc, int32_t x, int32_t y, C4Facet &picture, bool highlighted = false);
 
@@ -82,5 +84,6 @@ protected:
 	void DrawCursorInfo(C4FacetEx &cgo);
 	void DrawPlayerInfo(C4FacetEx &cgo);
 	void DrawPlayerControls(C4FacetEx &cgo);
+	void DrawPlayerGestures(C4FacetEx &cgo);
 	void AdjustPosition();
 };

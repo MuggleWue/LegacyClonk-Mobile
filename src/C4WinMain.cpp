@@ -52,7 +52,6 @@ static void crash_handler(int signo)
 		case SIGINT:  write(logfd, "SIGINT",  sizeof("SIGINT")  - 1); break;
 		case SIGQUIT: write(logfd, "SIGQUIT", sizeof("SIGQUIT") - 1); break;
 		case SIGFPE:  write(logfd, "SIGFPE",  sizeof("SIGFPE")  - 1); break;
-		case SIGTERM: write(logfd, "SIGTERM", sizeof("SIGTERM") - 1); break;
 		}
 		write(logfd, "\n", sizeof("\n") - 1);
 		if (logfd == STDERR_FILENO) logfd = GetLogFD();
@@ -98,7 +97,6 @@ int main(int argc, char *argv[])
 	signal(SIGINT,  crash_handler);
 	signal(SIGQUIT, crash_handler);
 	signal(SIGFPE,  crash_handler);
-	signal(SIGTERM, crash_handler);
 #endif
 
 	// Init application

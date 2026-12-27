@@ -589,6 +589,23 @@ void C4TouchGestures::Interact()
 		Tap(COM_Up);
 		return;
 	}
+	// Not quite there: go the last steps, so nobody has to stop at the exact spot.
+	std::uint32_t reached{OCF_Grab};
+	if (clonk.GetProcedure() == DFA_WALK && !Game.Objects.AtObject(clonk.x, clonk.y, reached, &clonk))
+	{
+		constexpr std::int32_t ReachX{45}, ReachY{25};
+		const auto findNearby = [&clonk](const std::uint32_t ocf)
+		{
+			return Game.FindObject(C4ID_None, clonk.x - ReachX, clonk.y - ReachY, 2 * ReachX, 2 * ReachY, ocf, nullptr, nullptr, &clonk, reinterpret_cast<C4Object *>(NO_CONTAINER));
+		};
+		C4Object *const grab{findNearby(OCF_Grab)};
+		C4Object *const entrance{grab ? nullptr : findNearby(OCF_Entrance)};
+		if (grab || entrance)
+		{
+			Game.Input.Add(CID_PlrCommand, new C4ControlPlayerCommand(player->Number, grab ? C4CMD_Grab : C4CMD_Enter, 0, 0, grab ? grab : entrance, nullptr, 0, C4P_Command_Set));
+			return;
+		}
+	}
 	if (IsAutoStop()) Tap(COM_Down);
 	else Send(COM_Down | COM_Double);
 }
