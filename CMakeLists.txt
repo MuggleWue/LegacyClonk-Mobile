@@ -316,6 +316,24 @@ endif ()
 target_link_libraries(clonk standard)
 target_compile_definitions(clonk PRIVATE C4ENGINE)
 
+# The app runs on phones and tablets only. Builds on a computer are for tests; they show the
+# menus of Android, or with LC_PREVIEW_IOS those of iPhone and iPad.
+option(LC_PREVIEW_IOS "Show the menus of iPhone and iPad in a test build on a computer" OFF)
+if (ANDROID)
+	set(LC_PLATFORM ANDROID)
+elseif (IOS)
+	set(LC_PLATFORM IOS)
+elseif (LC_SAILFISH)
+	set(LC_PLATFORM SAILFISH)
+endif ()
+file(STRINGS AppVersion.txt LC_APP_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS AppVersion.txt)
+target_compile_definitions(clonk PRIVATE
+	LC_PLATFORM_MOBILE
+	C4RELEASE="${LC_APP_VERSION}"
+	$<$<BOOL:${LC_PLATFORM}>:LC_PLATFORM_${LC_PLATFORM}>
+	$<$<BOOL:${LC_PREVIEW_IOS}>:LC_PREVIEW_IOS>)
+
 if (USE_SDL_MIXER AND WIN32)
 	target_compile_definitions(clonk PRIVATE SDL_MAIN_HANDLED)
 endif ()

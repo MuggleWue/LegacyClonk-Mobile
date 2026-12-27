@@ -118,6 +118,10 @@ The themed icon of Android 13 and later is drawn by hand in `drawable/ic_launche
 
 The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.c4g`, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to the icon as well.
 
+## Releases
+
+The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).
+
 ## Support page and privacy policy
 
 The app stores link to a support page with the imprint and to a privacy policy, both in German and English.

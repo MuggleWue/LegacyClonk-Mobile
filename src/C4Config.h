@@ -230,7 +230,7 @@ public:
 
 	// Whether this app offers games on the internet, including league and public chat.
 	// On iPhone and iPad, it plays on the local network only.
-#ifdef LC_PLATFORM_IOS
+#if defined(LC_PLATFORM_IOS) || defined(LC_PREVIEW_IOS)
 	static constexpr bool InternetGames{false};
 #else
 	static constexpr bool InternetGames{true};

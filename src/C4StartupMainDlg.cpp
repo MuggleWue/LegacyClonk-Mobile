@@ -85,7 +85,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr) // create w/o title
 		AddElement(new C4StartupChip{symbol, text, {chipX, rcClient.Hgt - chipHgt, wdt, chipHgt}, std::move(action)});
 		chipX -= gap;
 	};
-#ifndef LC_PLATFORM_IOS // players leave apps with the home gesture; Apple does not accept a button for it
+#if !defined(LC_PLATFORM_IOS) && !defined(LC_PREVIEW_IOS) // players leave apps with the home gesture; Apple does not accept a button for it
 	addChip(StartupSymbol::Exit, LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), [] { C4Startup::Get()->Exit(); });
 #endif
 	addChip(StartupSymbol::Notes, LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), [] { });
