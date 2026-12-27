@@ -18,6 +18,8 @@
 
 #include <C4Log.h>
 
+#include <C4Application.h>
+#include <C4Game.h>
 #include <C4GameLobby.h>
 #include <C4LogBuf.h>
 #include "C4TextEncoding.h"

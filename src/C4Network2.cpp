@@ -21,6 +21,7 @@
 
 #include <C4Log.h>
 #include <C4Application.h>
+#include <C4Game.h>
 #include <C4GameSave.h>
 #include <C4RoundResults.h>
 
