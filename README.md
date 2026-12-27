@@ -107,6 +107,10 @@ The guide assumes the directory path to be `~/clonk`.
 
 Remark: In order to join network games with other players (who use release binaries) your `System.c4g` needs to match the one from the host. It can be obtained from [Releases](https://github.com/legacyclonk/LegacyClonk/releases/latest).
 
+## Releases
+
+The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).
+
 ## Support page and privacy policy
 
 The app stores link to a support page with the imprint and to a privacy policy, both in German and English.
