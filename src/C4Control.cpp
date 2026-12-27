@@ -17,6 +17,8 @@
 /* Control packets contain all player input in the message queue */
 
 #include <C4Control.h>
+#include "C4Moderation.h"
+#include "C4WordFilter.h"
 
 #include <C4Object.h>
 #include <C4GameSave.h>
@@ -1071,11 +1073,21 @@ void C4ControlEMDrawTool::CompileFunc(StdCompiler *pComp)
 
 void C4ControlMessage::Execute(const std::shared_ptr<spdlog::logger> &) const
 {
-	const char *szMessage = Message.getData();
+	// what others have written is shown without offensive words
+	const char *const original{Message.getData() ? Message.getData() : ""};
+	const std::string censored{eType == C4CMT_Sound ? std::string{original} : C4WordFilter::Censor(original)};
+	const char *szMessage = censored.c_str();
 	// get player
 	C4Player *pPlr = (iPlayer < 0 ? nullptr : Game.Players.Get(iPlayer));
 	// security
 	if (pPlr && pPlr->AtClient != iByClient) return;
+
+	// blocked participants stay silent
+	if (const C4Client *const sender{Game.Clients.getClientByID(iByClient)}; sender && !sender->isLocal() && eType != C4CMT_System)
+	{
+		if (eType != C4CMT_Sound && eType != C4CMT_Alert) C4Moderation::NoteMessage(*sender, original);
+		if (sender->IsBlocked()) return;
+	}
 
 	// should we flash the window?
 	bool alert = false;

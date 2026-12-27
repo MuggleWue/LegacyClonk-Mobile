@@ -17,6 +17,7 @@
 /* That which fills the world with life */
 
 #include <C4Object.h>
+#include "C4Moderation.h"
 #include <C4Version.h>
 
 #include <C4ObjectInfo.h>
@@ -2591,11 +2592,11 @@ void C4Object::DrawTopFace(C4FacetEx &cgo, int32_t iByPlayer, DrawMode eDrawMode
 				char szText[C4GM_MaxText + 1];
 				if (Config.Graphics.ShowCrewNames)
 					if (Config.Graphics.ShowCrewCNames)
-						FormatWithNull(szText, "{} ({})", GetName(), pOwner->GetName());
+						FormatWithNull(szText, "{} ({})", C4Moderation::GameName(GetName()), pOwner->GetName());
 					else
 						SCopy(pOwner->GetName(), szText);
 				else
-					SCopy(GetName(), szText);
+					SCopy(C4Moderation::GameName(GetName()).c_str(), szText);
 				// Word wrap to cgo width
 				int32_t iCharWdt, dummy; Game.GraphicsResource.FontRegular.GetTextExtent("m", iCharWdt, dummy, false);
 				int32_t iMaxLine = std::max<int32_t>(cgo.Wdt / iCharWdt, 20);

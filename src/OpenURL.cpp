@@ -16,6 +16,10 @@
 
 #include <Standard.h>
 
+#ifdef USE_SDL_MAINLOOP
+#include <SDL.h>
+#endif
+
 #ifdef WITH_GLIB
 #include <glib.h>
 #endif
@@ -33,6 +37,10 @@
 // open a weblink in an external browser
 bool OpenURL(const char *szURL)
 {
+#if defined(USE_SDL_MAINLOOP) && SDL_VERSION_ATLEAST(2, 0, 14)
+	// knows how to do that on phones and tablets, too
+	if (!SDL_OpenURL(szURL)) return true;
+#endif
 #ifdef _WIN32
 	if (reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open", szURL, nullptr, nullptr, SW_SHOW)) > 32)
 		return true;
@@ -56,7 +64,7 @@ bool OpenURL(const char *szURL)
 		else fprintf(stderr, "%s\n", error->message);
 	}
 #endif
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(LC_PLATFORM_IOS)
 	std::string command = std::string("open ") + '"' + szURL + '"';
 	std::system(command.c_str());
 	return true;

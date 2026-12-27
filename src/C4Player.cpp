@@ -1102,7 +1102,9 @@ bool C4Player::Load(const char *szFilename, bool fSavegame, bool fLoadPortraits)
 		hGroup.Close(); return false;
 	}
 	// Load BigIcon
-	if (hGroup.FindEntry(C4CFN_BigIcon)) BigIcon.Load(hGroup, C4CFN_BigIcon);
+	// (nobody has to look at a picture that a blocked player has chosen)
+	const C4Client *const client{Game.Clients.getClientByID(AtClient)};
+	if (!(client && client->IsBlocked()) && hGroup.FindEntry(C4CFN_BigIcon)) BigIcon.Load(hGroup, C4CFN_BigIcon);
 	// Load crew info list
 	CrewInfoList.Load(hGroup, fLoadPortraits);
 	// Close group

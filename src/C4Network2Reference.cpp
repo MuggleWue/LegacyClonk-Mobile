@@ -16,6 +16,8 @@
  */
 
 #include "C4Game.h"
+#include "C4Moderation.h"
+#include "C4WordFilter.h"
 #include "C4Version.h"
 #include "C4Network2Reference.h"
 
@@ -70,13 +72,15 @@ void C4Network2Reference::InitLocal(C4Game *pGame)
 	Frame = pGame->FrameCounter;
 	StartTime = pGame->StartTime;
 	LeaguePerformance = pGame->RoundResults.GetLeaguePerformance();
-	Comment = Config.Network.Comment;
+	Comment.CopyValidated(C4WordFilter::Censor(Config.Network.Comment.getData()).c_str());
+	Parameters.ScenarioTitle.CopyValidated(C4WordFilter::Censor(Parameters.ScenarioTitle.getData()).c_str());
 	JoinAllowed = pGame->Network.isJoinAllowed();
 	PasswordNeeded = pGame->Network.isPassworded();
 	NetpuncherGameID = pGame->Network.getNetpuncherGameID();
 	NetpuncherAddr = pGame->Network.getNetpuncherAddr();
 	Game.Set();
 	Release.CopyValidated(C4RELEASE);
+	HostID = C4Moderation::GetInstallID();
 
 	// Addresses
 	for (const auto &addr : pGame->Clients.getLocal()->getNetClient()->getAddresses())
@@ -107,6 +111,13 @@ void C4Network2Reference::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(NetpuncherGameID,                                   "NetpuncherID",      C4NetpuncherID(), false, false));
 	pComp->Value(mkNamingAdapt(NetpuncherAddr,                                     "NetpuncherAddr",    "", false, false));
 	pComp->Value(mkNamingAdapt(Release,                                            "Release",           "", false, false));
+	pComp->Value(mkNamingAdapt(HostID,                                             "HostID",            std::string{}, false, false));
+
+	if (pComp->isCompiler())
+	{
+		Comment.CopyValidated(C4WordFilter::Censor(Comment.getData()).c_str());
+		Parameters.ScenarioTitle.CopyValidated(C4WordFilter::Censor(Parameters.ScenarioTitle.getData()).c_str());
+	}
 }
 
 bool C4Network2Reference::isSameRelease() const

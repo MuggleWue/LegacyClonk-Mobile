@@ -65,6 +65,7 @@ protected:
 	// local client core
 	C4ClientCore LCCore;
 	CStdCSec LCCoreCSec;
+	std::string installID; // sent to peers, see C4Moderation
 
 	// connection list
 	C4Network2IOConnection *pConnList;
@@ -353,19 +354,21 @@ class C4PacketConn : public C4PacketBase
 {
 public:
 	C4PacketConn();
-	C4PacketConn(const class C4ClientCore &nCCore, uint32_t iConnID, const char *szPassword = nullptr);
+	C4PacketConn(const class C4ClientCore &nCCore, uint32_t iConnID, const char *szPassword = nullptr, const std::string &installID = {});
 
 protected:
 	int32_t iVer;
 	uint32_t iConnID;
 	C4ClientCore CCore;
 	StdStrBuf Password;
+	std::string InstallID; // see C4Moderation; empty if the peer has an older engine
 
 public:
 	int32_t getVer()               const { return iVer; }
 	uint32_t getConnID()           const { return iConnID; }
 	const C4ClientCore &getCCore() const { return CCore; }
 	const char *getPassword()      const { return Password.getData(); }
+	const std::string &getInstallID() const { return InstallID; }
 
 	virtual void CompileFunc(StdCompiler *pComp) override;
 };

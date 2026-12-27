@@ -66,6 +66,8 @@ private:
 	C4GameVersion Game;
 	ValidatedStdStrBuf<C4InVal::VAL_NameAllowEmpty> Release; // C4RELEASE of the host; empty if it is not one of the apps
 
+	std::string HostID; // see C4Moderation; empty if the host is not one of the apps
+
 	// Network addresses
 	std::vector<C4Network2Address> Addrs;
 	C4Network2EndpointAddress source;
@@ -77,6 +79,7 @@ public:
 	C4Network2Status getGameStatus() const { return GameStatus; }
 	const char *getComment() const { return Comment.getData(); }
 	const C4GameVersion &getGameVersion() const { return Game; }
+	const std::string &getHostID() const { return HostID; }
 	bool isSameRelease() const; // whether host and we have the same version, which a common game needs
 	std::string getReleaseText() const; // version of the host for players
 	std::string getOwnReleaseText() const; // our version, comparable to getReleaseText

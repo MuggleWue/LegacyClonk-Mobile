@@ -73,6 +73,9 @@ public:
 	int32_t getDiffLevel(const C4ClientCore &CCore2) const;
 
 	virtual void CompileFunc(StdCompiler *pComp) override;
+
+private:
+	void CensorNames();
 };
 
 class C4Client
@@ -103,7 +106,8 @@ public:
 	bool                isActivated() const { return Core.isActivated(); }
 	bool                isObserver()  const { return Core.isObserver(); }
 	bool                isLobbyReady() const { return Core.isLobbyReady(); }
-	bool                isMuted()     const { return muted; }
+	bool                isMuted()     const { return muted || IsBlocked(); }
+	bool                IsBlocked()   const; // by the player at this device, see C4Moderation
 
 	bool              isLocal()      const { return fLocal; }
 	C4Network2Client *getNetClient() const { return pNetClient; }

@@ -18,6 +18,7 @@
 // Startup screen for non-parameterized engine start: Options dialog
 
 #include "C4GuiComboBox.h"
+#include "C4ReportDlg.h"
 #include "C4GuiEdit.h"
 #include "C4GuiResource.h"
 #include "C4GuiTabular.h"
@@ -1029,14 +1030,20 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pSheetNetwork->AddElement(pCheck);
 	}
-	// UPnP
+	// UPnP and, in the same row because there is not much space, the button for the blocked players
+	const int32_t blockedBtnHgt{SmallButton::GetDefaultButtonHeight()};
+	C4GUI::ComponentAligner caLastRow{caSheetNetwork.GetFromTop(std::max<int32_t>(pUseFont->GetLineHeight(), blockedBtnHgt)), 0, 0, false};
 	if (C4ConfigNetwork::InternetGames)
 	{
-		pCheck = new BoolConfig{caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_UPNP), &Config.Network.EnableUPnP, false};
+		pCheck = new BoolConfig{caLastRow.GetGridCell(0, 2, 0, 1, -1, pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_UPNP), &Config.Network.EnableUPnP, false};
 		pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_UPNP));
 		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
 		pSheetNetwork->AddElement(pCheck);
 	}
+	// players whom this player does not want to meet again
+	auto *const blockedBtn = new C4GUI::CallbackButton<C4StartupOptionsDlg, SmallButton>(LoadResStr(C4ResStrTableKey::IDS_DLG_BLOCKEDPLAYERS), caLastRow.GetGridCell(C4ConfigNetwork::InternetGames ? 1 : 0, 2, 0, 1, -1, blockedBtnHgt), &C4StartupOptionsDlg::OnBlockedPlayersBtn, this);
+	blockedBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_MSG_BLOCKEDPLAYERS));
+	pSheetNetwork->AddElement(blockedBtn);
 	const char *szNameCfgText = LoadResStr(C4ResStrTableKey::IDS_NET_COMPUTERNAME);
 	int iNameCfgWdt = 200, iNameCfgHgt = 48; C4StartupOptionsDlg::EditConfig::GetControlSize(&iNameCfgWdt, &iNameCfgHgt, szNameCfgText, false);
 	iNameCfgWdt += 5;
@@ -1083,6 +1090,11 @@ void C4StartupOptionsDlg::OnFairCrewStrengthSliderChange(int32_t iNewVal)
 {
 	// fair crew strength determined by exponential fn
 	Config.General.FairCrewStrength = FairCrewSlider2Strength(iNewVal);
+}
+
+void C4StartupOptionsDlg::OnBlockedPlayersBtn(C4GUI::Control *btn)
+{
+	GetScreen()->ShowRemoveDlg(new C4BlockedPlayersDlg{});
 }
 
 void C4StartupOptionsDlg::OnResetConfigBtn(C4GUI::Control *btn)

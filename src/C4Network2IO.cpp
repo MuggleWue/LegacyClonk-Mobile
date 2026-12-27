@@ -16,6 +16,7 @@
  */
 
 #include <C4Network2IO.h>
+#include "C4Moderation.h"
 #include <C4Network2Reference.h>
 
 #include <C4Network2Discover.h>
@@ -105,6 +106,9 @@ bool C4Network2IO::Init(const std::uint16_t iPortTCP, const std::uint16_t iPortU
 	Thread.SetCallback(Ev_Net_Conn, this);
 	Thread.SetCallback(Ev_Net_Disconn, this);
 	Thread.SetCallback(Ev_Net_Packet, this);
+
+	// (read here, because connections are made by the network thread)
+	installID = C4Moderation::GetInstallID();
 
 	// initialize UPnP (only internet games need the ports to be reachable from outside)
 	if (C4ConfigNetwork::InternetGames && Config.Network.EnableUPnP)
@@ -1247,7 +1251,7 @@ void C4Network2IO::SendConnPackets()
 		{
 			// make packet
 			CStdLock LCCoreLock(&LCCoreCSec);
-			C4NetIOPacket Pkt = MkC4NetIOPacket(PID_Conn, C4PacketConn(LCCore, pConn->getID(), pConn->getPassword()));
+			C4NetIOPacket Pkt = MkC4NetIOPacket(PID_Conn, C4PacketConn(LCCore, pConn->getID(), pConn->getPassword(), installID));
 			LCCoreLock.Clear();
 			// send
 			if (!pConn->Send(Pkt))
@@ -1611,11 +1615,12 @@ void C4PacketPostMortem::CompileFunc(StdCompiler *pComp)
 C4PacketConn::C4PacketConn()
 	: iVer(C4XVERBUILD) {}
 
-C4PacketConn::C4PacketConn(const C4ClientCore &nCCore, uint32_t inConnID, const char *szPassword)
+C4PacketConn::C4PacketConn(const C4ClientCore &nCCore, uint32_t inConnID, const char *szPassword, const std::string &installID)
 	: iVer(C4XVERBUILD),
 	iConnID(inConnID),
 	CCore(nCCore),
-	Password(szPassword) {}
+	Password(szPassword),
+	InstallID(installID) {}
 
 void C4PacketConn::CompileFunc(StdCompiler *pComp)
 {
@@ -1623,6 +1628,15 @@ void C4PacketConn::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iVer),    "Version",  -1));
 	pComp->Value(mkNamingAdapt(Password,                "Password", ""));
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iConnID), "ConnID",   ~0u));
+	// Older engines neither send this nor look at what follows after the values they know
+	try
+	{
+		pComp->Value(mkNamingAdapt(InstallID,           "InstallID", std::string{}));
+	}
+	catch (const StdCompiler::EOFException &)
+	{
+		InstallID.clear();
+	}
 }
 
 // *** C4PacketConnRe

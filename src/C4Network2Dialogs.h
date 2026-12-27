@@ -125,6 +125,7 @@ private:
 		C4GUI::IconButton *pMuteBtn;     // mute client (/sound command)
 		C4GUI::IconButton *pActivateBtn; // activate client (host only)
 		C4GUI::IconButton *pKickBtn;     // kick client (host only)
+		C4GUI::IconButton *pBlockBtn{nullptr}, *pReportBtn{nullptr}; // for all other clients
 		bool fShownActive;
 
 	public:
@@ -136,6 +137,8 @@ private:
 		void OnButtonToggleMute(C4GUI::Control *pButton);
 		void OnButtonActivate(C4GUI::Control *pButton);
 		void OnButtonKick(C4GUI::Control *pButton);
+		void OnButtonBlock(C4GUI::Control *pButton);
+		void OnButtonReport(C4GUI::Control *pButton);
 
 	private:
 		// precondition: GetClient() != nullptr

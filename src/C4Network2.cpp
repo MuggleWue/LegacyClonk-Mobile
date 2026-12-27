@@ -16,6 +16,7 @@
  */
 
 #include "C4GuiResource.h"
+#include "C4Moderation.h"
 #include <C4Network2.h>
 #include <C4Version.h>
 
@@ -222,6 +223,7 @@ C4Network2::C4Network2()
 bool C4Network2::InitHost(bool fLobby)
 {
 	if (isEnabled()) Clear();
+	C4Moderation::StartGame();
 	if (!Logger)
 	{
 		Logger = Application.LogSystem.CreateLogger(Config.Logging.Network);
@@ -381,6 +383,7 @@ C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bo
 C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2Address> &addrs, const C4ClientCore &HostCore, const char *szPassword)
 {
 	// initialization
+	C4Moderation::StartGame();
 	Status.Set(GS_Init, -1);
 	fHost = false;
 	fStatusAck = fStatusReached = true;
@@ -1375,7 +1378,7 @@ void C4Network2::HandleConn(const C4PacketConn &Pkt, C4Network2IOConnection *pCo
 				fWrongPassword = true;
 			}
 			// accept join
-			else if (Join(NewCCore, pConn, szReply))
+			else if (Join(NewCCore, pConn, Pkt.getInstallID(), szReply))
 			{
 				// save core
 				pConn->SetCCore(NewCCore);
@@ -1388,6 +1391,8 @@ void C4Network2::HandleConn(const C4PacketConn &Pkt, C4Network2IOConnection *pCo
 
 	// denied? set default reason
 	if (!fOK && !szReply) szReply = "connection denied";
+
+	if (fOK) C4Moderation::SetClientID(NewCCore.getID(), Pkt.getInstallID());
 
 	// OK and already half accepted? Skip (double-checked: ok).
 	if (fOK && pConn->isHalfAccepted())
@@ -1443,13 +1448,14 @@ bool C4Network2::HostConnect(const C4ClientCore &CCore, C4Network2IOConnection *
 	return true;
 }
 
-bool C4Network2::Join(C4ClientCore &CCore, C4Network2IOConnection *pConn, const char *&szReply)
+bool C4Network2::Join(C4ClientCore &CCore, C4Network2IOConnection *pConn, const std::string &installID, const char *&szReply)
 {
 	if (!pConn) return false;
 	// security
 	if (!isHost()) { szReply = "not host"; return false; }
 	if (!fAllowJoin) { szReply = "join denied"; return false; }
 	if (CCore.getID() != C4ClientIDUnknown) { szReply = "join with set id not allowed"; return false; }
+	if (C4Moderation::IsBlocked({installID, CCore.getNick()})) { szReply = "join denied"; return false; }
 	// find free client id
 	CCore.SetID(iNextClientID++);
 	// deactivate - client will have to ask for activation.

@@ -348,6 +348,21 @@ public:
 
 #endif
 
+#ifdef C4ENGINE
+
+// Protection from strangers in network games, see C4Moderation
+class C4ConfigModeration
+{
+public:
+	std::string InstallID; // random number by which others can block this device
+	std::string Blocked; // players whom this player does not want to meet any more
+	bool RulesAccepted; // the rules for games with strangers
+
+	void CompileFunc(StdCompiler *pComp);
+};
+
+#endif
+
 class C4Config
 {
 public:
@@ -369,6 +384,7 @@ public:
 	C4ConfigCooldowns Cooldowns;
 	C4ConfigToasts    Toasts;
 	C4ConfigLogging   Logging;
+	C4ConfigModeration Moderation;
 #endif
 	bool fConfigLoaded; // true if config has been successfully loaded
 	StdStrBuf ConfigFilename; // set for configs loaded from a nondefault config file
