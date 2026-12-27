@@ -24,6 +24,7 @@
 #define C4CFN_Sound     "Sound.c4g"
 #define C4CFN_Graphics  "Graphics.c4g"
 #define C4CFN_System    "System.c4g"
+#define C4CFN_Mobile    "Mobile.c4g"
 #define C4CFN_Music     "Music.c4g"
 #define C4CFN_Extra     "Extra.c4g"
 #define C4CFN_Languages "Language.c4g"
