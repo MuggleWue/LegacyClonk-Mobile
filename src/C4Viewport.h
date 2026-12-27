@@ -24,6 +24,11 @@
 #include "Fixed.h"
 #include "StdColors.h"
 
+// The displays of the player: glass that floats above the landscape
+inline constexpr int32_t HudMargin{12}, HudGap{8}, HudTileSize{44}, HudButtonSize{44};
+// A tile for something that can be tapped; picture is the area within it.
+void DrawHudTile(C4Surface *sfc, int32_t x, int32_t y, C4Facet &picture, bool highlighted = false);
+
 class C4Viewport
 {
 	friend class C4GraphicsSystem;
@@ -47,6 +52,15 @@ public:
 	void UpdateViewPosition(); // update view position: Clip properly; update border variables
 	bool Init(int32_t iPlayer, bool fSetTempOnly);
 	void NextPlayer();
+	// Pixels of the menus per pixel of the landscape
+	static constexpr float MinZoom{0.5f}, MaxZoom{3.0f};
+	// Small landscapes fill the screen.
+	float GetMinZoom() const;
+	float GetZoom() const { return Zoom; }
+	void SetZoom(float zoom);
+	// Size of the visible part of the landscape
+	int32_t GetWorldWdt() const;
+	int32_t GetWorldHgt() const;
 	C4Rect GetOutputRect() { return C4Rect(OutX, OutY, ViewWdt, ViewHgt); }
 	bool IsViewportMenu(class C4Menu *pMenu);
 	int32_t GetPlayer() { return Player; }
@@ -55,10 +69,12 @@ public:
 protected:
 	int32_t Player;
 	int32_t OutX, OutY;
+	float Zoom{1.0f};
 	bool ResetMenuPositions;
 	C4RegionList *SetRegions;
 	CClrModAddMap ClrModMap; // color modulation map for viewport drawing
 	void DrawMouseButtons(C4FacetEx &cgo);
+	void DrawTouchButtons(C4FacetEx &cgo);
 	void DrawPlayerStartup(C4FacetEx &cgo);
 	void Draw(C4FacetEx &cgo, bool fDrawOverlay);
 	void DrawOverlay(C4FacetEx &cgo);

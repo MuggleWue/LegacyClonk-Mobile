@@ -39,6 +39,9 @@ const int32_t C4MN_InfoCaption_Delay = 90;
 /* Obsolete helper function still used by CreateMenu(iSymbol) */
 
 #include <C4ObjectMenu.h> // only needed for menu symbol constants below
+#include "C4Mobile.h"
+#include "C4TouchGestures.h"
+#include "C4GuiDesign.h"
 
 void DrawMenuSymbol(int32_t iMenu, C4Facet &cgo, int32_t iOwner, C4Object *cObj)
 {
@@ -151,7 +154,7 @@ void C4MenuItem::DrawElement(C4FacetEx &cgo)
 	// Select mark
 	if (iStyle != C4MN_Style_Info)
 		if (fSelected && TextDisplayProgress)
-			Application.DDraw->DrawBox(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.X + cgoOut.Wdt - 1, cgoOut.Y + cgoOut.Hgt - 1, CRed);
+			C4GUI::MenuDesign::DrawInset(cgo.Surface, cgoOut.X, cgoOut.Y, cgoOut.Wdt, cgoOut.Hgt, C4GUI::MenuDesign::Selection, C4GUI::MenuDesign::Accent, 10.0f);
 	// Symbol/text areas
 	C4Facet cgoItemSymbol, cgoItemText;
 	cgoItemSymbol = cgoItemText = cgoOut;
@@ -161,6 +164,9 @@ void C4MenuItem::DrawElement(C4FacetEx &cgo)
 		// get symbol area
 		cgoItemSymbol = cgoItemText.Truncate(C4FCT_Left, iSymWidth);
 	}
+	// Keep the symbol off the rounded border
+	const int32_t symbolMargin{iStyle == C4MN_Style_Normal || iStyle == C4MN_Style_Context ? C4MN_ItemMargin : 0};
+	cgoItemSymbol.Set(cgoItemSymbol.Surface, cgoItemSymbol.X + symbolMargin, cgoItemSymbol.Y + symbolMargin, cgoItemSymbol.Wdt - 2 * symbolMargin, cgoItemSymbol.Hgt - 2 * symbolMargin);
 	// Draw item symbol:
 	// Draw if there is no text progression at all (TextDisplayProgress==-1, or if it's progressed far enough already (TextDisplayProgress>0)
 	if (Symbol.Surface && TextDisplayProgress) Symbol.DrawClr(cgoItemSymbol, true, dwSymbolClr);
@@ -169,7 +175,7 @@ void C4MenuItem::DrawElement(C4FacetEx &cgo)
 	switch (iStyle)
 	{
 	case C4MN_Style_Context:
-		Application.DDraw->TextOut(Caption, Game.GraphicsResource.FontRegular, 1.0, cgoItemText.Surface, cgoItemText.X, cgoItemText.Y, CStdDDraw::DEFAULT_MESSAGE_COLOR, ALeft);
+		Application.DDraw->TextOut(Caption, Game.GraphicsResource.FontRegular, 1.0, cgoItemText.Surface, cgoItemText.X + C4MN_SymbolIndent, cgoItemText.Y + (cgoItemText.Hgt - Game.GraphicsResource.FontRegular.GetLineHeight()) / 2, C4GUI::MenuDesign::TextPrimary, ALeft);
 		break;
 	case C4MN_Style_Info:
 	{
@@ -191,7 +197,9 @@ void C4MenuItem::DrawElement(C4FacetEx &cgo)
 		// display broken text
 		StdStrBuf sText;
 		Game.GraphicsResource.FontRegular.BreakMessage(Caption, cgoItemText.Wdt, &sText, true);
-		Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0, cgoItemText.Surface, cgoItemText.X, cgoItemText.Y);
+		int32_t textWdt, textHgt;
+		Game.GraphicsResource.FontRegular.GetTextExtent(sText.getData(), textWdt, textHgt, true);
+		Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0, cgoItemText.Surface, cgoItemText.X + (IsSelectable ? C4MN_SymbolIndent : 0), cgoItemText.Y + (IsSelectable ? (cgoItemText.Hgt - textHgt) / 2 : 0));
 		// restore complete text
 		if (cXChg) Caption[iStopPos] = cXChg;
 		break;
@@ -222,13 +230,13 @@ void C4MenuItem::MouseInput(C4GUI::CMouse &rMouse, int32_t iButton, int32_t iX, 
 	else if (iButton == C4MC_Button_LeftUp)
 	{
 		// left-click performed
-		pMenu->UserEnter(Game.MouseControl.GetPlayer(), this, false);
+		pMenu->UserEnter(C4TouchGestures::GetPointerPlayer(), this, false);
 		return;
 	}
 	else if (iButton == C4MC_Button_RightUp)
 	{
 		// right-up: Alternative enter command
-		pMenu->UserEnter(Game.MouseControl.GetPlayer(), this, true);
+		pMenu->UserEnter(C4TouchGestures::GetPointerPlayer(), this, true);
 		return;
 	}
 	// inherited; this is just setting some vars
@@ -239,7 +247,7 @@ void C4MenuItem::MouseInput(C4GUI::CMouse &rMouse, int32_t iButton, int32_t iX, 
 void C4MenuItem::MouseEnter(C4GUI::CMouse &rMouse)
 {
 	// callback to menu: Select item
-	pMenu->UserSelectItem(Game.MouseControl.GetPlayer(), this);
+	pMenu->UserSelectItem(C4TouchGestures::GetPointerPlayer(), this);
 	typedef C4GUI::Element ParentClass;
 	ParentClass::MouseEnter(rMouse);
 }
@@ -284,14 +292,13 @@ void C4Menu::Default()
 	Selection = -1;
 	Style = C4MN_Style_Normal;
 	ItemCount = 0;
-	ItemWidth = ItemHeight = C4SymbolSize;
+	ItemWidth = ItemHeight = C4MN_ItemSize;
 	NeedRefill = false;
 	Symbol.Default();
 	Caption[0] = 0;
 	Permanent = false;
 	Extra = C4MN_Extra_None;
 	ExtraData = 0;
-	DrawMenuControls = Config.Graphics.ShowCommands;
 	TimeOnSelection = 0;
 	Identification = 0;
 	LocationSet = false;
@@ -365,7 +372,6 @@ bool C4Menu::InitMenu(const char *szEmpty, int32_t iExtra, int32_t iExtraData, i
 		Columns = 1;
 	if (iStyle & C4MN_Style_EqualItemHeight) SetEqualItemHeight(true);
 	if (Style == C4MN_Style_Dialog) Alignment = C4MN_Align_Top;
-	if (Style == C4MN_Style_Dialog) DrawMenuControls = 0;
 	if (Game.pGUI) Game.pGUI->ShowDialog(this, false);
 	fTextProgressing = false;
 	fActive = true;
@@ -645,22 +651,22 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 	switch (Style)
 	{
 	case C4MN_Style_Normal:
-		ItemWidth = ItemHeight = C4SymbolSize;
+		ItemWidth = ItemHeight = C4MN_ItemSize;
 		break;
 	case C4MN_Style_Context:
 	{
-		ItemHeight = std::max<int32_t>(C4MN_SymbolSize, Game.GraphicsResource.FontRegular.GetLineHeight());
+		ItemHeight = std::max<int32_t>(C4MN_LineHgt, Game.GraphicsResource.FontRegular.GetLineHeight());
 		int32_t iWdt, iHgt;
 		Game.GraphicsResource.FontRegular.GetTextExtent(Caption, ItemWidth, iHgt, true);
 		// FIXME: Blah. This stuff should be calculated correctly by pTitle.
-		ItemWidth += ItemHeight + 16;
+		ItemWidth += 2 * ItemHeight + 24; // symbol and close button
 		C4MenuItem *pItem;
 		for (int i = 0; (pItem = GetItem(i)); ++i)
 		{
 			Game.GraphicsResource.FontRegular.GetTextExtent(pItem->Caption, iWdt, iHgt, true);
-			ItemWidth = (std::max)(ItemWidth, iWdt + pItem->GetSymbolWidth(ItemHeight));
+			ItemWidth = (std::max)(ItemWidth, iWdt + pItem->GetSymbolWidth(ItemHeight) + C4MN_SymbolIndent);
 		}
-		ItemWidth += 3; // Add some extra space so text doesn't touch right border frame...
+		ItemWidth += 12; // Add some extra space so text doesn't touch right border frame...
 		break;
 	}
 	case C4MN_Style_Info:
@@ -716,7 +722,7 @@ void C4Menu::InitLocation(C4Facet &cgoArea)
 	else
 		Lines = DisplayedItemCount / Columns + std::min<int32_t>(DisplayedItemCount % Columns, 1);
 	// adjust by max. height
-	Lines = std::max<int32_t>(std::min<int32_t>((cgoArea.Hgt - 100) / std::max<int32_t>(ItemHeight, 1), Lines), 1);
+	Lines = std::max<int32_t>(std::min<int32_t>((cgoArea.Hgt - 76) / std::max<int32_t>(ItemHeight, 1), Lines), 1);
 
 	InitSize();
 	int32_t X, Y;
@@ -840,45 +846,11 @@ void C4Menu::DrawElement(C4FacetEx &cgo)
 			iValue = pDef->GetValue(nullptr, NO_OWNER);
 	}
 
-	C4Facet cgoExtra(cgo.Surface, cgo.TargetX + rcBounds.x + 1, cgo.TargetY + rcBounds.y + rcBounds.Hgt - C4MN_SymbolSize - 1, rcBounds.Wdt - 2, C4MN_SymbolSize);
+	C4Facet cgoExtra(cgo.Surface, cgo.TargetX + rcBounds.x + 8, cgo.TargetY + rcBounds.y + rcBounds.Hgt - C4MN_SymbolSize - 6, rcBounds.Wdt - 16, C4MN_SymbolSize);
 
-	// Draw bar divider
-	if (Extra || DrawMenuControls)
-	{
-		DrawFrame(cgoExtra.Surface, cgoExtra.X - 1, cgoExtra.Y - 1, cgoExtra.Wdt + 1, cgoExtra.Hgt + 1);
-	}
-
-	// Draw menu controls
-	if (DrawMenuControls)
-	{
-		C4Facet cgoControl;
-		// Determine player
-		int32_t iPlayer = GetControllingPlayer();
-		// Draw menu 'enter' command (unless info dialog)
-		if (Style != C4MN_Style_Info)
-		{
-			// Normal enter
-			cgoControl = cgoExtra.TruncateSection(C4FCT_Left);
-			DrawCommandKey(cgoControl, COM_Throw, false, PlrControlKeyName(iPlayer, Com2Control(COM_Throw), true).c_str());
-			cgoControl = cgoExtra.TruncateSection(C4FCT_Left);
-			GfxR->fctOKCancel.Draw(cgoControl, true, 0, 0);
-			// Enter-all on Special2
-			if (pItem && pItem->Command2[0])
-			{
-				cgoControl = cgoExtra.TruncateSection(C4FCT_Left);
-				DrawCommandKey(cgoControl, COM_Special2, false, PlrControlKeyName(iPlayer, Com2Control(COM_Special2), true).c_str());
-				cgoControl = cgoExtra.TruncateSection(C4FCT_Left);
-				GfxR->fctOKCancel.Draw(cgoControl, true, 2, 1);
-			}
-		}
-		// Draw menu 'close' command
-		cgoControl = cgoExtra.TruncateSection(C4FCT_Left);
-		DrawCommandKey(cgoControl, COM_Dig, false, PlrControlKeyName(iPlayer, Com2Control(COM_Dig), true).c_str());
-		cgoControl = cgoExtra.TruncateSection(C4FCT_Left);
-		// Close command contains "Exit"? Show an exit symbol in the status bar.
-		if (SSearch(CloseCommand.getData(), "\"Exit\"")) GfxR->fctExit.Draw(cgoControl);
-		else GfxR->fctOKCancel.Draw(cgoControl, true, 1, 0);
-	}
+	// Divider above the extra information
+	if (Extra)
+		C4GUI::MenuDesign::DrawBox(cgo.Surface, cgoExtra.X + 8.0f, cgoExtra.Y - 3.0f, cgoExtra.Wdt - 16.0f, 1.0f, C4GUI::MenuDesign::ButtonSecondary);
 
 	// live max magic
 	int32_t iUseExtraData = 0;
@@ -1159,11 +1131,12 @@ void C4Menu::UpdateElementPositions()
 			// determine item height.
 			StdStrBuf sText;
 			int32_t iAssumedItemHeight = Game.GraphicsResource.FontRegular.GetLineHeight();
+			if (pCurr->IsSelectable) iAssumedItemHeight = std::max<int32_t>(iAssumedItemHeight, C4MN_LineHgt);
 			int32_t iWdt, iAvailWdt = ItemWidth, iSymWdt;
 			for (;;)
 			{
 				iSymWdt = std::min<int32_t>(pCurr->GetSymbolWidth(iAssumedItemHeight), iAvailWdt / 2);
-				iAvailWdt = ItemWidth - iSymWdt;
+				iAvailWdt = ItemWidth - iSymWdt - (pCurr->IsSelectable ? C4MN_SymbolIndent : 0);
 				Game.GraphicsResource.FontRegular.BreakMessage(pCurr->Caption, iAvailWdt, &sText, true);
 				Game.GraphicsResource.FontRegular.GetTextExtent(sText.getData(), iWdt, rcNewBounds.Hgt, true);
 				if (!iSymWdt || rcNewBounds.Hgt <= iAssumedItemHeight) break;
@@ -1196,6 +1169,8 @@ void C4Menu::UpdateElementPositions()
 				}
 			}
 			assert(iWdt <= iAvailWdt);
+			// Options are touched.
+			if (pCurr->IsSelectable) rcNewBounds.Hgt = std::max<int32_t>(rcNewBounds.Hgt, C4MN_LineHgt);
 			rcNewBounds.x = 0;
 			rcNewBounds.y = yOff;
 			yOff += rcNewBounds.Hgt;
@@ -1270,6 +1245,7 @@ void C4Menu::SetCloseCommand(const char *strCommand)
 bool C4Menu::HasMouse()
 {
 	int32_t iPlayer = GetControllingPlayer();
+	if (C4Mobile::IsTouchInput()) return true;
 	if (iPlayer == NO_OWNER) return true; // free view dialog also has the mouse
 	C4Player *pPlr = Game.Players.Get(iPlayer);
 	if (pPlr && pPlr->MouseControl) return true;

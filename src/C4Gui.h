@@ -1773,6 +1773,12 @@ public:
 	virtual Screen *GetScreen() override { return this; } // return contained screen
 	static Screen *GetScreenS() { return pScreen; } // get global screen
 
+	// Whether a finger at this position is for a dialog or menu and not for the game
+	bool IsTouchTarget(int32_t iX, int32_t iY);
+	// Whether the element below the finger is in a list or text that can be moved
+	bool IsTouchScrollable() const;
+	// The list entry below the finger, if there is one
+	const Element *GetDoubleTapTarget() const;
 	bool IsActive() { return !!GetTopDialog(); } // return whether GUI is active
 
 	bool KeyAny(); // to be called on keystrokes; resets some tooltip-times

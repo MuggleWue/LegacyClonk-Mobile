@@ -263,20 +263,19 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKe
 	UpdateSize();
 
 	CStdFont &rTrademarkFont = C4GUI::GetRes()->MiniFont;
-	C4Rect rcClient = GetContainedClientRect();
+	const C4Rect rcClient{GetClientRect()};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14}, buttonWdt{std::min<int32_t>(rcClient.Wdt / 5, 200)}, buttonY{rcClient.Hgt - C4GUI_ButtonHgt};
+
 	// bottom line buttons and copyright messages
-	C4GUI::ComponentAligner caMain(rcClient, 0,0, true);
-	C4GUI::ComponentAligner caButtons(caMain.GetFromBottom(caMain.GetHeight()*1/8), 0,0, false);
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
-
-	AddElement(new C4GUI::Label(FANPROJECTTEXT "   " TRADEMARKTEXT,
-		caButtons.GetFromBottom(rTrademarkFont.GetLineHeight()), ARight, 0xffffffff, &rTrademarkFont));
-
-	int32_t iButtonWidth = caButtons.GetInnerWidth() / 4;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), caButtons.GetGridCell(0,3,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnBackBtn));
+	AddElement(new C4GUI::Label(FANPROJECTTEXT "   " TRADEMARKTEXT, rcClient.Wdt / 2, buttonY + (C4GUI_ButtonHgt - rTrademarkFont.GetLineHeight()) / 2, ACenter, C4GUI::MenuDesign::TextSecondary, &rTrademarkFont));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), {0, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_BACKMAIN));
-	AddElement(btnAdvance = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_LICENSES),
-		caButtons.GetGridCell(2,3,0,1,iButtonWidth,C4GUI_ButtonHgt,true), &C4StartupAboutDlg::OnAdvanceButton));
+	AddElement(btnAdvance = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_LICENSES), {rcClient.Wdt - buttonWdt, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnAdvanceButton));
+
+	const C4Rect rcMain{0, 0, rcClient.Wdt, buttonY - gap};
+	C4GUI::ComponentAligner caMain{{12, 8, rcMain.Wdt - 24, rcMain.Hgt - 16}, 0, 0, false};
+	AddElement(new C4GUI::GroupBox{rcMain});
 
 	using ElementVector = decltype(aboutPages)::value_type;
 	ElementVector page1;

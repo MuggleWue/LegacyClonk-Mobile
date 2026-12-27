@@ -19,6 +19,9 @@
 #include <C4Game.h>
 #include <C4Config.h>
 #include <C4Application.h>
+#include "C4GuiDesign.h"
+#include "C4Mobile.h"
+#include "StdMarkup.h"
 
 C4UpperBoard::C4UpperBoard()
 {
@@ -46,80 +49,38 @@ void C4UpperBoard::Execute()
 void C4UpperBoard::Draw(C4Facet &cgo)
 {
 	if (!cgo.Surface) return;
-	const auto mode = Config.Graphics.UpperBoard;
-	if (mode != Mini)
+	CStdFont &font{Game.GraphicsResource.FontRegular};
+	std::string text;
+	// The name only where the displays of the player leave room for it
+	if (Config.Graphics.UpperBoard != Mini && Config.Graphics.ResX >= 760)
 	{
-		// Background
-		Application.DDraw->BlitSurfaceTile(Game.GraphicsResource.fctUpperBoard.Surface, Output.Surface, 0, 0, Output.Wdt, Output.Hgt, 0, 0, false, mode == Small ? 0.5f : 1.f);
-		// Logo
-		C4Facet cgo2;
-		float fLogoZoom;
-		if (static_cast<float>(Game.GraphicsResource.fctLogo.Wdt) / Game.GraphicsResource.fctLogo.Hgt != 3.f)
-		{
-			// old logo factor
-			fLogoZoom = 0.25f;
-		}
-		else
-		{
-			fLogoZoom = 0.21f;
-		}
-		fLogoZoom *= 960.f / Game.GraphicsResource.fctLogo.Wdt;
-		if (mode == Small) fLogoZoom *= 8.f / 15.f;
-		cgo2.Set(cgo.Surface, static_cast<int32_t>(cgo.Wdt / 2 - (Game.GraphicsResource.fctLogo.Wdt / 2) * fLogoZoom), 0,
-			static_cast<int32_t>(Game.GraphicsResource.fctLogo.Wdt * fLogoZoom), static_cast<int32_t>(Game.GraphicsResource.fctLogo.Hgt * fLogoZoom));
-		Game.GraphicsResource.fctLogo.Draw(cgo2);
+		StdStrBuf title;
+		title.Copy(Game.Parameters.ScenarioTitle);
+		CMarkup::StripMarkup(&title);
+		text = title.getData();
+		text += "   ";
 	}
+	text += cTimeString;
+	if (Config.Graphics.ShowClock) text.append("   ").append(cTimeString2);
+	if (Config.General.FPS) text += std::format("   {} FPS", Game.FPS);
 
-	// Right text sections
-	int32_t iRightOff = 1;
-	// Playing time
-	Application.DDraw->TextOut(cTimeString, Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, Output.X + Output.Wdt - (iRightOff++) * TextWidth - 10, TextYPosition, 0xFFFFFFFF);
-	// Clock
-	if (Config.Graphics.ShowClock)
-		Application.DDraw->TextOut(cTimeString2, Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, Output.X + Output.Wdt - (iRightOff++) * TextWidth - 30, TextYPosition, 0xFFFFFFFF);
-	// FPS
-	if (Config.General.FPS)
-	{
-		FormatWithNull(cTimeString, "{} FPS", Game.FPS);
-		Application.DDraw->TextOut(cTimeString, Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, Output.X + Output.Wdt - (iRightOff++) * TextWidth - 30, TextYPosition, 0xFFFFFFFF);
-	}
-	if (mode != Mini)
-	{
-		// Scenario title
-		Application.DDraw->TextOut(Game.Parameters.ScenarioTitle.getData(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, 10, cgo.Hgt / 2 - Game.GraphicsResource.FontRegular.GetLineHeight() / 2, 0xFFFFFFFF);
-	}
+	const int32_t wdt{font.GetTextWidth(text.c_str(), false) + 28}, hgt{Height()};
+	const int32_t x{Config.Graphics.ResX / 2}, y{Top()};
+	C4GUI::MenuDesign::DrawGlass(cgo.Surface, x - wdt / 2, y, wdt, hgt, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke, hgt / 2.0f);
+	Application.DDraw->TextOut(text.c_str(), font, 1.0, cgo.Surface, x, y + (hgt - font.GetLineHeight()) / 2, C4GUI::MenuDesign::TextPrimary, ACenter, false);
+}
+
+int C4UpperBoard::Top()
+{
+	return C4Mobile::GetSafeInsets().Top + 12;
 }
 
 int C4UpperBoard::Height()
 {
-	const auto mode = Config.Graphics.UpperBoard;
-	if (mode == Hide || mode == Mini) return 0;
-	if (mode == Small) return C4UpperBoardHeight / 2;
-	return C4UpperBoardHeight;
+	return Config.Graphics.UpperBoard == Hide ? 0 : 28;
 }
 
-void C4UpperBoard::Init(C4Facet &cgo, C4Facet &messageBoardCgo)
+void C4UpperBoard::Init(C4Facet &cgo)
 {
-	FormatWithNull(cTimeString, "{:02}:{:02}:{:02}", Game.Time / 3600, (Game.Time % 3600) / 60, Game.Time % 60);
-	TextWidth = Game.GraphicsResource.FontRegular.GetTextWidth(cTimeString);
-	if (Config.Graphics.UpperBoard == Mini)
-	{
-		const auto xStart = messageBoardCgo.Wdt - TextWidth * 3 - 30;
-		Output.Set(messageBoardCgo.Surface, xStart + messageBoardCgo.X, messageBoardCgo.Y, messageBoardCgo.Wdt - xStart, messageBoardCgo.Hgt);
-		messageBoardCgo.Wdt -= Output.Wdt;
-
-		TextYPosition = Output.Y + Output.Hgt / 2 - Game.GraphicsResource.FontRegular.GetLineHeight() / 2;
-	}
-	else
-	{
-		// Save facet
-		Output = cgo;
-		if (!Game.GraphicsResource.fctUpperBoard.Surface) return;
-		// in newgfx, the upperboard may be larger and overlap the scene
-		Output.Hgt = (std::max)(Output.Hgt, Config.Graphics.UpperBoard == Small ? Game.GraphicsResource.fctUpperBoard.Hgt / 2 : Game.GraphicsResource.fctUpperBoard.Hgt);
-		// surface should not be too small
-		Game.GraphicsResource.fctUpperBoard.EnsureSize(128, Output.Hgt);
-		// Generate textposition
-		TextYPosition = cgo.Hgt / 2 - Game.GraphicsResource.FontRegular.GetLineHeight() / 2;
-	}
+	Output = cgo;
 }

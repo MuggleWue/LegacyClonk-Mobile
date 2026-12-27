@@ -334,6 +334,8 @@ protected:
 	bool CreatePrimaryClipper();
 	virtual bool CreatePrimarySurfaces() = 0;
 	virtual bool CreateDirectDraw() = 0;
+	// Part of the render target that can be drawn to, in current coordinates
+	virtual void GetDrawArea(int &width, int &height) const;
 	bool CalculateClipper(int *iX, int *iY, int *iWdt, int *iHgt);
 
 	friend class C4Surface;

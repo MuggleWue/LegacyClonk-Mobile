@@ -52,5 +52,4 @@ private:
 public:
 
 	void DoBack(); // back to main menu
-	virtual bool HasBackground() override { return true; }
 };

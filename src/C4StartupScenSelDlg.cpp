@@ -1213,8 +1213,8 @@ bool C4ScenarioListLoader::ReloadCurrent()
 
 // font clrs
 const uint32_t ClrScenarioItem         = 0xff000000,
-               ClrScenarioItemXtra     = 0x7f000000,
-               ClrScenarioItemDisabled = 0x7f000000;
+               ClrScenarioItemXtra     = C4GUI::MenuDesign::TextSecondary,
+               ClrScenarioItemDisabled = C4GUI::MenuDesign::TextSecondary;
 
 // C4StartupScenSelDlg::ScenListItem
 C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4ScenarioListLoader::Entry *pForEntry, C4GUI::Element *pInsertBeforeElement)

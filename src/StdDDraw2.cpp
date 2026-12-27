@@ -535,13 +535,21 @@ bool CStdDDraw::NoPrimaryClipper()
 	return true;
 }
 
+void CStdDDraw::GetDrawArea(int &width, int &height) const
+{
+	width = RenderTarget->Wdt;
+	height = RenderTarget->Hgt;
+}
+
 bool CStdDDraw::CalculateClipper(int *const iX, int *const iY, int *const iWdt, int *const iHgt)
 {
 	// no render target? do nothing
 	if (!RenderTarget || !Active) return false;
 	// negative/zero?
-	*iWdt = (std::min)(ClipX2, RenderTarget->Wdt - 1) - ClipX1 + 1;
-	*iHgt = (std::min)(ClipY2, RenderTarget->Hgt - 1) - ClipY1 + 1;
+	int width, height;
+	GetDrawArea(width, height);
+	*iWdt = (std::min)(ClipX2, width - 1) - ClipX1 + 1;
+	*iHgt = (std::min)(ClipY2, height - 1) - ClipY1 + 1;
 	*iX = ClipX1; if (*iX < 0) { *iWdt += *iX; *iX = 0; }
 	*iY = ClipY1; if (*iY < 0) { *iHgt += *iY; *iY = 0; }
 	if (*iWdt <= 0 || *iHgt <= 0)

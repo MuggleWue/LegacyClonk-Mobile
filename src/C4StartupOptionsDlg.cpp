@@ -616,7 +616,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		new C4GUI::DlgKeyCB<C4StartupOptionsDlg>(*this, &C4StartupOptionsDlg::KeyMusicToggle), C4CustomKey::PRIO_Dlg);
 
 	// main config area; the navigation rail leads to the other screens, so there is no back button
-	pOptionsTabular = new C4GUI::Tabular(GetClientRect(), C4GUI::Tabular::tbLeft);
+	pOptionsTabular = new C4GUI::Tabular({0, 0, GetClientRect().Wdt, GetClientRect().Hgt}, C4GUI::Tabular::tbLeft);
 	AddElement(pOptionsTabular);
 	C4GUI::Tabular::Sheet *pSheetGeneral = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_PROGRAM), StartupSymbol::AsIcon(StartupSymbol::Settings));
 	C4GUI::Tabular::Sheet *pSheetGraphics = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_GRAPHICS), StartupSymbol::AsIcon(StartupSymbol::Picture));

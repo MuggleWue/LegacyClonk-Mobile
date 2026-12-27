@@ -109,6 +109,7 @@ public:
 
 	// true for dialogs that should be placed at the bottom of the screen (chat)
 	virtual bool IsBottomPlacementDialog() { return false; }
+	virtual bool IsTopPlacementDialog() { return false; } // true for dialogs that need room for the keyboard of the device
 
 	// true for dialogs that receive full keyboard and mouse input even in shared mode
 	virtual bool IsExclusiveDialog() { return false; }
@@ -283,6 +284,7 @@ public:
 class InputDialog : public Dialog
 {
 protected:
+	bool IsTopPlacementDialog() override { return true; }
 	Edit *pEdit; // edit for text input
 	BaseInputCallback *pCB;
 	C4Rect rcEditBounds;
