@@ -88,10 +88,10 @@ class C4Sec1TimerCallback;
 #define C4GUI_ToolTipColor      0xFF483222
 
 // winner/loser color marking
-#define C4GUI_WinningTextColor       0xffffdf00
-#define C4GUI_WinningBackgroundColor 0x4faf7a00
+#define C4GUI_WinningTextColor       0xffffe08a
+#define C4GUI_WinningBackgroundColor 0x38ffd060
 #define C4GUI_LosingTextColor        0xffffffff
-#define C4GUI_LosingBackgroundColor  0x7fafafaf
+#define C4GUI_LosingBackgroundColor  0x1cffffff
 
 // border colors for 3D-frames
 #define C4GUI_BorderAlpha   0xaf

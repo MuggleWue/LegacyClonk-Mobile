@@ -17,6 +17,10 @@
 
 // Startup screen for non-parameterized engine start
 
+#include <string_view>
+#include "C4Config.h"
+#include "C4ResStrTable.h"
+#include "C4Version.h"
 #include <C4Startup.h>
 
 #include <C4StartupMainDlg.h>
@@ -443,4 +447,38 @@ bool C4Startup::SetStartScreen(const char *szScreen)
 		eLastDlgID = SDID_About;
 	else return false;
 	return true;
+}
+
+std::vector<C4Startup::ReleaseNote> C4Startup::GetReleaseNotes()
+{
+	// The versions are separated by empty lines. The first line of each is its title.
+	std::vector<ReleaseNote> result;
+	std::string_view notes{LoadResStr(C4ResStrTableKey::IDS_MSG_RELEASENOTES)};
+	while (!notes.empty())
+	{
+		const std::size_t end{notes.find("||")};
+		const std::string_view note{notes.substr(0, end)};
+		notes.remove_prefix(end == std::string_view::npos ? notes.size() : end + 2);
+		const std::size_t titleEnd{note.find('|')};
+		if (note.empty()) continue;
+		result.push_back({std::string{note.substr(0, titleEnd)}, std::string{titleEnd == std::string_view::npos ? std::string_view{} : note.substr(titleEnd + 1)}});
+	}
+	return result;
+}
+
+void C4Startup::ShowReleaseNotes(C4GUI::Screen &screen)
+{
+	// Only this version. The others are in the settings.
+	const auto notes = GetReleaseNotes();
+	if (notes.empty()) return;
+	const std::string text{notes.front().Title + "| |" + notes.front().Text};
+	screen.ShowRemoveDlg(new C4GUI::InfoDialog{LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), 12, StdStrBuf{text.c_str()}});
+}
+
+void C4Startup::ShowReleaseNotesIfNeeded(C4GUI::Screen &screen)
+{
+	if (Config.General.LastReleaseNotesVersion == C4RELEASE) return;
+	Config.General.LastReleaseNotesVersion = C4RELEASE;
+	Config.Save();
+	ShowReleaseNotes(screen);
 }

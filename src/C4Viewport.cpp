@@ -753,7 +753,7 @@ void C4Viewport::DrawPlayerGestures(C4FacetEx &cgo)
 	for (const auto &line : lines) textWdt = std::max(textWdt, font.GetTextWidth(line.second));
 	const std::int32_t wdt{textWdt + symbolSize + 3 * padding}, hgt{static_cast<std::int32_t>(lines.size()) * lineHeight - 6 + 2 * padding};
 	const std::int32_t x{cgo.X + (cgo.Wdt - wdt) / 2};
-	std::int32_t y{cgo.Y + cgo.Hgt * 11 / 20};
+	std::int32_t y{cgo.Y + cgo.Hgt - hgt - HudMargin};
 	C4GUI::MenuDesign::DrawGlass(cgo.Surface, x, y, wdt, hgt);
 	y += padding;
 	for (const auto &[symbol, text] : lines)

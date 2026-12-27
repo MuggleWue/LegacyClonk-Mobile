@@ -19,6 +19,9 @@
 
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "C4Gui.h"
 #include "C4GuiDialogs.h"
 
@@ -139,6 +142,11 @@ public:
 	static void Unload(); // make sure startup data is destroyed
 	static bool Execute(); // run startup - return false if game is to be closed
 	static bool SetStartScreen(const char *szScreen); // set screen that is shown first by case insensitive identifier
+
+	struct ReleaseNote { std::string Title, Text; };
+	static std::vector<ReleaseNote> GetReleaseNotes(); // of all versions, the newest one first
+	static void ShowReleaseNotes(C4GUI::Screen &screen);
+	static void ShowReleaseNotesIfNeeded(C4GUI::Screen &screen); // at the first start of a version
 
 	static DialogID GetCurrentID() { return eLastDlgID; }
 	static DialogID GetSection(); // entry of the navigation rail the current screen belongs to

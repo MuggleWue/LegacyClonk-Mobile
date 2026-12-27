@@ -17,6 +17,8 @@
 
 // Startup screen for non-parameterized engine start: Options dialog
 
+#include <sstream>
+#include "C4GuiDesign.h"
 #include "C4GuiComboBox.h"
 #include "C4LogSheet.h"
 #include "C4ReportDlg.h"
@@ -781,10 +783,18 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 	{
 		C4Rect notesBounds{pSheetNotes->GetClientRect()};
 		notesBounds.x += 6; notesBounds.Wdt -= 12;
-		auto *const notes = new C4GUI::TextWindow(notesBounds, 0, 0, 0, 200, 16000, "    ", true);
+		auto *const notes = new C4GUI::TextWindow(notesBounds, 0, 0, 0, 200, 16000, "  ", true);
 		notes->SetDecoration(false, false, nullptr, true);
 		pSheetNotes->AddElement(notes);
-		notes->AddTextLine(LoadResStr(C4ResStrTableKey::IDS_MSG_RELEASENOTES), &C4Startup::Get()->Graphics.BookFont, C4StartupFontClr, false, true);
+		for (const auto &[title, text] : C4Startup::GetReleaseNotes())
+		{
+			notes->AddTextLine(title.c_str(), &C4GUI::GetRes()->CaptionFont, C4GUI::MenuDesign::Accent, false, false);
+			std::istringstream lines{text};
+			for (std::string line; std::getline(lines, line, '|'); )
+				notes->AddTextLine(line.c_str(), &C4Startup::Get()->Graphics.BookFont, C4StartupFontClr, false, false);
+			notes->AddTextLine(" ", &C4Startup::Get()->Graphics.BookFont, C4StartupFontClr, false, false);
+		}
+		notes->UpdateHeight();
 	}
 
 	// initial focus is on tab selection

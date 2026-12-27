@@ -62,13 +62,13 @@ static struct DeveloperList : public PersonList
 
 		for (auto &p : developers)
 		{
-			textbox->AddTextLine(p.nick ? (p.name ? std::format("{} <c f7f76f>({})</c>", p.name, p.nick).c_str() : std::format("<c f7f76f>{}</c>", p.nick).c_str()) : p.name, &font, C4GUI_MessageFontClr, false, true);
+			textbox->AddTextLine(p.nick ? (p.name ? std::format("{} <c a9b8cc>({})</c>", p.name, p.nick).c_str() : std::format("<c a9b8cc>{}</c>", p.nick).c_str()) : p.name, &font, C4GUI_MessageFontClr, false, true);
 		}
 	}
 
 	std::string ToString(bool newline = true, bool with_color = false) override
 	{
-		const char *opening_tag = with_color ? "<c f7f76f>" : "";
+		const char *opening_tag = with_color ? "<c a9b8cc>" : "";
 		const char *closing_tag = with_color ? "</c>" : "";
 		std::stringstream out;
 		for (auto &p : developers)
@@ -268,7 +268,11 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKe
 
 	// bottom line buttons and copyright messages
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
-	AddElement(new C4GUI::Label(FANPROJECTTEXT "   " TRADEMARKTEXT, rcClient.Wdt / 2, buttonY + (C4GUI_ButtonHgt - rTrademarkFont.GetLineHeight()) / 2, ACenter, C4GUI::MenuDesign::TextSecondary, &rTrademarkFont));
+	// one line below the other, because there is not much room between the buttons
+	for (int32_t line{0}; const char *const text : {FANPROJECTTEXT, TRADEMARKTEXT})
+	{
+		AddElement(new C4GUI::Label(text, rcClient.Wdt / 2, buttonY + C4GUI_ButtonHgt / 2 + (line++ - 1) * rTrademarkFont.GetLineHeight(), ACenter, C4GUI::MenuDesign::TextSecondary, &rTrademarkFont));
+	}
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), {0, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_BACKMAIN));
 	AddElement(btnAdvance = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_LICENSES), {rcClient.Wdt - buttonWdt, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnAdvanceButton));

@@ -17,6 +17,7 @@
 
 // player listbox used in lobby and game over dlg
 
+#include "C4GuiDesign.h"
 #include "C4GuiComboBox.h"
 #include "C4ReportDlg.h"
 #include "C4Moderation.h"
@@ -63,7 +64,7 @@ bool C4PlayerInfoListBox::ListItem::CanLocalChooseTeams(int32_t idPlayer) const
 
 void C4PlayerInfoListBox::ListItem::DrawElement(C4FacetEx &cgo)
 {
-	if (dwBackground) lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1, cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1, dwBackground);
+	if (dwBackground) C4GUI::MenuDesign::DrawInset(cgo.Surface, static_cast<float>(cgo.TargetX + rcBounds.x), static_cast<float>(cgo.TargetY + rcBounds.y), static_cast<float>(rcBounds.Wdt), static_cast<float>(rcBounds.Hgt), dwBackground);
 	typedef C4GUI::Window BaseClass;
 	BaseClass::DrawElement(cgo);
 }

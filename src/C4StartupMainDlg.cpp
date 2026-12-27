@@ -88,7 +88,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr) // create w/o title
 #if !defined(LC_PLATFORM_IOS) && !defined(LC_PREVIEW_IOS) // players leave apps with the home gesture; Apple does not accept a button for it
 	addChip(StartupSymbol::Exit, LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), [] { C4Startup::Get()->Exit(); });
 #endif
-	addChip(StartupSymbol::Notes, LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), [] { });
+	addChip(StartupSymbol::Notes, LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), [this] { C4Startup::ShowReleaseNotes(*GetScreen()); });
 
 	UpdateParticipants();
 	pPlayersChip->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));
@@ -282,6 +282,7 @@ void C4StartupMainDlg::OnShown()
 		SetFocus(pStartButton, false);
 	}
 	fFirstShown = false;
+	C4Startup::ShowReleaseNotesIfNeeded(*GetScreen());
 }
 
 bool C4StartupMainDlg::SwitchToEditor()
