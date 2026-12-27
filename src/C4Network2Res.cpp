@@ -27,9 +27,6 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-#ifdef _WIN32
-#include <direct.h>
-#endif
 #include <errno.h>
 
 // compile debug options

@@ -22,20 +22,14 @@
 #include <cstddef>
 #include <cstdint>
 
-#ifdef _WIN32
-	#include <winsock2.h>
-	#include <ws2tcpip.h>
-#else
 	#define SOCKET int
 	#define INVALID_SOCKET (-1)
 	#include <arpa/inet.h>
 	#include <sys/socket.h>
-#endif
 
 #ifndef SOCK_CLOEXEC
 #define SOCK_CLOEXEC 0
 #endif
-
 
 class C4Network2HostAddress
 {

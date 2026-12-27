@@ -28,16 +28,11 @@
 #include "C4Log.h"
 #endif
 
-#ifdef _WIN32
-#include <sys/utime.h>
-#include <shellapi.h>
-#else
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <utime.h>
 #include <fcntl.h>
 #include <unistd.h>
-#endif
 
 #include <StdSha1.h>
 #include <fcntl.h>
@@ -226,7 +221,7 @@ bool C4Group_MoveItem(const char *szSource, const char *szTarget1, bool fNoSort)
 	return true;
 }
 
-bool C4Group_DeleteItem(const char *szItem, bool fRecycle)
+bool C4Group_DeleteItem(const char *szItem)
 {
 	// Parameter check
 	if (!szItem || !szItem[0]) return false;
@@ -234,10 +229,7 @@ bool C4Group_DeleteItem(const char *szItem, bool fRecycle)
 	// simple item?
 	if (ItemExists(szItem))
 	{
-		if (fRecycle)
-			return EraseItemSafe(szItem);
-		else
-			return EraseItem(szItem);
+		return EraseItem(szItem);
 	}
 
 	// delete from parent
@@ -247,7 +239,7 @@ bool C4Group_DeleteItem(const char *szItem, bool fRecycle)
 
 	// Delete original file
 	if (!hParent.Open(szParentPath)
-		|| !hParent.DeleteEntry(GetFilename(szItem), fRecycle)
+		|| !hParent.DeleteEntry(GetFilename(szItem))
 		|| !hParent.Close()) return false;
 
 	return true;
@@ -560,25 +552,6 @@ C4GroupEntry::~C4GroupEntry()
 		}
 }
 
-#ifdef _WIN32
-
-void C4GroupEntry::Set(const DirectoryIterator &iter, const char *szPath)
-{
-	*this = {};
-	SCopy(iter.fdt.name, FileName, _MAX_FNAME);
-	Size = iter.fdt.size;
-	Time = static_cast<uint32_t>(iter.fdt.time_create);
-	SCopy(*iter, DiskPath, _MAX_PATH - 1);
-	Status = C4GRES_OnDisk;
-	Packed = false;
-	ChildGroup = false;
-	// Notice folder entries are not checked for ChildGroup status.
-	// This would cause extreme performance loss and be good for
-	// use in entry list display only.
-}
-
-#else
-
 void C4GroupEntry::Set(const DirectoryIterator &iter, const char *path)
 {
 	*this = {};
@@ -599,8 +572,6 @@ void C4GroupEntry::Set(const DirectoryIterator &iter, const char *path)
 	// This would cause extreme performance loss and be good for
 	// use in entry list display only.
 }
-
-#endif
 
 C4Group::C4Group()
 {
@@ -1604,32 +1575,7 @@ bool C4Group::Delete(const char *szFiles, bool fRecursive)
 	return true; // Would be nicer to return the file count and add up all counts from recursive actions...
 }
 
-// delete item to the recycle bin
-bool EraseItemSafe(const char *szFilename)
-{
-#ifdef _WIN32
-	char Filename[_MAX_PATH + 1];
-	SCopy(szFilename, Filename, _MAX_PATH);
-	Filename[SLen(Filename) + 1] = 0;
-	SHFILEOPSTRUCTA shs;
-	shs.hwnd = 0;
-	shs.wFunc = FO_DELETE;
-	shs.pFrom = Filename;
-	shs.pTo = nullptr;
-	shs.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT;
-	shs.fAnyOperationsAborted = false;
-	shs.hNameMappings = 0;
-	shs.lpszProgressTitle = nullptr;
-	return !SHFileOperationA(&shs);
-#elif defined(USE_SDL_MAINLOOP) && defined(C4ENGINE) && defined(__APPLE__)
-	bool sendFileToTrash(const char *filename);
-	return sendFileToTrash(szFilename);
-#else
-	return false;
-#endif
-}
-
-bool C4Group::DeleteEntry(const char *szFilename, bool fRecycle)
+bool C4Group::DeleteEntry(const char *szFilename)
 {
 	switch (Status)
 	{
@@ -1653,14 +1599,7 @@ bool C4Group::DeleteEntry(const char *szFilename, bool fRecycle)
 		char szPath[_MAX_PATH + 1];
 		FormatWithNull(szPath, "{}" DirSep "{}", +FileName, szFilename);
 
-		if (fRecycle)
-		{
-			if (!EraseItemSafe(szPath)) return false;
-		}
-		else
-		{
-			if (!EraseItem(szPath)) return false;
-		}
+		if (!EraseItem(szPath)) return false;
 		break;
 	}
 	return true;
@@ -1809,17 +1748,10 @@ bool C4Group::ExtractEntry(const char *szFilename, const char *szExtractTo)
 		if (!RenameItem(szTempFName, szTargetFName))
 			return Error("Extract: Cannot rename temporary file");
 		// Set output file time
-#ifdef _WIN32
-		_utimbuf tftime;
-		tftime.actime = pEntry->Time;
-		tftime.modtime = pEntry->Time;
-		_utime(szTargetFName, &tftime);
-#else
 		utimbuf tftime;
 		tftime.actime = pEntry->Time;
 		tftime.modtime = pEntry->Time;
 		utime(szTargetFName, &tftime);
-#endif
 		break;
 	case GRPF_Folder: // Copy item from folder to target
 		char szPath[_MAX_PATH + 1];
@@ -2040,96 +1972,6 @@ bool C4Group::FindNextEntry(const char *szWildCard,
 	if (fChild) *fChild = !!centry->ChildGroup;
 	return true;
 }
-
-#ifdef _WIN32
-
-bool C4Group::Add(const char *szFiles)
-{
-	bool fMove = false;
-
-	if (StdOutput) std::println("{}...", fMove ? "Moving" : "Adding");
-
-	// Add files & directories
-	char szFileName[_MAX_PATH + 1];
-	int iFileCount = 0;
-	long lAttrib = 0x037; // _A_ALL
-	struct _finddata_t fdt; intptr_t fdthnd;
-
-	// Process segmented path & search wildcards
-	char cSeparator = (SCharCount(';', szFiles) ? ';' : '|');
-	for (int cseg = 0; SCopySegment(szFiles, cseg, szFileName, cSeparator, _MAX_PATH); cseg++)
-		if ((fdthnd = _findfirst((char *)szFileName, &fdt)) >= 0)
-		{
-			do
-			{
-				if (fdt.attrib & lAttrib)
-				{
-					// ignore
-					if (fdt.name[0] == '.') continue;
-					// Compose item path
-					SCopy(szFiles, szFileName, _MAX_PATH); *GetFilename(szFileName) = 0;
-					SAppend(fdt.name, szFileName, _MAX_PATH);
-					// File count
-					iFileCount++;
-					// Process output & callback
-					if (StdOutput) std::println("{}", GetFilename(szFileName));
-					if (fnProcessCallback) fnProcessCallback(GetFilename(szFileName), 0); // cbytes/tbytes
-					// AddEntryOnDisk
-					AddEntryOnDisk(szFileName, nullptr, fMove);
-				}
-			} while (_findnext(fdthnd, &fdt) == 0);
-			_findclose(fdthnd);
-		}
-
-	if (StdOutput) std::println("{} file(s) {}.", iFileCount, fMove ? "moved" : "added");
-
-	return true;
-}
-
-bool C4Group::Move(const char *szFiles)
-{
-	bool fMove = true;
-
-	if (StdOutput) std::println("{}...", fMove ? "Moving" : "Adding");
-
-	// Add files & directories
-	char szFileName[_MAX_PATH + 1];
-	int iFileCount = 0;
-	long lAttrib = 0x037; // _A_ALL
-	struct _finddata_t fdt; intptr_t fdthnd;
-
-	// Process segmented path & search wildcards
-	char cSeparator = (SCharCount(';', szFiles) ? ';' : '|');
-	for (int cseg = 0; SCopySegment(szFiles, cseg, szFileName, cSeparator, _MAX_PATH); cseg++)
-		if ((fdthnd = _findfirst((char *)szFileName, &fdt)) >= 0)
-		{
-			do
-			{
-				if (fdt.attrib & lAttrib)
-				{
-					// ignore
-					if (fdt.name[0] == '.') continue;
-					// Compose item path
-					SCopy(szFiles, szFileName, _MAX_PATH); *GetFilename(szFileName) = 0;
-					SAppend(fdt.name, szFileName, _MAX_PATH);
-					// File count
-					iFileCount++;
-					// Process output & callback
-					if (StdOutput) std::println("{}", GetFilename(szFileName));
-					if (fnProcessCallback) fnProcessCallback(GetFilename(szFileName), 0); // cbytes/tbytes
-					// AddEntryOnDisk
-					AddEntryOnDisk(szFileName, nullptr, fMove);
-				}
-			} while (_findnext(fdthnd, &fdt) == 0);
-			_findclose(fdthnd);
-		}
-
-	if (StdOutput) std::println("{} file(s) {}.", iFileCount, fMove ? "moved" : "added");
-
-	return true;
-}
-
-#endif
 
 bool C4Group::Add(const char *szName, void *pBuffer, size_t iSize, bool fChild, bool fHoldBuffer, time_t iTime, bool fExecutable)
 {

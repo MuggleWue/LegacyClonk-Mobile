@@ -18,12 +18,6 @@
 
 #pragma once
 
-#ifdef _WIN32
-
-#include "C4Windows.h"
-
-#else
-
 #pragma pack(push, 2)
 typedef struct tagBITMAPFILEHEADER
 {
@@ -57,8 +51,6 @@ typedef struct tagRGBQUAD
 	uint8_t rgbRed;
 	uint8_t rgbReserved;
 } RGBQUAD, *LPRGBQUAD;
-
-#endif
 
 #pragma pack(push, def_pack, 1)
 

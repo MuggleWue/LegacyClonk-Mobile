@@ -19,7 +19,6 @@
 #include <C4FullScreen.h>
 
 #include <C4Application.h>
-#include <C4UserMessages.h>
 #include <C4Viewport.h>
 #include <C4Gui.h>
 #include <C4Network2.h>
@@ -31,294 +30,7 @@
 
 #include <format>
 
-#ifdef _WIN32
-#include "res/engine_resource.h"
-
-#include <windowsx.h>
-
-LRESULT APIENTRY FullScreenWinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-	// Process message
-	switch (uMsg)
-	{
-	case WM_TIMER:
-		if (wParam == SEC1_TIMER) { FullScreen.Sec1Timer(); }
-		return true;
-	case WM_DESTROY:
-		Application.Quit();
-		return 0;
-	case WM_CLOSE:
-		FullScreen.Close();
-		return 0;
-	case WM_KEYUP:
-		if (Game.DoKeyboardInput(wParam, KEYEV_Up, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), false, nullptr))
-			return 0;
-		break;
-	case WM_KEYDOWN:
-		if (Game.DoKeyboardInput(wParam, KEYEV_Down, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), !!(lParam & 0x40000000), nullptr))
-			return 0;
-		break;
-	case WM_SYSKEYDOWN:
-		if (wParam == VK_MENU) return 0; // ALT
-		if (Game.DoKeyboardInput(wParam, KEYEV_Down, Application.IsAltDown(), Application.IsControlDown(), Application.IsShiftDown(), !!(lParam & 0x40000000), nullptr))
-		{
-			// Remove handled message from queue to prevent Windows "standard" sound for unprocessed system message
-			MSG msg;
-			PeekMessage(&msg, hwnd, 0, 0, PM_REMOVE);
-			return 0;
-		}
-		if (wParam == VK_F10) return 0;
-		break;
-	case WM_CHAR:
-	{
-		char c[2];
-		c[0] = (char)wParam;
-		c[1] = 0;
-		// GUI: forward
-		if (Game.pGUI)
-			if (Game.pGUI->CharIn(c))
-				return 0;
-		return false;
-	}
-	case WM_LBUTTONDOWN:
-		Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDown, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr);
-		break;
-	case WM_LBUTTONUP:     Game.GraphicsSystem.MouseMove(C4MC_Button_LeftUp,      GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr); break;
-	case WM_RBUTTONDOWN:   Game.GraphicsSystem.MouseMove(C4MC_Button_RightDown,   GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr); break;
-	case WM_RBUTTONUP:     Game.GraphicsSystem.MouseMove(C4MC_Button_RightUp,     GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr); break;
-	case WM_LBUTTONDBLCLK: Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDouble,  GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr); break;
-	case WM_RBUTTONDBLCLK: Game.GraphicsSystem.MouseMove(C4MC_Button_RightDouble, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr); break;
-	case WM_MOUSEMOVE:     Game.GraphicsSystem.MouseMove(C4MC_Button_None,        GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam), wParam, nullptr); break;
-	case WM_MOUSEWHEEL:
-	{
-		POINT point = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
-		ScreenToClient(hwnd, &point);
-		Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel, point.x, point.y, wParam, nullptr);
-		break;
-	}
-	// Hide cursor in client area
-	case WM_SETCURSOR:
-		if (LOWORD(lParam) == HTCLIENT)
-		{
-			SetCursor(nullptr);
-		}
-		else
-		{
-			static HCURSOR arrowCursor{nullptr};
-			if (!arrowCursor) arrowCursor = LoadCursor(nullptr, IDC_ARROW);
-			SetCursor(arrowCursor);
-		}
-		break;
-	case WM_SIZE:
-	{
-		const auto width = LOWORD(lParam);
-		const auto height = HIWORD(lParam);
-
-		const auto oldActive = Application.Active;
-		Application.Active = (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED);
-
-		if (width != 0 && height != 0)
-		{
-			const auto &window = *reinterpret_cast<C4FullScreen *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
-			if (window.GetRenderWindow())
-			{
-				::SetWindowPos(window.GetRenderWindow(), nullptr, 0, 0, width, height, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOREDRAW | SWP_NOZORDER);
-			}
-
-			Application.SetResolution(width, height);
-		}
-
-		if (Application.DDraw)
-		{
-			if (!oldActive && Application.Active) Application.DDraw->RestoreDeviceObjects();
-			else if (oldActive && !Application.Active) Application.DDraw->InvalidateDeviceObjects();
-		}
-	}
-		break;
-	case WM_ACTIVATEAPP:
-		if (Config.Graphics.UseDisplayMode == DisplayMode::Fullscreen && !wParam)
-		{
-			ShowWindow(hwnd, SW_SHOWMINIMIZED);
-		}
-		return 0;
-	}
-
-	return CStdWindow::DefaultWindowProc(hwnd, uMsg, wParam, lParam);
-}
-
-void C4FullScreen::CharIn(const char *c) { Game.pGUI->CharIn(c); }
-
-bool C4FullScreen::Init(CStdApp *const app, const char *const title, const C4Rect &bounds, CStdWindow *const parent)
-{
-	if (!CStdWindow::Init(app, title, bounds, parent))
-	{
-		return false;
-	}
-
-	RECT rect;
-	GetClientRect(hWindow, &rect);
-
-	hRenderWindow = CreateWindowEx(
-		0,
-		L"STATIC",
-		nullptr,
-		WS_CHILD,
-		0, 0, rect.right - rect.left, rect.bottom - rect.top,
-		hWindow, nullptr, app->hInstance, nullptr);
-
-	ShowWindow(hRenderWindow, SW_SHOW);
-	return true;
-}
-
-void C4FullScreen::Clear()
-{
-	if (hRenderWindow)
-	{
-		DestroyWindow(hRenderWindow);
-		hRenderWindow = nullptr;
-	}
-
-	CStdWindow::Clear();
-}
-
-void C4FullScreen::SetSize(const unsigned int cx, const unsigned int cy)
-{
-	CStdWindow::SetSize(cx, cy);
-
-	if (hRenderWindow)
-	{
-		// Also resize child window
-		SetWindowPos(hRenderWindow, nullptr, 0, 0, cx, cy, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_NOREDRAW | SWP_NOZORDER);
-	}
-}
-
-WNDCLASSEX C4FullScreen::GetWindowClass(const HINSTANCE instance) const
-{
-	return {
-		.cbSize = sizeof(WNDCLASSEX),
-		.style = CS_DBLCLKS,
-		.lpfnWndProc = &FullScreenWinProc,
-		.cbClsExtra = 0,
-		.cbWndExtra = 0,
-		.hInstance = instance,
-		.hIcon = LoadIcon(instance, MAKEINTRESOURCE(IDI_00_C4X)),
-		.hCursor = nullptr,
-		.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BACKGROUND),
-		.lpszMenuName = nullptr,
-		.lpszClassName = L"C4FullScreen",
-		.hIconSm = LoadIcon(instance, MAKEINTRESOURCE(IDI_00_C4X))
-	};
-}
-
-#elif defined(USE_X11)
-
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
-#include <X11/XKBlib.h>
-
-void C4FullScreen::HandleMessage(XEvent &e)
-{
-	// Parent handling
-	CStdWindow::HandleMessage(e);
-
-	switch (e.type)
-	{
-	case KeyPress:
-	{
-		// Do not take into account the state of the various modifiers and locks
-		// we don't need that for keyboard control
-		uint32_t key = XkbKeycodeToKeysym(e.xany.display, e.xkey.keycode, 0, 0);
-		Game.DoKeyboardInput(key, KEYEV_Down, Application.IsAltDown(), Application.IsControlDown(), Application.IsShiftDown(), false, nullptr);
-		break;
-	}
-	case KeyRelease:
-	{
-		uint32_t key = XkbKeycodeToKeysym(e.xany.display, e.xkey.keycode, 0, 0);
-		Game.DoKeyboardInput(key, KEYEV_Up, e.xkey.state & Mod1Mask, e.xkey.state & ControlMask, e.xkey.state & ShiftMask, false, nullptr);
-		break;
-	}
-	case ButtonPress:
-	{
-		static int last_left_click, last_right_click;
-		switch (e.xbutton.button)
-		{
-		case Button1:
-			if (timeGetTime() - last_left_click < 400)
-			{
-				Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDouble,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-				last_left_click = 0;
-			}
-			else
-			{
-				Game.GraphicsSystem.MouseMove(C4MC_Button_LeftDown,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-				last_left_click = timeGetTime();
-			}
-			break;
-		case Button2:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_MiddleDown,
-				e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-			break;
-		case Button3:
-			if (timeGetTime() - last_right_click < 400)
-			{
-				Game.GraphicsSystem.MouseMove(C4MC_Button_RightDouble,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-				last_right_click = 0;
-			}
-			else
-			{
-				Game.GraphicsSystem.MouseMove(C4MC_Button_RightDown,
-					e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-				last_right_click = timeGetTime();
-			}
-			break;
-		case Button4:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel,
-				e.xbutton.x, e.xbutton.y, e.xbutton.state + (short(32) << 16), nullptr);
-			break;
-		case Button5:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel,
-				e.xbutton.x, e.xbutton.y, e.xbutton.state + (short(-32) << 16), nullptr);
-			break;
-		default:
-			break;
-		}
-	}
-	break;
-	case ButtonRelease:
-		switch (e.xbutton.button)
-		{
-		case Button1:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_LeftUp, e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-			break;
-		case Button2:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_MiddleUp, e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-			break;
-		case Button3:
-			Game.GraphicsSystem.MouseMove(C4MC_Button_RightUp, e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-			break;
-		default:
-			break;
-		}
-		break;
-	case MotionNotify:
-		Game.GraphicsSystem.MouseMove(C4MC_Button_None, e.xbutton.x, e.xbutton.y, e.xbutton.state, nullptr);
-		break;
-	case FocusIn:
-		Application.Active = true;
-		break;
-	case FocusOut: case UnmapNotify:
-		Application.Active = false;
-		break;
-	case ConfigureNotify:
-		Application.SetResolution(e.xconfigure.width, e.xconfigure.height);
-		break;
-	}
-}
-
-#elif defined(USE_SDL_MAINLOOP)
+#if defined(USE_SDL_MAINLOOP)
 // SDL version
 
 namespace
@@ -448,9 +160,8 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 	}
 }
 
-#endif // _WIN32, USE_X11, USE_SDL_MAINLOOP
+#endif // USE_SDL_MAINLOOP
 
-#ifndef _WIN32
 void C4FullScreen::CharIn(const char *c)
 {
 	if (Game.pGUI)
@@ -458,7 +169,6 @@ void C4FullScreen::CharIn(const char *c)
 		Game.pGUI->CharIn(TextEncodingConverter.SystemToClonk(c).c_str());
 	}
 }
-#endif
 
 C4FullScreen::C4FullScreen()
 {
@@ -472,11 +182,7 @@ C4FullScreen::~C4FullScreen()
 
 bool C4FullScreen::Init(CStdApp *const app)
 {
-#ifdef _WIN32
-	return Init(app, STD_PRODUCT);
-#else
 	return CStdWindow::Init(app, STD_PRODUCT);
-#endif
 }
 
 void C4FullScreen::Close()

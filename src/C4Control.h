@@ -336,7 +336,7 @@ enum C4ControlEMObjectAction
 {
 	EMMO_Move,      // move objects by offset
 	EMMO_Enter,     // enter objects into iTargetObj
-	EMMO_Duplicate, // duplicate objects at same position; reset EditCursor
+	EMMO_Duplicate, // duplicate objects at same position
 	EMMO_Script,    // execute Script
 	EMMO_Remove,    // remove objects
 	EMMO_Exit,      // exit objects

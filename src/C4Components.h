@@ -20,8 +20,6 @@
 
 // Component File Names
 
-#define C4CFN_Editor "Editor.exe"
-
 #define C4CFN_Material  "Material.c4g"
 #define C4CFN_Sound     "Sound.c4g"
 #define C4CFN_Graphics  "Graphics.c4g"
@@ -42,10 +40,6 @@
 #define C4CFN_DefCore        "DefCore.txt"
 #define C4CFN_ObjectInfoCore "ObjectInfo.txt"
 #define C4CFN_ParticleCore   "Particle.txt"
-#define C4CFN_UpdateCore     "AutoUpdate.txt"
-#define C4CFN_UpdateEntries  "GRPUP_Entries.txt"
-
-#define C4CFN_UpdateProgram "c4group"
 
 #define C4CFN_Map              "Map.bmp"
 #define C4CFN_Landscape        "Landscape.bmp"

@@ -35,25 +35,24 @@
 
 #include <StdFile.h>
 
-#ifdef _WIN32
-#include "StdRegistry.h"
-#elif defined(__linux__)
+#if defined(__linux__)
 #include <clocale>
 #endif
 
-#ifndef _WIN32
 #include <sys/stat.h>
-#endif
 
 #include <format>
 
 bool isGermanSystem()
 {
-#ifdef _WIN32
-	if (PRIMARYLANGID(GetUserDefaultLangID()) == LANG_GERMAN) return true;
-#elif defined(__APPLE__) and defined(C4ENGINE)
-	extern bool isGerman();
-	if (isGerman()) return true;
+#if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+	// asks the system for the language on all mobile platforms
+	if (SDL_Locale *const locales{SDL_GetPreferredLocales()}; locales)
+	{
+		const bool isGerman{locales->language && SEqual(locales->language, "de")};
+		SDL_free(locales);
+		return isGerman;
+	}
 #elif defined(__linux__)
 	if (strstr(std::setlocale(LC_MESSAGES, nullptr), "de")) return true;
 #endif
@@ -78,9 +77,7 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(s(LogPath),         "LogPath",        "",  false, true));
 	pComp->Value(mkNamingAdapt(s(PlayerPath),      "PlayerPath",     "",  false, true));
 	pComp->Value(mkNamingAdapt(s(DefinitionPath),  "DefinitionPath", "",  false, true));
-#ifdef _WIN32
-	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "%APPDATA%\\LegacyClonk",                        false, true));
-#elif defined(__linux__)
+#if defined(__linux__)
 	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "$HOME/.legacyclonk",                            false, true));
 #elif defined(__APPLE__)
 	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "$HOME/Library/Application Support/LegacyClonk", false, true));
@@ -115,9 +112,7 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(Preloading,           "Preloading",           true));
 #endif
 
-#ifndef _WIN32
 	pComp->Value(mkNamingAdapt(ThreadPoolThreadCount, "ThreadPoolThreadCount", 8));
-#endif
 }
 
 #ifdef C4ENGINE
@@ -143,7 +138,6 @@ void C4ConfigDeveloper::ConsoleScriptStrictnessWrapper::CompileFunc(StdCompiler 
 
 void C4ConfigDeveloper::CompileFunc(StdCompiler *pComp)
 {
-	pComp->Value(mkNamingAdapt(AutoFileReload, "AutoFileReload", true, false, true));
 	pComp->Value(mkNamingAdapt(ConsoleScriptStrictness, "ConsoleScriptStrictness", ConsoleScriptStrictnessWrapper{ConsoleScriptStrictnessWrapper::MaxStrictSentinel}));
 }
 
@@ -182,7 +176,6 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(NoAlphaAdd,           "NoAlphaAdd",           false));
 	pComp->Value(mkNamingAdapt(PointFiltering,       "PointFiltering",       false));
 	pComp->Value(mkNamingAdapt(NoBoxFades,           "NoBoxFades",           false));
-	pComp->Value(mkNamingAdapt(NoAcceleration,       "NoAcceleration",       false));
 	pComp->Value(mkNamingAdapt(TexIndent,            "TexIndent",            0));
 	pComp->Value(mkNamingAdapt(BlitOffset,           "BlitOffset",           0));
 	pComp->Value(mkNamingAdapt(AllowedBlitModes,     "AllowedBlitModes",     C4GFXBLIT_ALL));
@@ -205,12 +198,6 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 		{"Window", DisplayMode::Window}
 	};
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<int>(UseDisplayMode, DisplayModes), "DisplayMode", DisplayMode::Fullscreen, false, true));
-
-#ifdef _WIN32
-	pComp->Value(mkNamingAdapt(Maximized,   "Maximized",   false, false, true));
-	pComp->Value(mkNamingAdapt(PositionX,   "PositionX",   0,     false, true));
-	pComp->Value(mkNamingAdapt(PositionY,   "PositionY",   0,     false, true));
-#endif
 
 	pComp->Value(mkNamingAdapt(ShowFolderMaps, "ShowFolderMaps", true));
 	pComp->Value(mkNamingAdapt(UseShaderGamma, "UseShaderGamma", true));
@@ -260,10 +247,7 @@ void C4ConfigNetwork::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(s(ServerAddress),          "ServerAddress",          C4CFG_LeagueServer, false, true));
 	pComp->Value(mkNamingAdapt(UseAlternateServer,        "UseAlternateServer",     false,  false, true));
 	pComp->Value(mkNamingAdapt(s(AlternateServerAddress), "AlternateServerAddress", C4CFG_LeagueServer, false, true));
-	pComp->Value(mkNamingAdapt(s(UpdateServerAddress),    "UpdateServerAddress",    C4CFG_UpdateServer));
 	pComp->Value(mkNamingAdapt(s(LastPassword),           "LastPassword",           "Wipf", false, true));
-	pComp->Value(mkNamingAdapt(AutomaticUpdate,           "EnableAutomaticUpdate",  true));
-	pComp->Value(mkNamingAdapt(LastUpdateTime,            "LastUpdateTime",         0,    false, true));
 	pComp->Value(mkNamingAdapt(AsyncMaxWait,              "AsyncMaxWait",           2,    false, true));
 
 	pComp->Value(mkNamingAdapt(s(PuncherAddress), "PuncherAddress", DefaultPuncherServer, false, true));
@@ -323,13 +307,7 @@ void C4ConfigGamepad::Reset()
 void C4ConfigControls::CompileFunc(StdCompiler *pComp, bool fKeysOnly)
 {
 #ifndef USE_CONSOLE
-#ifdef _WIN32
-#define KEY(win, x, sdl) win
-#elif defined(USE_X11)
-#define KEY(win, x, sdl) x
-#else
 #define KEY(win, x, sdl) sdl
-#endif
 
 	bool fGer = isGermanSystem();
 
@@ -423,10 +401,6 @@ void C4ConfigLogging::CompileFunc(StdCompiler *const comp)
 	comp->Value(Network2UPnP);
 	comp->Value(Playback);
 	comp->Value(PNGFile);
-
-#ifdef WITH_GLIB
-	comp->Value(GLib);
-#endif
 }
 #endif
 
@@ -451,17 +425,8 @@ bool C4Config::Load(bool forceWorkingDirectory, const char *szConfigFile)
 {
 	try
 	{
-#ifdef _WIN32
-		// Windows: Default load from registry, if no explicit config file is specified
-		if (!szConfigFile)
 		{
-			StdCompilerConfigRead CfgRead(HKEY_CURRENT_USER, "Software\\" C4CFG_Company "\\" C4CFG_Product);
-			CfgRead.Compile(*this);
-		}
-		else
-#endif
-		{
-			// Nonwindows or explicit config file: Determine filename to load config from
+			// Determine filename to load config from
 			StdStrBuf filename;
 			if (szConfigFile)
 			{
@@ -522,18 +487,12 @@ bool C4Config::Load(bool forceWorkingDirectory, const char *szConfigFile)
 	General.DeterminePaths(forceWorkingDirectory);
 #ifdef C4ENGINE
 	AdaptToCurrentVersion();
-#ifdef _WIN32
-	bool fWinSock = AcquireWinSock();
-#endif
 	if (SEqual(Network.LocalName.getData(), "Unknown"))
 	{
 		char LocalName[25 + 1]; *LocalName = 0;
 		gethostname(LocalName, 25);
 		if (*LocalName) Network.LocalName.Copy(LocalName);
 	}
-#ifdef _WIN32
-	if (fWinSock) ReleaseWinSock();
-#endif
 #endif
 	General.DefaultLanguage();
 #ifdef C4ENGINE
@@ -574,15 +533,6 @@ bool C4Config::Save()
 {
 	try
 	{
-#ifdef _WIN32
-		if (!ConfigFilename.getLength())
-		{
-			// Windows: Default save to registry, if it wasn't loaded from file
-			StdCompilerConfigWrite CfgWrite(HKEY_CURRENT_USER, "Software\\" C4CFG_Company "\\" C4CFG_Product);
-			CfgWrite.Decompile(*this);
-		}
-		else
-#endif
 		{
 			StdStrBuf filename;
 			if (ConfigFilename.getLength())
@@ -603,10 +553,8 @@ bool C4Config::Save()
 			IniWrite.Decompile(*this);
 			const std::string output{IniWrite.getOutput()};
 			StdStrBuf{output.c_str(), output.size(), false}.SaveToFile(filename.getData());
-#ifndef _WIN32
 			// The file contains login data, so other users of the device must not read it
 			chmod(filename.getData(), S_IRUSR | S_IWUSR);
-#endif
 		}
 	}
 	catch ([[maybe_unused]] const StdCompiler::Exception &e)
@@ -621,16 +569,7 @@ bool C4Config::Save()
 
 void C4ConfigGeneral::DeterminePaths(bool forceWorkingDirectory)
 {
-#ifdef _WIN32
-	// Exe path
-	if (GetModuleFileNameA(nullptr, ExePath, CFG_MaxString))
-	{
-		TruncatePath(ExePath); AppendBackslash(ExePath);
-	}
-	// Temp path
-	GetTempPathA(CFG_MaxString, TempPath);
-	if (TempPath[0]) AppendBackslash(TempPath);
-#elif defined(__linux__)
+#if defined(__linux__)
 #ifdef C4ENGINE
 	GetParentPath(Application.Location, ExePath);
 #else
@@ -816,11 +755,7 @@ bool C4Config::Init()
 const char *C4Config::GetSubkeyPath(const char *strSubkey)
 {
 	static char key[1024 + 1];
-#ifdef _WIN32
-	FormatWithNull(key, "Software\\{}\\{}\\{}", +C4CFG_Company, +C4CFG_Product, strSubkey);
-#else
 	SCopy(strSubkey, key, 1024);
-#endif
 	return key;
 }
 
@@ -922,7 +857,6 @@ std::uint8_t C4Config::GetCharsetCode(const char *const charset) noexcept
 	return 0; // ANSI_CHARSET
 }
 
-
 std::int32_t C4Config::GetCharsetCodePage(const char *const charset) noexcept
 {
 	// Match charset name to WinGDI codes
@@ -946,11 +880,6 @@ std::int32_t C4Config::GetCharsetCodePage(const char *const charset) noexcept
 
 void C4Config::ExpandEnvironmentVariables(char *strPath, int iMaxLen)
 {
-#ifdef _WIN32
-	char buf[_MAX_PATH + 1];
-	ExpandEnvironmentStringsA(strPath, buf, _MAX_PATH);
-	SCopy(buf, strPath, iMaxLen);
-#else // __linux__ or __APPLE___
 	StdStrBuf home(getenv("HOME"), false);
 	char *rest;
 	if (home && (rest = const_cast<char *>(SSearch(strPath, "$HOME"))) && (SLen(strPath) - 5 + home.getLength() <= iMaxLen))
@@ -959,7 +888,6 @@ void C4Config::ExpandEnvironmentVariables(char *strPath, int iMaxLen)
 		memmove(rest + home.getLength() - SLen("$HOME"), rest, SLen(rest) + 1);
 		strncpy(rest - SLen("$HOME"), home.getData(), home.getLength());
 	}
-#endif
 }
 
 #ifdef C4ENGINE
@@ -1000,7 +928,6 @@ void C4Config::AdaptToCurrentVersion()
 
 		migrate(Network.ServerAddress, "league.clonkspot.org:80", C4CFG_LeagueServer);
 		migrate(Network.AlternateServerAddress, "league.clonkspot.org:80", C4CFG_FallbackServer);
-		migrate(Network.UpdateServerAddress, "update.clonkspot.org/lc/update", C4CFG_UpdateServer);
 		migrate(Network.PuncherAddress, "clonk.de:11115", C4ConfigNetwork::DefaultPuncherServer);
 
 		// enable shaders
