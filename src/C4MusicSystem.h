@@ -52,6 +52,7 @@ private:
 	{
 		const std::string name;
 		bool enabled = false;
+		bool unplayable = false;
 
 		Song() = delete;
 		Song(const std::string &name) : name{name} {}
@@ -62,7 +63,7 @@ private:
 	};
 
 	std::list<Song> songs;
-	const Song *mostRecentlyPlayed{};
+	Song *mostRecentlyPlayed{};
 
 	// Valid when a song is currently playing
 	std::unique_ptr<const char[]> playingFileContents;
@@ -73,7 +74,7 @@ private:
 
 	void ClearPlayingSong();
 	void ClearSongs();
-	const Song *FindSong(const std::string &name) const;
+	Song *FindSong(const std::string &name);
 	void LoadDir(const char *path);
 	void LoadMoreMusic();
 };

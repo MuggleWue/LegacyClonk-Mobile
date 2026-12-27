@@ -59,6 +59,11 @@ Then start `./clonk` there. To stop the dedicated server, type `/quit`.
 
 Remark: In order to join network games with other players (who use release binaries) your `System.c4g` needs to match the one from the host. It can be obtained from [Releases](https://github.com/legacyclonk/LegacyClonk/releases/latest).
 
+## Music and sounds
+
+The apps play music and sounds with SDL2_mixer. On iOS they follow the silent mode and leave the music of other apps alone, on Sailfish OS the volume keys control them, and in the background they pause.
+MIDI music of the game content is replaced by recordings when an app is packed, see [tools/music](tools/music/README.md).
+
 ## App icon
 
 <img src="docs/website/icon.png" alt="App icon" width="96">

@@ -61,7 +61,7 @@ void C4MusicSystem::Play(const char *const songname, const bool loop)
 	// Music disabled by user or scenario?
 	if (!(Game.IsMusicEnabled || (!Game.IsRunning && GetCfgMusicEnabled()))) return;
 
-	const Song *newSong = nullptr;
+	Song *newSong = nullptr;
 
 	// Play specified song
 	if (songname && songname[0])
@@ -75,12 +75,12 @@ void C4MusicSystem::Play(const char *const songname, const bool loop)
 		std::vector<Song *> enabledSongs;
 		for (auto &song : songs)
 		{
-			if (song.enabled && &song != mostRecentlyPlayed) enabledSongs.emplace_back(&song);
+			if (song.enabled && !song.unplayable && &song != mostRecentlyPlayed) enabledSongs.emplace_back(&song);
 		}
 		// No songs? Then play most recently played song again if it is enabled
 		if (enabledSongs.empty())
 		{
-			if (mostRecentlyPlayed && mostRecentlyPlayed->enabled) newSong = mostRecentlyPlayed;
+			if (mostRecentlyPlayed && mostRecentlyPlayed->enabled && !mostRecentlyPlayed->unplayable) newSong = mostRecentlyPlayed;
 		}
 		// If there are enabled songs, randomly select one of them
 		else
@@ -115,6 +115,8 @@ void C4MusicSystem::Play(const char *const songname, const bool loop)
 	catch (const std::runtime_error &e)
 	{
 		LogNTr(spdlog::level::err, "Cannot play music file {}: {}", newSong->name, e.what());
+		// Otherwise Execute would load the file again in every frame
+		newSong->unplayable = true;
 		ClearPlayingSong();
 		return;
 	}
@@ -308,20 +310,20 @@ void C4MusicSystem::ClearSongs()
 	songs.clear();
 }
 
-auto C4MusicSystem::FindSong(const std::string &name) const -> const Song *
+auto C4MusicSystem::FindSong(const std::string &name) -> Song *
 {
 	// Try exact path
-	auto pathIt = std::find_if(songs.cbegin(), songs.cend(),
+	auto pathIt = std::find_if(songs.begin(), songs.end(),
 		[&](const auto &song) { return name == song.name; });
-	if (pathIt != songs.cend()) return &*pathIt;
+	if (pathIt != songs.end()) return &*pathIt;
 
 	// Try exact filename
-	auto filenameIt = std::find_if(songs.cbegin(), songs.cend(),
+	auto filenameIt = std::find_if(songs.begin(), songs.end(),
 		[&](const auto &song) { return name == GetFilename(song.name.c_str()); });
-	if (filenameIt != songs.cend()) return &*filenameIt;
+	if (filenameIt != songs.end()) return &*filenameIt;
 
 	// Try all known extensions
-	for (const auto &song : songs)
+	for (auto &song : songs)
 	{
 		const auto songFilename = GetFilename(song.name.c_str());
 		if (std::any_of(std::cbegin(MusicFileExtensions), std::cend(MusicFileExtensions),
