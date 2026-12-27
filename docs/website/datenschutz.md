@@ -17,6 +17,7 @@ Diese Erklärung gilt für die App LegacyClonk Mobile und für diese Internetsei
 - Es gibt keine Werbung, kein Tracking und keine Analysedienste. Zum Spielen brauchst du kein Konto.
 - Deine Spieler, Spielstände und Einstellungen liegen auf deinem Gerät.
 - Daten verlassen dein Gerät nur, wenn du die Netzwerkfunktionen nutzt. Welche das sind, steht unten.
+- Die App für iPhone und iPad spielt nur im lokalen Netzwerk und schickt keine Daten an Server.
 
 ## Verantwortlich
 
@@ -52,7 +53,7 @@ Diese Verbindung ist nicht verschlüsselt. Andere im gleichen Netzwerk können C
 
 ## Funktionen über das Internet
 
-**Nicht jede Fassung der App enthält alle diese Funktionen. Fehlt eine Funktion in deiner App, werden dafür auch keine Daten übertragen.**
+**Diese Funktionen gibt es nur auf Android und Sailfish OS. Die App für iPhone und iPad hat sie nicht.**
 
 Für diese Funktionen verbindet sich die App mit Servern, die nicht mir gehören. Dabei sehen die Betreiber immer die IP-Adresse deines Geräts, weil ohne sie keine Verbindung möglich ist. Wie lange sie Daten speichern, bestimmen die Betreiber. Ich habe keinen Zugriff darauf.
 

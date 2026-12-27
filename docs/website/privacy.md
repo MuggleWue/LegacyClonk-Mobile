@@ -17,6 +17,7 @@ This policy applies to the app LegacyClonk Mobile and to these web pages.
 - There are no ads, no tracking and no analytics services. You do not need an account to play.
 - Your players, saved games and settings are stored on your device.
 - Data only leaves your device when you use the network features. They are listed below.
+- The app for iPhone and iPad only plays in the local network and sends no data to servers.
 
 ## Controller
 
@@ -52,7 +53,7 @@ This connection is not encrypted. Others in the same network can read chat messa
 
 ## Features that use the internet
 
-**Not every edition of the app has all of these features. If a feature is missing in your app, no data is transmitted for it.**
+**These features only exist on Android and Sailfish OS. The app for iPhone and iPad does not have them.**
 
 For these features, the app connects to servers that do not belong to me. Their operators always see the IP address of your device, because no connection is possible without it. The operators decide how long they store data. I have no access to it.
 
