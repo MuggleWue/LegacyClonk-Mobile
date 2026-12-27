@@ -39,6 +39,9 @@ CStdApp::~CStdApp()
 
 void CStdApp::Init(const int argc, char **const argv)
 {
+	// On Android, the app is loaded in another thread than the one that runs the game
+	mainThread = std::this_thread::get_id();
+
 	setlocale(LC_ALL, "");
 	setlocale(LC_NUMERIC, "C");
 
@@ -71,6 +74,8 @@ void CStdApp::Init(const int argc, char **const argv)
 #if defined(USE_SDL_MAINLOOP)
 	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+	// Tilting the device is not a game controller
+	SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0");
 	// The strip for the way to the home screen gets less visible, and needs two swipes
 	SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
 	try

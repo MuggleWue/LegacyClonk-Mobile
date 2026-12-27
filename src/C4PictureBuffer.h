@@ -16,6 +16,8 @@
 
 #pragma once
 
+#ifndef USE_CONSOLE
+
 #include "StdGL.h"
 
 // Used where the framebuffer of the window has drawbacks:
@@ -53,3 +55,5 @@ private:
 	int width{0}, height{0};
 	bool failed{false};
 };
+
+#endif

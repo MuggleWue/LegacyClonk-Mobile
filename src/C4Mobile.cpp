@@ -46,6 +46,7 @@ float DisplayScale{0.0f};
 float PixelScale{1.0f}; // pixels per logical unit
 bool TouchInput{true};
 const void *TextInputOwner{nullptr};
+std::string FolderError;
 
 #ifdef LC_PLATFORM_ANDROID
 // Calls call(env, activity, class) for the activity of the app
@@ -178,11 +179,16 @@ bool C4Mobile::PrepareFolders()
 	}
 	catch (const fs::filesystem_error &e)
 	{
-		SDL_LogCritical(SDL_LOG_CATEGORY_APPLICATION, "Cannot prepare the folders: %s", e.what());
+		FolderError = std::string{"Cannot prepare the folders: "} + e.what();
 		return false;
 	}
 #endif
 	return true;
+}
+
+const std::string &C4Mobile::GetFolderError()
+{
+	return FolderError;
 }
 
 const C4SafeInsets &C4Mobile::GetSafeInsets()

@@ -76,15 +76,18 @@ namespace
 
 		// Enlarged pictures keep even, sharp pixels; only the edge between two pixels is smoothed.
 		// This is a plain linear filter for pictures that are not enlarged.
-		vec4 sharpTexture(sampler2D source, vec2 position, float softness)
+		vec2 sharpPosition(vec2 size, vec2 position, float softness)
 		{
-			vec2 size = vec2(textureSize(source, 0));
 			vec2 pixel = position * size;
 			vec2 width = clamp(fwidth(pixel), vec2(softness), vec2(1.0));
 			vec2 edge = floor(pixel + 0.5);
 			pixel = edge + clamp((pixel - edge) / width, -0.5, 0.5);
-			return textureLod(source, pixel / size, 0.0);
+			return pixel / size;
 		}
+
+		// No function: some drivers do not know the size of a sampler that was passed as a parameter.
+		#define sharpTexture(source, position, softness) \
+			textureLod(source, sharpPosition(vec2(textureSize(source, 0)), position, softness), 0.0)
 
 		vec3 applyGamma(vec3 c)
 		{

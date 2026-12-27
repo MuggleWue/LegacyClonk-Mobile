@@ -46,6 +46,11 @@ C4Config Config;
 #define HAVE_EXECINFO_H
 #endif
 
+#ifdef __ANDROID__
+// Of the system: they write the crash report that developers and the Play Store get
+static struct sigaction systemHandlers[NSIG];
+#endif
+
 static void crash_handler(int signo)
 {
 	int logfd = STDERR_FILENO;
@@ -79,8 +84,27 @@ static void crash_handler(int signo)
 		backtrace_symbols_fd(stack, count, logfd);
 #endif
 
+#ifdef __ANDROID__
+	// The instruction that crashed runs again after this, so the report shows the right place
+	sigaction(signo, &systemHandlers[signo], nullptr);
+	if (signo == SIGABRT) raise(signo);
+#else
 	signal(signo, SIG_DFL);
 	raise(signo);
+#endif
+}
+
+// Nobody sees the output of an app. Without this, it would seem to crash.
+static void ShowStartupError(const std::string &message)
+{
+	fprintf(stderr, "%s\n", message.c_str());
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+	if (!message.empty())
+	{
+		SDL_LogCritical(SDL_LOG_CATEGORY_APPLICATION, "%s", message.c_str());
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, STD_PRODUCT, message.c_str(), nullptr);
+	}
+#endif
 }
 
 static void restart(char *argv[])
@@ -101,6 +125,15 @@ int main(int argc, char *argv[])
 		return C4XRV_Failure;
 	}
 	// Set up debugging facilities
+#ifdef __ANDROID__
+	for (const int signo : {SIGBUS, SIGILL, SIGSEGV, SIGABRT, SIGFPE})
+	{
+		struct sigaction action{};
+		action.sa_handler = crash_handler;
+		action.sa_flags = SA_ONSTACK;
+		sigaction(signo, &action, &systemHandlers[signo]);
+	}
+#else
 	signal(SIGBUS,  crash_handler);
 	signal(SIGILL,  crash_handler);
 	signal(SIGSEGV, crash_handler);
@@ -108,8 +141,13 @@ int main(int argc, char *argv[])
 	signal(SIGINT,  crash_handler);
 	signal(SIGQUIT, crash_handler);
 	signal(SIGFPE,  crash_handler);
+#endif
 #ifndef USE_CONSOLE
-	if (!C4Mobile::PrepareFolders()) return C4XRV_Failure;
+	if (!C4Mobile::PrepareFolders())
+	{
+		ShowStartupError(C4Mobile::GetFolderError());
+		return C4XRV_Failure;
+	}
 #endif
 
 	// Init application
@@ -119,14 +157,16 @@ int main(int argc, char *argv[])
 	}
 	catch (const CStdApp::StartupException &e)
 	{
+		ShowStartupError(e.what());
 		Application.Clear();
-		fprintf(stderr, "%s\n", e.what());
 
 		return C4XRV_Failure;
 	}
 
 	// Execute application
 	Application.Run();
+	// Something was missing for the start menu
+	if (const std::string error{Application.LogSystem.GetFatalErrorString()}; !error.empty()) ShowStartupError(error);
 	// free app stuff
 	Application.Clear();
 	if (Application.restartAtEnd) restart(argv);

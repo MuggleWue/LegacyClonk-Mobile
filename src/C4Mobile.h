@@ -42,6 +42,7 @@ bool IsDisplayHidden();
 // The game writes into a folder of its own, which is made the working directory. Links to the game data, which may be
 // read-only, are put there. Does nothing in builds for tests on a computer.
 bool PrepareFolders();
+const std::string &GetFolderError(); // why it has failed
 // Pixels per density-independent point, as set by the system for the display
 float GetDisplayScale();
 // Asks the system again. Returns whether it has changed, e.g. because the device has been unfolded.

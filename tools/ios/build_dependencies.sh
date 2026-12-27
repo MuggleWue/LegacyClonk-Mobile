@@ -54,6 +54,11 @@ build() # name version src [cmake arguments]
 # Apple wants an explanation for each access to Bluetooth (part of HIDAPI) and motion sensors that
 # an app contains, even if it is not used. Game controllers work without.
 SDL2_OPTIONS=(-DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_HIDAPI=OFF -DSDL_SENSOR=OFF)
+patch_sdl2() # src
+{
+	# The same goes for using the motion sensors as a joystick
+	sed -i.orig '/^#define SDL_JOYSTICK_iOS_ACCELEROMETER$/d; /^#import <CoreMotion/d' "$1/src/joystick/iphoneos/SDL_mfijoystick.m"
+}
 # No OpenSSL: the app may only contain encryption of the system, or Apple wants papers for it.
 # It only plays over the local network, which needs none.
 CURL_OPTIONS=(-DCURL_ENABLE_SSL=OFF -DCURL_DISABLE_HTTP_AUTH=ON)

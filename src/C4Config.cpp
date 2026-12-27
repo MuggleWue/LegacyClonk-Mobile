@@ -43,9 +43,16 @@
 
 #include <format>
 
+#if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+// The global Config is created while the program is loaded. On Android, SDL cannot talk to the system yet then,
+// and the attempt ends the app. The defaults are determined again by C4Config::Load.
+static bool canAskSystem{false};
+#endif
+
 bool isGermanSystem()
 {
 #if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+	if (!canAskSystem) return false;
 	// asks the system for the language on all mobile platforms
 	if (SDL_Locale *const locales{SDL_GetPreferredLocales()}; locales)
 	{
@@ -759,6 +766,9 @@ void C4ConfigGeneral::DefaultLanguage()
 
 bool C4Config::Init()
 {
+#if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+	canAskSystem = true;
+#endif
 	return true;
 }
 
