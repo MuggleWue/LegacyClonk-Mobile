@@ -1675,7 +1675,7 @@ void C4Network2::HandleJoinData(const C4PacketJoinData &rPkt)
 	ResDynamic = rPkt.getDynamicCore();
 	iDynamicTick = rPkt.getStartCtrlTick();
 	// initialize control
-	Game.Control.ControlRate = rPkt.Parameters.ControlRate;
+	Game.Control.ControlRate = BoundBy<int32_t>(rPkt.Parameters.ControlRate, 1, C4MaxControlRate);
 	pControl->Init(rPkt.getClientID(), false, rPkt.getStartCtrlTick(), pLocalClient->isActivated(), Status.getCtrlMode(), this);
 	pControl->CopyClientList(Game.Parameters.Clients);
 	// set local core
@@ -1847,7 +1847,7 @@ void C4Network2::OnClientConnect(C4Network2Client *pClient, C4Network2IOConnecti
 
 		// notice lobby (doesn't do anything atm?)
 		C4GameLobby::MainDlg *pDlg = GetLobby();
-		if (isLobbyActive()) pDlg->OnClientConnect(pClient->getClient(), pConn);
+		if (isLobbyActive() && pDlg) pDlg->OnClientConnect(pClient->getClient(), pConn);
 	}
 
 	// discover resources

@@ -39,6 +39,8 @@ using CURLS = void;
 using CURLS = struct Curl_share;
 #endif
 
+struct curl_slist;
+
 class C4HTTPClient
 {
 private:
@@ -46,6 +48,13 @@ private:
 	{
 		void operator()(CURLS *share);
 	};
+
+	struct HeaderListDeleter
+	{
+		void operator()(curl_slist *list);
+	};
+
+	using HeaderList = std::unique_ptr<curl_slist, HeaderListDeleter>;
 
 public:
 	using Headers = std::unordered_map<std::string_view, std::string_view>;
@@ -143,7 +152,8 @@ public:
 
 private:
 	C4Task::Hot<Result> RequestAsync(Request request, ProgressCallback progressCallback, Headers headers, bool post);
-	C4CurlSystem::EasyHandle PrepareRequest(const Request &request, Headers headers, bool post);
+	// The header list has to exist as long as the handle is used
+	C4CurlSystem::EasyHandle PrepareRequest(const Request &request, Headers headers, bool post, HeaderList &headerList);
 
 	static std::size_t WriteFunction(char *ptr, std::size_t, std::size_t nmemb, void *userData);
 	static int XferInfoFunction(void *userData, std::int64_t downloadTotal, std::int64_t downloadNow, std::int64_t, std::int64_t);

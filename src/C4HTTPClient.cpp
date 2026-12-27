@@ -26,6 +26,7 @@
 static constexpr long C4HTTPQueryTimeout{20}; // (s)
 static constexpr long C4HTTPQueryLowSpeedTime{20}; // (s)
 static constexpr long C4HTTPQueryLowSpeedLimit{30}; // (bytes)
+static constexpr std::size_t C4HTTPMaxAnswerSize{32 * 1024 * 1024}; // (bytes)
 
 template<typename T, typename... Args> requires (sizeof...(Args) >= 1)
 static decltype(auto) ThrowIfFailed(T &&result, Args &&...args)
@@ -67,6 +68,11 @@ C4HTTPClient::Uri::String &C4HTTPClient::Uri::String::operator=(String &&other) 
 void C4HTTPClient::CURLSDeleter::operator()(CURLS *const share)
 {
 	curl_share_cleanup(share);
+}
+
+void C4HTTPClient::HeaderListDeleter::operator()(curl_slist *const list)
+{
+	curl_slist_free_all(list);
 }
 
 void C4HTTPClient::Uri::CURLUDeleter::operator()(CURLU * const uri)
@@ -157,7 +163,8 @@ C4Task::Hot<C4HTTPClient::Result> C4HTTPClient::PostAsync(Request request, Progr
 
 C4Task::Hot<C4HTTPClient::Result> C4HTTPClient::RequestAsync(Request request, const ProgressCallback progressCallback, Headers headers, const bool post)
 {
-	auto curl = PrepareRequest(request, std::move(headers), post);
+	HeaderList headerList;
+	auto curl = PrepareRequest(request, std::move(headers), post, headerList);
 
 	StdBuf result;
 
@@ -182,7 +189,7 @@ C4Task::Hot<C4HTTPClient::Result> C4HTTPClient::RequestAsync(Request request, co
 	}
 }
 
-C4CurlSystem::EasyHandle C4HTTPClient::PrepareRequest(const Request &request, Headers headers, const bool post)
+C4CurlSystem::EasyHandle C4HTTPClient::PrepareRequest(const Request &request, Headers headers, const bool post, HeaderList &headerList)
 {
 	C4CurlSystem::EasyHandle curl{ThrowIfFailed(curl_easy_init(), "curl_easy_init failed")};
 
@@ -196,6 +203,9 @@ C4CurlSystem::EasyHandle C4HTTPClient::PrepareRequest(const Request &request, He
 	curl_easy_setopt(curl.get(), CURLOPT_COOKIEFILE, "");
 	curl_easy_setopt(curl.get(), CURLOPT_SHARE, shareHandle.get());
 	curl_easy_setopt(curl.get(), CURLOPT_FOLLOWLOCATION, 1L);
+	// the address can come from other players, so don't allow to read local files, for example
+	curl_easy_setopt(curl.get(), CURLOPT_PROTOCOLS_STR, "http,https");
+	curl_easy_setopt(curl.get(), CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
 
 	const char *const charset{C4Config::GetCharsetCodeName(Config.General.LanguageCharset)};
 
@@ -203,7 +213,13 @@ C4CurlSystem::EasyHandle C4HTTPClient::PrepareRequest(const Request &request, He
 	headers["Accept-Language"] = Config.General.LanguageEx;
 	headers.erase("User-Agent");
 
-	curl_slist *headerList{nullptr};
+	const auto addHeader = [&headerList](const std::string &header)
+	{
+		// (the list stays the same, only its first element changes from null)
+		curl_slist *const list{ThrowIfFailed(curl_slist_append(headerList.get(), header.c_str()), "curl_slist_append failed")};
+		headerList.release();
+		headerList.reset(list);
+	};
 
 	if (post)
 	{
@@ -214,12 +230,12 @@ C4CurlSystem::EasyHandle C4HTTPClient::PrepareRequest(const Request &request, He
 		if (!headers.count("Content-Type"))
 		{
 			static constexpr auto defaultType = "text/plain; encoding=";
-			headerList = curl_slist_append(headerList, std::format("Content-Type: {}{}", defaultType, charset).c_str());
+			addHeader(std::format("Content-Type: {}{}", defaultType, charset));
 		}
 
 			   // Disable the Expect: 100-Continue header which curl automaticallY
 			   // adds for POST requests.
-		headerList = curl_slist_append(headerList, "Expect:");
+		addHeader("Expect:");
 	}
 
 	for (const auto &[key, value] : headers)
@@ -227,10 +243,10 @@ C4CurlSystem::EasyHandle C4HTTPClient::PrepareRequest(const Request &request, He
 		std::string header{key};
 		header += ": ";
 		header += value;
-		headerList = curl_slist_append(headerList, header.c_str());
+		addHeader(header);
 	}
 
-	curl_easy_setopt(curl.get(), CURLOPT_HTTPHEADER, headerList);
+	curl_easy_setopt(curl.get(), CURLOPT_HTTPHEADER, headerList.get());
 
 	return curl;
 }
@@ -240,6 +256,8 @@ std::size_t C4HTTPClient::WriteFunction(char *const ptr, std::size_t, const std:
 	auto &buf = *reinterpret_cast<StdBuf *>(userData);
 
 	const std::size_t oldSize{buf.getSize()};
+	// writing less than requested aborts the transfer
+	if (nmemb > C4HTTPMaxAnswerSize - oldSize) return 0;
 	buf.Append(ptr, nmemb);
 	return buf.getSize() - oldSize;
 }

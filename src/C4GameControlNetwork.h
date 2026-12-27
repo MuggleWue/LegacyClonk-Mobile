@@ -287,7 +287,7 @@ public:
 		: eDelivery(eDelivery), Ctrl(Ctrl) {}
 
 protected:
-	enum C4ControlDeliveryType eDelivery;
+	enum C4ControlDeliveryType eDelivery{CDT_Queue};
 	C4IDPacket Ctrl;
 
 public:
