@@ -105,9 +105,6 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 		-Werror=type-limits
 	)
 	add_compile_options(-Wno-overloaded-virtual -Wno-unused-parameter -Wno-missing-field-initializers)
-
-	# Fused multiply-add rounds differently, so it could desynchronize network games between devices
-	add_compile_options(-ffp-contract=off)
 elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 	add_compile_options(-Wall -Wextra)
 
@@ -124,10 +121,10 @@ elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 	)
 
 	add_compile_options(-Wno-overloaded-virtual -Wno-unused-parameter -Wno-missing-designated-field-initializers -Wno-missing-field-initializers)
-
-	# Fused multiply-add rounds differently, so it could desynchronize network games between devices
-	add_compile_options(-ffp-contract=off)
 endif ()
+
+# Fused multiply-add rounds differently, so it could desynchronize network games between devices
+add_compile_options(-ffp-contract=off)
 
 # Adds the lines of file LIST_FILE to variable TARGET_LIST
 function(append_filelist TARGET_LIST LIST_FILE)

@@ -26,6 +26,6 @@ function (add_test_target TEST_NAME)
 endfunction ()
 
 add_test_target(DamagedFiles
-	SOURCES src/C4Config.cpp src/C4Group.cpp src/C4InputValidation.cpp src/C4Update.cpp
+	SOURCES src/C4Config.cpp src/C4Group.cpp src/C4InputValidation.cpp src/StdBitmap.cpp
 	LIBRARIES standard)
 target_compile_definitions(test_DamagedFiles PRIVATE USE_CONSOLE)
