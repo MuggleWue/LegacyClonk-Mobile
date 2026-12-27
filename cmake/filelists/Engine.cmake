@@ -97,6 +97,8 @@ src/C4GameSave.h
 src/C4GameVersion.h
 src/C4GraphicsResource.cpp
 src/C4GraphicsResource.h
+src/C4Glass.cpp
+src/C4Glass.h
 src/C4GraphicsSystem.cpp
 src/C4GraphicsSystem.h
 src/C4Group.cpp
@@ -348,6 +350,7 @@ src/StdFont.cpp
 src/StdFont.h
 src/StdGL.cpp
 src/StdGL.h
+src/StdGLES.h
 src/StdGLCtx.cpp
 src/StdJpeg.h
 src/StdMarkup.cpp

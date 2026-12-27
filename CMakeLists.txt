@@ -448,14 +448,14 @@ if (NOT USE_WIC)
 	target_link_libraries(clonk JPEG::JPEG)
 endif ()
 
-# Link OpenGL and GLEW
+# Link OpenGL ES
 if (NOT USE_CONSOLE)
-	find_package(OpenGL REQUIRED)
-	if (NOT TARGET OpenGL::GLU)
-		message(FATAL_ERROR "Cannot find GLU library")
+	if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+		target_link_libraries(clonk "-framework OpenGLES")
+	else ()
+		find_library(GLES_LIBRARY NAMES GLESv3 GLESv2 REQUIRED)
+		target_link_libraries(clonk ${GLES_LIBRARY})
 	endif ()
-	find_package(GLEW REQUIRED)
-	target_link_libraries(clonk OpenGL::GL OpenGL::GLU GLEW::GLEW)
 endif ()
 
 # Link libpng

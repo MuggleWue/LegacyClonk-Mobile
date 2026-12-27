@@ -171,7 +171,7 @@ public:
 	int PositionY;
 #endif
 	bool ShowFolderMaps; // if true, folder maps are shown
-	bool UseShaderGamma; // whether to use shader-based gamma correction
+	bool GlassEffects; // blur the background of menus
 
 	void CompileFunc(StdCompiler *pComp);
 };
