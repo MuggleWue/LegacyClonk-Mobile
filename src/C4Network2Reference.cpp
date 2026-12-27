@@ -76,6 +76,7 @@ void C4Network2Reference::InitLocal(C4Game *pGame)
 	NetpuncherGameID = pGame->Network.getNetpuncherGameID();
 	NetpuncherAddr = pGame->Network.getNetpuncherAddr();
 	Game.Set();
+	Release.CopyValidated(C4RELEASE);
 
 	// Addresses
 	for (const auto &addr : pGame->Clients.getLocal()->getNetClient()->getAddresses())
@@ -105,16 +106,35 @@ void C4Network2Reference::CompileFunc(StdCompiler *pComp)
 
 	pComp->Value(mkNamingAdapt(NetpuncherGameID,                                   "NetpuncherID",      C4NetpuncherID(), false, false));
 	pComp->Value(mkNamingAdapt(NetpuncherAddr,                                     "NetpuncherAddr",    "", false, false));
+	pComp->Value(mkNamingAdapt(Release,                                            "Release",           "", false, false));
+}
+
+bool C4Network2Reference::isSameRelease() const
+{
+	if (!(Game == C4GameVersion())) return false;
+	// Releases of the app may differ with the same version of the engine
+	return !Release.getLength() || !*C4RELEASE || SEqual(Release.getData(), C4RELEASE);
+}
+
+std::string C4Network2Reference::getReleaseText() const
+{
+	const C4GameVersion own;
+	return Game == own && !isSameRelease() ? Release.getData() : Game.GetString();
+}
+
+std::string C4Network2Reference::getOwnReleaseText() const
+{
+	const C4GameVersion own;
+	return Game == own && !isSameRelease() ? C4RELEASE : own.GetString();
 }
 
 int32_t C4Network2Reference::getSortOrder() const // Don't go over 100, because that's for the masterserver...
 {
-	C4GameVersion verThis;
 	int iOrder = 0;
 	// Official server
 	if (isOfficialServer() && !Config.Network.UseAlternateServer) iOrder += 50;
 	// Joinable
-	if (isJoinAllowed() && (getGameVersion() == verThis)) iOrder += 25;
+	if (isJoinAllowed() && isSameRelease()) iOrder += 25;
 	// League game
 	if (Parameters.isLeague()) iOrder += 5;
 	// In lobby

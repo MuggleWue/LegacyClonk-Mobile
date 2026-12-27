@@ -30,6 +30,7 @@
 #include "C4GuiResource.h"
 #include "C4GuiTabular.h"
 
+#include <algorithm>
 #include <cassert>
 #include <format>
 
@@ -119,12 +120,51 @@ void C4StartupNetListEntry::ClearRef()
 	sRefClientAddress.Clear();
 	fIsEnabled = true;
 	fIsImportant = false;
+	fIsLocal = false;
+	tReference = 0;
+}
+
+void C4StartupNetListEntry::Expire()
+{
+	fExpired = true;
+	iTimeout = 1;
+	SetVisibility(false);
+}
+
+void C4StartupNetListEntry::SetLocalNetworkState(const bool fConnected, const int32_t iGames, const int32_t iPlayers)
+{
+	const std::string text{
+		!fConnected ? LoadResStr(C4ResStrTableKey::IDS_NET_LOCALNET_NONE) :
+		iGames ? LoadResStr(C4ResStrTableKey::IDS_NET_INFOGAMES, static_cast<int>(iGames), static_cast<int>(iPlayers)) :
+		std::string{LoadResStr(C4ResStrTableKey::IDS_NET_LOCALNET_SEARCH)}};
+	if (eQueryType == NRQT_LocalNetwork && text == sInfoText[1].getData()) return;
+	eQueryType = NRQT_LocalNetwork;
+	iSortOrder = SO_LocalNetwork;
+	pIcon->SetIcon(!fConnected ? C4GUI::Ico_Disconnect : iGames ? C4GUI::Ico_Host : C4GUI::Ico_NetWait);
+	pIcon->SetAnimated(false, 0);
+	pIcon->SetBounds(rctIconSmall);
+	sInfoText[0].Copy(GetQueryTypeName(eQueryType));
+	sInfoText[1].Copy(text.c_str());
+	UpdateSmallState(); UpdateText();
+}
+
+bool C4StartupNetListEntry::IsRecentLocalGame(const C4NetIO::addr_t &addr) const
+{
+	if (!IsLocalGame() || time(nullptr) >= tReference + C4NetGameDiscoveryInterval - 1) return false;
+	// (the addresses in the reference have no scope)
+	C4Network2HostAddress host{addr.GetHost()};
+	host.SetScopeId(0);
+	return std::ranges::any_of(pRef->getAddresses(), [&host](const C4Network2Address &refAddr)
+	{
+		return refAddr.GetAddr().GetHost() == host;
+	});
 }
 
 const char *C4StartupNetListEntry::GetQueryTypeName(QueryType eQueryType)
 {
 	switch (eQueryType)
 	{
+	case NRQT_LocalNetwork:
 	case NRQT_GameDiscovery: return LoadResStr(C4ResStrTableKey::IDS_NET_QUERY_LOCALNET);
 	case NRQT_Masterserver:  return LoadResStr(C4ResStrTableKey::IDS_NET_QUERY_MASTERSRV);
 	case NRQT_DirectJoin:    return LoadResStr(C4ResStrTableKey::IDS_NET_QUERY_DIRECTJOIN);
@@ -161,7 +201,13 @@ void C4StartupNetListEntry::SetRefQuery(const char *szAddress, enum QueryType eQ
 	pRefClient->SetNotify(&Application.InteractiveThread);
 	// masterserver: always on top
 	if (eQueryType == NRQT_Masterserver)
-		iSortOrder = 100;
+		iSortOrder = SO_Masterserver;
+	// local network: the entry for the search tells enough; show only games
+	if (eQueryType == NRQT_GameDiscovery)
+	{
+		SetVisibility(false);
+		pList->UpdateElementPositions();
+	}
 	// register proc
 	C4InteractiveThread &Thread = Application.InteractiveThread;
 	Thread.AddProc(pRefClient);
@@ -207,6 +253,8 @@ bool C4StartupNetListEntry::Execute()
 		// any other item is just removed - return value marks this
 		return false;
 	}
+	// a host in the local network that cannot be asked is none (or is found by another address)
+	if (fError && eQueryType == NRQT_GameDiscovery) return false;
 	// failed without a timer. Nothing to be done about it.
 	if (fError) { OnRequestFailed(); return true; }
 	// updates need to be done for references being retrieved only
@@ -244,6 +292,7 @@ bool C4StartupNetListEntry::OnReference()
 	// successful?
 	if (!pRefClient->isSuccess())
 	{
+		if (eQueryType == NRQT_GameDiscovery) return false;
 		// couldn't get references
 		SetError(pRefClient->GetError(), TT_RefReqWait);
 		return true;
@@ -254,9 +303,10 @@ bool C4StartupNetListEntry::OnReference()
 	C4Network2Reference **ppNewRefs = nullptr; int32_t iNewRefCount;
 	if (!pRefClient->GetReferences(ppNewRefs, iNewRefCount))
 	{
+		delete[] ppNewRefs;
+		if (eQueryType == NRQT_GameDiscovery) return false;
 		// References could be retrieved but not read
 		SetError(LoadResStr(C4ResStrTableKey::IDS_NET_ERR_REFINVALID), TT_RefReqWait);
-		delete[] ppNewRefs;
 		return true;
 	}
 	if (!iNewRefCount)
@@ -268,11 +318,11 @@ bool C4StartupNetListEntry::OnReference()
 	else
 	{
 		// Grab references, count players
-		C4StartupNetListEntry *pNewRefEntry = this; int iPlayerCount = 0;
+		int iPlayerCount = 0;
 		for (int i = 0; i < iNewRefCount; i++)
 		{
-			pNewRefEntry = AddReference(ppNewRefs[i], pNewRefEntry->GetNextLower(ppNewRefs[i]->getSortOrder()));
 			iPlayerCount += ppNewRefs[i]->Parameters.PlayerInfos.GetActivePlayerCount(false);
+			AddReference(ppNewRefs[i], eQueryType == NRQT_GameDiscovery);
 		}
 		// Update text accordingly
 		sInfoText[1].Copy(LoadResStr(C4ResStrTableKey::IDS_NET_INFOGAMES, static_cast<int>(iNewRefCount), iPlayerCount).c_str());
@@ -326,7 +376,7 @@ bool C4StartupNetListEntry::OnReference()
 		return true;
 	}
 	// non-masterserver
-	if (iNewRefCount)
+	if (iNewRefCount || eQueryType == NRQT_GameDiscovery)
 	{
 		// this item has been "converted" into the references - remove without further feedback
 		return false;
@@ -337,7 +387,7 @@ bool C4StartupNetListEntry::OnReference()
 	return true;
 }
 
-C4GUI::Element *C4StartupNetListEntry::GetNextLower(int32_t sortOrder)
+C4GUI::Element *C4StartupNetListEntry::GetNextLower(C4GUI::ListBox *const pList, const int32_t sortOrder)
 {
 	// search list for the next element of a lower sort order
 	for (C4GUI::Element *pElem = pList->GetFirst(); pElem; pElem = pElem->GetNext())
@@ -346,7 +396,7 @@ C4GUI::Element *C4StartupNetListEntry::GetNextLower(int32_t sortOrder)
 		if (pEntry->iSortOrder < sortOrder)
 			return pElem;
 	}
-	// none found: insert at start
+	// none found: insert at end
 	return nullptr;
 }
 
@@ -437,12 +487,14 @@ void C4StartupNetListEntry::AddStatusIcon(C4GUI::Icons eIcon, const char *szTool
 	++iInfoIconCount;
 }
 
-void C4StartupNetListEntry::SetReference(C4Network2Reference *pRef)
+void C4StartupNetListEntry::SetReference(C4Network2Reference *pRef, const bool fLocal)
 {
 	// safety: clear previous
 	ClearRef();
 	// set info
 	this->pRef = pRef;
+	fIsLocal = fLocal;
+	tReference = time(nullptr);
 	int32_t iIcon = pRef->getIcon();
 	if (!Inside<int32_t>(iIcon, 0, C4StartupScenSel_IconCount - 1)) iIcon = C4StartupScenSel_DefaultIcon_Scenario;
 	pIcon->SetFacet(C4Startup::Get()->Graphics.fctScenSelIcons.GetPhase(iIcon));
@@ -461,7 +513,7 @@ void C4StartupNetListEntry::SetReference(C4Network2Reference *pRef)
 		const std::string duration{std::format("{:02}:{:02}:{:02}", pRef->getTime() / 3600, (pRef->getTime() % 3600) / 60, pRef->getTime() % 60)};
 		sInfoText[1].Append(" - "); sInfoText[1].Append(duration.c_str());
 	}
-	sInfoText[2].Copy(LoadResStr(C4ResStrTableKey::IDS_DESC_VERSION, pRef->getGameVersion().GetString()).c_str());
+	sInfoText[2].Copy(LoadResStr(C4ResStrTableKey::IDS_DESC_VERSION, pRef->getReleaseText()).c_str());
 	sInfoText[3].Copy(std::format("{}: {}", LoadResStr(C4ResStrTableKey::IDS_CTL_COMMENT), pRef->getComment()).c_str());
 	// password
 	if (pRef->isPasswordNeeded())
@@ -490,13 +542,17 @@ void C4StartupNetListEntry::SetReference(C4Network2Reference *pRef)
 	// list participating player names
 	sInfoText[4].Copy(std::format("{}: {}", LoadResStr(C4ResStrTableKey::IDS_CTL_PLAYER), iPlrCnt ? pRef->Parameters.PlayerInfos.GetActivePlayerNames(false).getData() : LoadResStr(C4ResStrTableKey::IDS_CTL_NONE)).c_str());
 	// disabled if join is not possible for some reason
-	C4GameVersion verThis;
-	if (!pRef->isJoinAllowed() || !(pRef->getGameVersion() == verThis))
+	if (!pRef->isJoinAllowed() || !pRef->isSameRelease())
 	{
 		fIsEnabled = false;
 	}
+	// another version: say so where it is always visible
+	if (!pRef->isSameRelease())
+	{
+		sInfoText[1].Copy(LoadResStr(C4ResStrTableKey::IDS_NET_INFOOTHERVERSION, pRef->getReleaseText(), pRef->getOwnReleaseText()).c_str());
+	}
 	// store sort order
-	iSortOrder = pRef->getSortOrder();
+	iSortOrder = pRef->getSortOrder() + (fIsLocal ? SO_LocalGames : 0);
 	// all references expire after a while
 	SetTimeout(TT_Reference);
 	UpdateSmallState(); UpdateText();
@@ -522,7 +578,7 @@ void C4StartupNetListEntry::SetTimeout(TimeoutType eTimeout)
 	switch (eTimeout)
 	{
 	case TT_RefReqWait: iTime = (eQueryType == NRQT_Masterserver) ? C4NetMasterServerQueryInterval : C4NetErrorRefTimeout; break;
-	case TT_Reference: iTime = C4NetReferenceTimeout; break;
+	case TT_Reference: iTime = fIsLocal ? C4NetLocalReferenceTimeout : C4NetReferenceTimeout; break;
 	case TT_Masterserver: iTime = C4NetMasterServerQueryInterval; break;
 	case TT_Refresh: iTime = 1; break; // refresh ASAP
 	};
@@ -530,8 +586,9 @@ void C4StartupNetListEntry::SetTimeout(TimeoutType eTimeout)
 	iTimeout = time(nullptr) + iTime;
 }
 
-C4StartupNetListEntry *C4StartupNetListEntry::AddReference(C4Network2Reference *pAddRef, C4GUI::Element *pInsertBefore)
+C4StartupNetListEntry *C4StartupNetListEntry::AddReference(C4Network2Reference *pAddRef, const bool fLocal)
 {
+	bool fSelect{false};
 	// check list whether the same reference has been added already
 	for (C4GUI::Element *pElem = pList->GetFirst(); pElem; pElem = pElem->GetNext())
 	{
@@ -544,14 +601,29 @@ C4StartupNetListEntry *C4StartupNetListEntry::AddReference(C4Network2Reference *
 			&& pEntry->IsSameAddress(pAddRef)
 			&& (pEntry->GetReference()->getStartTime() <= pAddRef->getStartTime()))
 		{
+			// A game found both in the local network and on the internet is
+			// listed as local game: that is the shorter way.
+			if (pEntry->IsLocalGame() && !fLocal)
+			{
+				delete pAddRef;
+				return pEntry;
+			}
+			if (fLocal && !pEntry->IsLocalGame())
+			{
+				// replace the entry, because it is in the wrong group
+				fSelect = pList->GetSelectedItem() == pEntry;
+				pEntry->Expire();
+				continue;
+			}
 			// update existing entry
-			pEntry->SetReference(pAddRef);
+			pEntry->SetReference(pAddRef, fLocal);
 			return pEntry;
 		}
 	}
 	// no update - just add
-	C4StartupNetListEntry *pNewRefEntry = new C4StartupNetListEntry(pList, pInsertBefore, pNetDlg);
-	pNewRefEntry->SetReference(pAddRef);
+	C4StartupNetListEntry *pNewRefEntry = new C4StartupNetListEntry(pList, GetNextLower(pList, pAddRef->getSortOrder() + (fLocal ? SO_LocalGames : 0)), pNetDlg);
+	pNewRefEntry->SetReference(pAddRef, fLocal);
+	if (fSelect) pList->SelectEntry(pNewRefEntry, false);
 	pNetDlg->OnReferenceEntryAdd(pNewRefEntry);
 	return pNewRefEntry;
 }
@@ -559,7 +631,7 @@ C4StartupNetListEntry *C4StartupNetListEntry::AddReference(C4Network2Reference *
 bool C4StartupNetListEntry::IsSameHost(const C4Network2Reference *pRef2)
 {
 	// not if ref has not been retrieved yet
-	if (!pRef) return false;
+	if (!pRef || fExpired) return false;
 	C4Client *pHost1 = pRef->Parameters.Clients.getHost();
 	C4Client *pHost2 = pRef2->Parameters.Clients.getHost();
 	if (!pHost1 || !pHost2) return false;
@@ -636,9 +708,10 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	iButtonWidth *= 3;
 	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 0, true);
 	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(caMain.GetHeight() / 7), 0, 0);
-	int32_t iButtonAreaWdt = caButtonArea.GetWidth() * 7 / 8;
-	iButtonWidth = std::min<int32_t>(iButtonWidth, (iButtonAreaWdt - 8 * iButtonIndent) / 4);
-	iButtonIndent = (iButtonAreaWdt - 4 * iButtonWidth) / 8;
+	const int32_t iButtonCount{C4ConfigNetwork::InternetGames ? 5 : 4};
+	int32_t iButtonAreaWdt = caButtonArea.GetWidth() * (C4ConfigNetwork::InternetGames ? 19 : 14) / (C4ConfigNetwork::InternetGames ? 20 : 16);
+	iButtonWidth = std::min<int32_t>(iButtonWidth, (iButtonAreaWdt - 2 * iButtonCount * iButtonIndent) / iButtonCount);
+	iButtonIndent = (iButtonAreaWdt - iButtonCount * iButtonWidth) / (2 * iButtonCount);
 	C4GUI::ComponentAligner caButtons(caButtonArea.GetCentered(iButtonAreaWdt, iButtonHeight), iButtonIndent, 0);
 	C4GUI::ComponentAligner caLeftBtnArea(caMain.GetFromLeft(iSideSize), std::min<int32_t>(caMain.GetWidth() / 20, (iSideSize - C4GUI_IconExWdt) / 2), caMain.GetHeight() / 40);
 	C4GUI::ComponentAligner caConfigArea(caMain.GetFromRight(iSideSize), std::min<int32_t>(caMain.GetWidth() / 20, (iSideSize - C4GUI_IconExWdt) / 2), caMain.GetHeight() / 40);
@@ -706,10 +779,14 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	}
 
 	// config area
-	btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnInternet);
-	btnInternet->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHINTERNETGAME));
-	btnInternet->SetText(LoadResStr(C4ResStrTableKey::IDS_CTL_INETSERVER));
-	AddElement(btnInternet);
+	if (C4ConfigNetwork::InternetGames)
+	{
+		btnInternet = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnInternet);
+		btnInternet->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHINTERNETGAME));
+		btnInternet->SetText(LoadResStr(C4ResStrTableKey::IDS_CTL_INETSERVER));
+		AddElement(btnInternet);
+	}
+	else btnInternet = nullptr;
 	btnRecord = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(Config.General.Record ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff, caConfigArea.GetFromTop(iIconSize, iIconSize), '\0', &C4StartupNetDlg::OnBtnRecord);
 	btnRecord->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_RECORD));
 	btnRecord->SetText(LoadResStr(C4ResStrTableKey::IDS_CTL_RECORD));
@@ -723,8 +800,13 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	btnRefresh->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_RELOAD_DESC));
 	AddElement(btnJoin = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_JOINGAME_BTN), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnJoinGameBtn));
 	btnJoin->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_JOINGAME_DESC));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnCreateGameBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME_DESC));
+	if (C4ConfigNetwork::InternetGames)
+	{
+		AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnCreateGameBtn));
+		btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_NEWGAME_DESC));
+	}
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupNetDlg>(LoadResStr(C4ResStrTableKey::IDS_NET_NEWLOCALGAME), caButtons.GetFromLeft(iButtonWidth), &C4StartupNetDlg::OnCreateLocalGameBtn));
+	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_NEWLOCALGAME_DESC));
 
 	// initial dlg mode
 	UpdateDlgMode();
@@ -733,7 +815,10 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	SetFocus(GetDlgModeFocusControl(), false);
 
 	// initialize discovery
-	DiscoverClient.Init(Config.Network.PortDiscovery);
+	if (!DiscoverClient.Init(Config.Network.PortDiscovery))
+	{
+		LogNTr(spdlog::level::warn, LoadResStr(C4ResStrTableKey::IDS_NET_NODISCOVERY_DESC, DiscoverClient.GetError() ? DiscoverClient.GetError() : ""));
+	}
 	DiscoverClient.StartDiscovery();
 	iGameDiscoverInterval = C4NetGameDiscoveryInterval;
 
@@ -772,6 +857,7 @@ void C4StartupNetDlg::OnShown()
 	// callback when shown: Start searching for games
 	fIgnoreUpdate = false;
 	C4StartupDlg::OnShown();
+	UpdateLocalNetwork();
 	UpdateList();
 	UpdateMasterserver();
 	OnSec1Timer();
@@ -785,6 +871,7 @@ void C4StartupNetDlg::OnClosed(bool fOK)
 	// dlg abort: return to main screen
 	pGameSelList->SelectNone(false);
 	delete pMasterserverClient; pMasterserverClient = nullptr;
+	delete pLocalNetwork; pLocalNetwork = nullptr;
 	if (!fOK) DoBack();
 }
 
@@ -849,20 +936,35 @@ void C4StartupNetDlg::OnBtnRecord(C4GUI::Control *btn)
 	btnRecord->SetIcon((Config.General.Record = !Config.General.Record) ? C4GUI::Ico_Ex_RecordOn : C4GUI::Ico_Ex_RecordOff);
 }
 
+void C4StartupNetDlg::UpdateLocalNetwork()
+{
+	if (!pLocalNetwork)
+		pLocalNetwork = new C4StartupNetListEntry(pGameSelList, pGameSelList->GetFirst(), this);
+	int32_t iGames{0}, iPlayers{0};
+	for (C4GUI::Element *pElem = pGameSelList->GetFirst(); pElem; pElem = pElem->GetNext())
+	{
+		const C4StartupNetListEntry *const pEntry{static_cast<C4StartupNetListEntry *>(pElem)};
+		if (!pEntry->IsLocalGame()) continue;
+		++iGames;
+		iPlayers += pEntry->GetReference()->Parameters.PlayerInfos.GetActivePlayerCount(false);
+	}
+	pLocalNetwork->SetLocalNetworkState(iGames || !C4NetIO::GetBroadcastAddresses().empty(), iGames, iPlayers);
+}
+
 void C4StartupNetDlg::UpdateMasterserver()
 {
 	// update button icon to current state
-	btnInternet->SetIcon(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff);
+	if (btnInternet) btnInternet->SetIcon(Config.Network.MasterServerSignUp ? C4GUI::Ico_Ex_InternetOn : C4GUI::Ico_Ex_InternetOff);
 	// creates masterserver object if masterserver is enabled; destroy otherwise
-	if (!Config.Network.MasterServerSignUp == !pMasterserverClient) return;
-	if (!Config.Network.MasterServerSignUp)
+	if (!Config.Network.IsInternetSearch() == !pMasterserverClient) return;
+	if (!Config.Network.IsInternetSearch())
 	{
 		delete pMasterserverClient;
 		pMasterserverClient = nullptr;
 	}
 	else
 	{
-		pMasterserverClient = new C4StartupNetListEntry(pGameSelList, nullptr, this);
+		pMasterserverClient = new C4StartupNetListEntry(pGameSelList, C4StartupNetListEntry::GetNextLower(pGameSelList, C4StartupNetListEntry::SO_Masterserver), this);
 		pMasterserverClient->SetRefQuery(Config.Network.GetLeagueServerAddress(), C4StartupNetListEntry::NRQT_Masterserver);
 	}
 }
@@ -905,8 +1007,15 @@ void C4StartupNetDlg::UpdateList(bool fGotReference)
 	C4NetIO::addr_t Discover;
 	while (DiscoverClient.PopDiscover(Discover))
 	{
+		// a host is found by each of its addresses: ask it only once
+		bool fKnown{false};
+		for (pElem = pGameSelList->GetFirst(); pElem && !fKnown; pElem = pElem->GetNext())
+			fKnown = static_cast<C4StartupNetListEntry *>(pElem)->IsRecentLocalGame(Discover);
+		if (fKnown) continue;
 		AddReferenceQuery(Discover.ToString().c_str(), C4StartupNetListEntry::NRQT_GameDiscovery);
 	}
+
+	UpdateLocalNetwork();
 
 	// check whether view needs to be collapsed or uncollapsed
 	if (fIsCollapsed && fAnyRemoval)
@@ -954,7 +1063,7 @@ void C4StartupNetDlg::UpdateDlgMode()
 {
 	DlgMode eMode = GetDlgMode();
 	// buttons for game joining only visible in game list mode
-	btnInternet->SetVisibility(eMode == SNDM_GameList);
+	if (btnInternet) btnInternet->SetVisibility(eMode == SNDM_GameList);
 	btnRecord->SetVisibility(eMode == SNDM_GameList);
 	btnJoin->SetVisibility(eMode == SNDM_GameList);
 	btnRefresh->SetVisibility(eMode == SNDM_GameList);
@@ -1030,16 +1139,21 @@ bool C4StartupNetDlg::DoOK()
 	if (pRef)
 	{
 		// version mismatch
-		C4GameVersion verThis;
-		if (!(pRef->getGameVersion() == verThis))
+		if (!pRef->isSameRelease())
 		{
 			Game.pGUI->ShowMessageModal(
 				LoadResStr(C4ResStrTableKey::IDS_NET_NOJOIN_BADVER,
-					pRef->getGameVersion().GetString(),
-					verThis.GetString()).c_str(),
+					pRef->getReleaseText(),
+					pRef->getOwnReleaseText()).c_str(),
 				strNoJoin.getData(),
 				C4GUI::MessageDialog::btnOK,
 				C4GUI::Ico_Error);
+			return true;
+		}
+		// the player would need an account
+		if (!C4ConfigNetwork::InternetGames && pRef->Parameters.isLeague())
+		{
+			Game.pGUI->ShowMessageModal(LoadResStr(C4ResStrTableKey::IDS_NET_NOJOIN_LEAGUE), strNoJoin.getData(), C4GUI::MessageDialog::btnOK, C4GUI::Ico_Error);
 			return true;
 		}
 		// no runtime join
@@ -1090,14 +1204,17 @@ void C4StartupNetDlg::DoRefresh()
 	// empty list of all old entries
 	fUpdatingList = true;
 	while (pGameSelList->GetFirst()) delete pGameSelList->GetFirst();
-	pMasterserverClient = nullptr;
-	// (Re-)Start discovery
-	if (!DiscoverClient.StartDiscovery())
+	pMasterserverClient = pLocalNetwork = nullptr;
+	// (Re-)Start discovery, also in a network that this device has joined only now.
+	// Without any network, the list says so.
+	DiscoverClient.Clear();
+	if (!DiscoverClient.Init(Config.Network.PortDiscovery) ||
+		(!DiscoverClient.StartDiscovery() && !C4NetIO::GetBroadcastAddresses().empty()))
 	{
-		const auto message = LoadResStr(C4ResStrTableKey::IDS_NET_NODISCOVERY_DESC, DiscoverClient.GetError());
+		const auto message = LoadResStr(C4ResStrTableKey::IDS_NET_NODISCOVERY_DESC, DiscoverClient.GetError() ? DiscoverClient.GetError() : "");
 		LogNTr(spdlog::level::warn, message);
 
-		if (!Config.Network.MasterServerSignUp)
+		if (!Config.Network.IsInternetSearch())
 		{
 			Game.pGUI->ShowMessageModal(
 				message.c_str(),
@@ -1106,6 +1223,7 @@ void C4StartupNetDlg::DoRefresh()
 				C4GUI::Ico_Error);
 		}
 	}
+	UpdateLocalNetwork();
 	iGameDiscoverInterval = C4NetGameDiscoveryInterval;
 	// restart masterserver query
 	UpdateMasterserver();
@@ -1114,8 +1232,9 @@ void C4StartupNetDlg::DoRefresh()
 	UpdateList();
 }
 
-void C4StartupNetDlg::CreateGame()
+void C4StartupNetDlg::CreateGame(const bool fLocal)
 {
+	Config.Network.LocalGame = fLocal || !C4ConfigNetwork::InternetGames;
 	C4Startup::Get()->SwitchDialog(C4Startup::SDID_ScenSelNetwork);
 }
 
@@ -1126,7 +1245,7 @@ void C4StartupNetDlg::OnSec1Timer()
 		return;
 
 	// Execute discovery
-	if (!iGameDiscoverInterval--)
+	if (--iGameDiscoverInterval <= 0)
 	{
 		DiscoverClient.StartDiscovery();
 		iGameDiscoverInterval = C4NetGameDiscoveryInterval;

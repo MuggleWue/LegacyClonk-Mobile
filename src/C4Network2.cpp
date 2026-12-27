@@ -44,6 +44,7 @@
 #include <arpa/inet.h>
 #endif
 
+#include <algorithm>
 #include <cassert>
 #include <format>
 #include <ranges>
@@ -234,7 +235,11 @@ bool C4Network2::InitHost(bool fLobby)
 	fAllowJoin = false;
 	iNextClientID = C4ClientIDStart;
 	NetpuncherGameID = {};
-	NetpuncherAddr = Config.Network.PuncherAddress;
+	// (a game in the local network does without internet services)
+	if (Config.Network.LocalGame || !C4ConfigNetwork::InternetGames)
+		NetpuncherAddr.Clear();
+	else
+		NetpuncherAddr = Config.Network.PuncherAddress;
 	// initialize client list
 	Clients.Init(Logger, &Game.Clients, true);
 	// initialize resource list
@@ -254,7 +259,7 @@ bool C4Network2::InitHost(bool fLobby)
 	}
 	// init network control
 	pControl = &Game.Control.Network;
-	pControl->Init(C4ClientIDHost, true, Game.Control.getNextControlTick(), true, this);
+	pControl->Init(C4ClientIDHost, true, Game.Control.getNextControlTick(), true, Status.getCtrlMode(), this);
 	// init league
 	bool fCancel = true;
 	if (!InitLeague(&fCancel) || !LeagueStart(&fCancel))
@@ -284,12 +289,21 @@ C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bo
 	{
 		Logger = Application.LogSystem.CreateLogger(Config.Logging.Network);
 	}
+	// Different versions calculate the game differently and would run out of sync
+	if (!Ref.isSameRelease())
+	{
+		LogFatal(C4ResStrTableKey::IDS_NET_NOJOIN_BADVER, Ref.getReleaseText(), Ref.getOwnReleaseText());
+		return IR_Fatal;
+	}
 	// Get host core
 	const C4ClientCore &HostCore = Ref.Parameters.Clients.getHost()->getCore();
 	// repeat if wrong password
 	fWrongPassword = Ref.isPasswordNeeded();
 	NetpuncherGameID = Ref.getNetpuncherGameID();
-	NetpuncherAddr = Ref.getNetpuncherAddr();
+	if (C4ConfigNetwork::InternetGames)
+		NetpuncherAddr = Ref.getNetpuncherAddr();
+	else
+		NetpuncherAddr.Clear();
 	StdStrBuf Password;
 
 	// Copy addresses
@@ -300,6 +314,27 @@ C4Network2::InitResult C4Network2::InitClient(const C4Network2Reference &Ref, bo
 		addr.GetAddr().SetScopeId(scopeId);
 	}
 	C4NetIO::SortAddresses(addrs);
+	// We got the reference of a game in the local network from the host itself, so the address it
+	// came from works for sure: try it before addresses of virtual networks, VPNs and the like.
+	std::stable_partition(addrs.begin(), addrs.end(), [&Ref](const C4Network2Address &addr)
+	{
+		return addr.GetAddr().GetHost() == Ref.GetSourceAddress().GetHost();
+	});
+	// Without internet games, connect within the local network only, also if the player has typed
+	// the address of a host elsewhere.
+	if (!C4ConfigNetwork::InternetGames)
+	{
+		std::erase_if(addrs, [](const C4Network2Address &addr)
+		{
+			const auto &host = addr.GetAddr();
+			return !host.IsLocal() && !host.IsPrivate() && !host.IsLoopback();
+		});
+		if (addrs.empty())
+		{
+			LogFatal(C4ResStrTableKey::IDS_NET_NOJOIN_INTERNET);
+			return IR_Fatal;
+		}
+	}
 
 	for (;;)
 	{
@@ -1090,6 +1125,7 @@ void C4Network2::OnPuncherConnect(const C4NetIO::addr_t addr)
 
 void C4Network2::InitPuncher()
 {
+	if (!getNetpuncherAddr().getLength()) return;
 	// We have an internet connection, so let's punch the puncher server here in order to open an udp port
 	for (const auto &family : { C4Network2HostAddress::IPv4, C4Network2HostAddress::IPv6 })
 	{
@@ -1620,7 +1656,7 @@ void C4Network2::HandleJoinData(const C4PacketJoinData &rPkt)
 	iDynamicTick = rPkt.getStartCtrlTick();
 	// initialize control
 	Game.Control.ControlRate = rPkt.Parameters.ControlRate;
-	pControl->Init(rPkt.getClientID(), false, rPkt.getStartCtrlTick(), pLocalClient->isActivated(), this);
+	pControl->Init(rPkt.getClientID(), false, rPkt.getStartCtrlTick(), pLocalClient->isActivated(), Status.getCtrlMode(), this);
 	pControl->CopyClientList(Game.Parameters.Clients);
 	// set local core
 	NetIO.SetLocalCCore(pLocalClient->getCore());
@@ -2117,7 +2153,7 @@ void C4Network2::OnStatusAck()
 	if (Status.getState() == GS_Go)
 	{
 		// set mode
-		pControl->SetCtrlMode(static_cast<C4GameControlNetworkMode>(Status.getCtrlMode()));
+		pControl->SetCtrlMode(Status.getCtrlMode());
 		// notify player list of reached status - will add some input to the queue
 		Players.OnStatusGoReached();
 		// start ctrl
@@ -2222,7 +2258,9 @@ bool C4Network2::LeagueSignupEnable()
 {
 	// already running?
 	if (pLeagueClient) return true;
-	// Start it!
+	if (!C4ConfigNetwork::InternetGames) return false;
+	// Start it! (a game that was local before needs the netpuncher now)
+	NetpuncherAddr = Config.Network.PuncherAddress;
 	if (InitLeague(nullptr) && LeagueStart(nullptr)) return true;
 	// Failure :'(
 	DeinitLeague();
@@ -2247,12 +2285,12 @@ bool C4Network2::InitLeague(bool *pCancel)
 		delete pLeagueClient; pLeagueClient = nullptr;
 
 		// Not needed?
-		if (!Config.Network.MasterServerSignUp && !Config.Network.LeagueServerSignUp)
+		if (!Config.Network.IsInternetGame() && !Config.Network.IsLeagueGame())
 			return true;
 
 		// Save address
 		MasterServerAddress = Config.Network.GetLeagueServerAddress();
-		if (Config.Network.LeagueServerSignUp)
+		if (Config.Network.IsLeagueGame())
 		{
 			Game.Parameters.LeagueAddress = MasterServerAddress;
 			// enforce some league rules
@@ -2267,6 +2305,13 @@ bool C4Network2::InitLeague(bool *pCancel)
 		// Not needed?
 		if (!MasterServerAddress.getLength())
 			return true;
+
+		// The player would need an account
+		if (!C4ConfigNetwork::InternetGames)
+		{
+			LogFatal(C4ResStrTableKey::IDS_NET_NOJOIN_LEAGUE);
+			return false;
+		}
 	}
 
 	// Init

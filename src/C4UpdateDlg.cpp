@@ -260,6 +260,7 @@ bool C4UpdateDlg::IsValidUpdate(const C4GameVersion &rNewVer)
 
 bool C4UpdateDlg::CheckForUpdates(C4GUI::Screen *pScreen, bool fAutomatic)
 {
+	if (!C4ConfigNetwork::OnlineUpdates) return false;
 	// Automatic update only once a day
 	if (fAutomatic)
 		if (time(nullptr) - Config.Network.LastUpdateTime < 60 * 60 * 24)
