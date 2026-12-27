@@ -215,6 +215,24 @@ endif ()
 target_link_libraries(clonk standard)
 target_compile_definitions(clonk PRIVATE C4ENGINE)
 
+# The app runs on phones and tablets only. Builds on a computer are for tests; they show the
+# menus of Android, or with LC_PREVIEW_IOS those of iPhone and iPad.
+option(LC_PREVIEW_IOS "Show the menus of iPhone and iPad in a test build on a computer" OFF)
+if (ANDROID)
+	set(LC_PLATFORM ANDROID)
+elseif (IOS)
+	set(LC_PLATFORM IOS)
+elseif (LC_SAILFISH)
+	set(LC_PLATFORM SAILFISH)
+endif ()
+file(STRINGS AppVersion.txt LC_APP_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS AppVersion.txt)
+target_compile_definitions(clonk PRIVATE
+	LC_PLATFORM_MOBILE
+	C4RELEASE="${LC_APP_VERSION}"
+	$<$<BOOL:${LC_PLATFORM}>:LC_PLATFORM_${LC_PLATFORM}>
+	$<$<BOOL:${LC_PREVIEW_IOS}>:LC_PREVIEW_IOS>)
+
 set(RES_STR_TABLE_INPUT "${CMAKE_SOURCE_DIR}/src/C4ResStrTable.txt")
 set(RES_STR_TABLE_OUTPUT_CPP "${CMAKE_BINARY_DIR}/generated/C4ResStrTableGenerated.cpp")
 set(RES_STR_TABLE_OUTPUT_H "${CMAKE_BINARY_DIR}/generated/C4ResStrTableGenerated.h")
@@ -304,14 +322,14 @@ set(HAVE_ICONV 1)
 find_package(JPEG REQUIRED)
 target_link_libraries(clonk JPEG::JPEG)
 
-# Link OpenGL and GLEW
+# Link OpenGL ES
 if (NOT USE_CONSOLE)
-	find_package(OpenGL REQUIRED)
-	if (NOT TARGET OpenGL::GLU)
-		message(FATAL_ERROR "Cannot find GLU library")
+	if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+		target_link_libraries(clonk "-framework OpenGLES")
+	else ()
+		find_library(GLES_LIBRARY NAMES GLESv3 GLESv2 REQUIRED)
+		target_link_libraries(clonk ${GLES_LIBRARY})
 	endif ()
-	find_package(GLEW REQUIRED)
-	target_link_libraries(clonk OpenGL::GL OpenGL::GLU GLEW::GLEW)
 endif ()
 
 # Link libpng

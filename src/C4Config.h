@@ -156,7 +156,7 @@ public:
 	int32_t CacheTexturesInRAM; // -1 for disabled; otherwise after CacheTexturesInRAM times of Locking, Unlock(true) keeps the texture in RAM
 	DisplayMode UseDisplayMode;
 	bool ShowFolderMaps; // if true, folder maps are shown
-	bool UseShaderGamma; // whether to use shader-based gamma correction
+	bool GlassEffects; // blur the background of menus
 
 	void CompileFunc(StdCompiler *pComp);
 };
@@ -212,7 +212,7 @@ public:
 
 	// Whether this app offers games on the internet, including league and public chat.
 	// On iPhone and iPad, it plays on the local network only.
-#ifdef LC_PLATFORM_IOS
+#if defined(LC_PLATFORM_IOS) || defined(LC_PREVIEW_IOS)
 	static constexpr bool InternetGames{false};
 #else
 	static constexpr bool InternetGames{true};

@@ -302,8 +302,12 @@ bool C4Language::LoadStringTable(C4Group &hGroup, const char *strCode)
 	{
 		hGroup.Close(); return false;
 	}
+	// Texts of the apps are in a group of their own, because the contents of System.c4g have to
+	// match those of the host in network games. They come first and thus replace other texts.
+	StdStrBuf strMobileTable;
+	if (C4Group mobileGroup; mobileGroup.Open(C4CFN_Mobile)) mobileGroup.LoadEntryString(strEntry, strMobileTable);
 	// Set string table
-	Application.ResStrTable.emplace(strCode, strTable.getData());
+	Application.ResStrTable.emplace(strCode, std::string{strMobileTable.getData() ? strMobileTable.getData() : ""} + "\n" + strTable.getData());
 	// Close group
 	hGroup.Close();
 	// Set the internal charset

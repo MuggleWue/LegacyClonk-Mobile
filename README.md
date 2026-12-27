@@ -59,6 +59,21 @@ Then start `./clonk` there. To stop the dedicated server, type `/quit`.
 
 Remark: In order to join network games with other players (who use release binaries) your `System.c4g` needs to match the one from the host. It can be obtained from [Releases](https://github.com/legacyclonk/LegacyClonk/releases/latest).
 
+## App icon
+
+<img src="docs/website/icon.png" alt="App icon" width="96">
+
+The icon of the mobile app shows the classic Clonk with his shovel.
+`tools/icon/render_app_icon.py` models and renders it in Blender; change that script instead of the pictures.
+The icons are in `android/app/src/main/res` (Android), `ios/Assets.xcassets` (iPhone and iPad, with a dark and a tinted variant) and `packaging/icons/sailfishos` (Sailfish OS).
+The themed icon of Android 13 and later is drawn by hand in `drawable/ic_launcher_monochrome.xml`.
+
+The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.c4g`, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to the icon as well.
+
+## Releases
+
+The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).
+
 ## Support page and privacy policy
 
 The app stores link to a support page with the imprint and to a privacy policy, both in German and English.

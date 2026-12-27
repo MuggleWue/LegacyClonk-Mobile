@@ -27,53 +27,70 @@
 #include <C4StartupAboutDlg.h>
 #include <C4StartupPlrSelDlg.h>
 #include <C4Startup.h>
+#include "C4StartupRail.h"
 #include <C4Game.h>
 #include <C4Log.h>
 #include "C4TextEncoding.h"
 
+#include <algorithm>
+#include <array>
 #include <format>
 
 C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr) // create w/o title; it is drawn in custom draw proc
 {
 	fFirstShown = true;
-	// screen calculations
-	int iButtonPadding = 2;
-	int iButtonHeight = C4GUI_BigButtonHgt;
-	C4GUI::ComponentAligner caMain(rcBounds, 0, 0, true);
-	C4GUI::ComponentAligner caRightPanel(caMain.GetFromRight(rcBounds.Wdt * 2 / 5), rcBounds.Wdt / 26, 40 + rcBounds.Hgt / 8);
-	C4GUI::ComponentAligner caButtons(caRightPanel.GetAll(), 0, iButtonPadding);
-	// main menu buttons
-	C4GUI::CallbackButton<C4StartupMainDlg> *btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupMainDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_LOCALGAME), caButtons.GetFromTop(iButtonHeight), &C4StartupMainDlg::OnStartBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_STARTGAME));
-	btn->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-	pStartButton = btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupMainDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_NETWORKGAME), caButtons.GetFromTop(iButtonHeight), &C4StartupMainDlg::OnNetJoinBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_NETWORKGAME));
-	btn->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupMainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYERSELECTION), caButtons.GetFromTop(iButtonHeight), &C4StartupMainDlg::OnPlayerSelectionBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERSELECTION));
-	btn->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupMainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_OPTIONS), caButtons.GetFromTop(iButtonHeight), &C4StartupMainDlg::OnOptionsBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_OPTIONS));
-	btn->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupMainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_ABOUT), caButtons.GetFromTop(iButtonHeight), &C4StartupMainDlg::OnAboutBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_ABOUT));
-	btn->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupMainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), caButtons.GetFromTop(iButtonHeight), &C4StartupMainDlg::OnExitBtn));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_EXIT));
-	btn->SetCustomGraphics(&C4Startup::Get()->Graphics.barMainButtons, &C4Startup::Get()->Graphics.barMainButtonsDown);
-	// list of selected players
-	AddElement(pParticipantsLbl = new C4GUI::Label("test", GetClientRect().Wdt * 39 / 40, GetClientRect().Hgt * 9 / 10, ARight, 0xffffffff, &C4GUI::GetRes()->TitleFont, false));
-	pParticipantsLbl->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SELECTEDPLAYERS));
+	const C4Rect rcClient{GetClientRect()};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 10 : 16};
+	const int32_t chipHgt{C4GUI::MenuDesign::TouchTargetHeight(38)};
 
-	CStdFont &trademarkFont = C4GUI::GetRes()->MiniFont;
-	AddElement(new C4GUI::Label(FANPROJECTTEXT "   " TRADEMARKTEXT,
-		GetClientRect().Wdt, GetClientRect().Hgt - trademarkFont.GetLineHeight() / 2, ARight, 0xffffffff, &trademarkFont));
+	// Logo at the top left, selected players at the top right. The screen has no title, so the
+	// room for it is used, too.
+	const int32_t top{8 + SafeInsets.Top - GetMarginTop()};
+	const C4Facet &logo{Game.GraphicsResource.fctLogo};
+	const float logoScale{std::min({1.0f, (rcClient.Wdt / 2.0f - gap) / std::max(logo.Wdt, 1), std::max(chipHgt, rcBounds.Hgt / 6) / static_cast<float>(std::max(logo.Hgt, 1))})};
+	rcLogo = {GetMarginLeft(), 8 + SafeInsets.Top, static_cast<int32_t>(logo.Wdt * logoScale), static_cast<int32_t>(logo.Hgt * logoScale)};
+	rcPlayers = {rcClient.Wdt / 2, top + std::max((rcLogo.Hgt - chipHgt) / 2, 0), rcClient.Wdt / 2, chipHgt};
+	AddElement(pPlayersChip = new C4StartupChip{StartupSymbol::Players, "", rcPlayers, [] { C4Startup::Get()->Navigate(C4Startup::SDID_PlrSel); }});
+	pPlayersChip->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SELECTEDPLAYERS));
 
-	// player selection shortcut - to be made optional
+	// What most players come for, as large cards
+	const int32_t cardsTop{top + std::max(rcLogo.Hgt, chipHgt) + gap}, cardsRoom{rcClient.Hgt - chipHgt - gap - cardsTop};
+	const int32_t cardHgt{std::min<int32_t>(cardsRoom, 360)}, cardWdt{(rcClient.Wdt - 3 * gap) / 4};
+	int32_t cardX{0};
+	const auto addCard = [&](const StartupSymbol::Type symbol, const char *const title, const char *const description, std::function<void()> action, const bool primary = false)
+	{
+		auto *const card = new C4StartupCard{symbol, title, description, {cardX, cardsTop + (cardsRoom - cardHgt) / 2, cardWdt, cardHgt}, std::move(action), primary};
+		AddElement(card);
+		cardX += cardWdt + gap;
+		return card;
+	};
+	const std::array cards{
+		addCard(StartupSymbol::Play, LoadResStr(C4ResStrTableKey::IDS_BTN_LOCALGAME), LoadResStr(C4ResStrTableKey::IDS_NAV_PLAY_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true),
+		addCard(StartupSymbol::Learn, LoadResStr(C4ResStrTableKey::IDS_NAV_LEARN), LoadResStr(C4ResStrTableKey::IDS_NAV_LEARN_DESC), [this] { OnLearnBtn(); }),
+		addCard(StartupSymbol::Network, LoadResStr(C4ResStrTableKey::IDS_BTN_NETWORKGAME), LoadResStrChoice(C4ConfigNetwork::InternetGames, C4ResStrTableKey::IDS_NAV_NETWORK_DESC, C4ResStrTableKey::IDS_NAV_NETWORK_LOCAL_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }),
+		addCard(StartupSymbol::Book, LoadResStr(C4ResStrTableKey::IDS_DLG_HELP), LoadResStr(C4ResStrTableKey::IDS_NAV_HELP_DESC), [] { })
+	};
+	pStartButton = cards.front();
+	// titles of the same size, so that the widest one fits
+	const auto widest = std::ranges::max(cards, {}, [](const C4StartupCard *const card) { return C4GUI::GetRes()->CaptionFont.GetTextWidth(card->GetText(), true); });
+	for (C4StartupCard *const card : cards) card->SetWidestTitle(widest->GetText());
+
+	// Less important actions at the bottom
+	int32_t chipX{rcClient.Wdt};
+	const auto addChip = [&](const StartupSymbol::Type symbol, const char *const text, std::function<void()> action)
+	{
+		const int32_t wdt{C4StartupChip::GetNeededWidth(text, chipHgt)};
+		chipX -= wdt;
+		AddElement(new C4StartupChip{symbol, text, {chipX, rcClient.Hgt - chipHgt, wdt, chipHgt}, std::move(action)});
+		chipX -= gap;
+	};
+#if !defined(LC_PLATFORM_IOS) && !defined(LC_PREVIEW_IOS) // players leave apps with the home gesture; Apple does not accept a button for it
+	addChip(StartupSymbol::Exit, LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), [] { C4Startup::Get()->Exit(); });
+#endif
+	addChip(StartupSymbol::Notes, LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), [] { });
+
 	UpdateParticipants();
-	pParticipantsLbl->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));
+	pPlayersChip->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));
 	// key bindings
 	C4CustomKey::CodeList keys;
 	keys.push_back(C4KeyCodeEx(K_DOWN)); keys.push_back(C4KeyCodeEx(K_RIGHT));
@@ -111,12 +128,13 @@ void C4StartupMainDlg::DrawElement(C4FacetEx &cgo)
 	// inherited
 	typedef C4GUI::FullscreenDialog Base;
 	Base::DrawElement(cgo);
-	// draw logo
-	C4FacetEx &fctLogo = Game.GraphicsResource.fctLogo;
-	float fLogoZoom = 0.4f;
-	fctLogo.DrawX(cgo.Surface, rcBounds.Wdt * 30 / 31 - int32_t(fLogoZoom * fctLogo.Wdt), rcBounds.Hgt / 21 - 5, int32_t(fLogoZoom * fctLogo.Wdt), int32_t(fLogoZoom * fctLogo.Hgt));
-	// draw version info
-	lpDDraw->TextOut(LoadResStr(C4ResStrTableKey::IDS_DLG_VERSION, C4VERSION).c_str(), C4GUI::GetRes()->TextFont, 1.0f, cgo.Surface, rcBounds.Wdt * 39 / 40, rcBounds.Hgt / 18 + int32_t(fLogoZoom * fctLogo.Hgt), 0xffffffff, ARight, true);
+	Game.GraphicsResource.fctLogo.DrawX(cgo.Surface, cgo.TargetX + rcLogo.x, cgo.TargetY + rcLogo.y, rcLogo.Wdt, rcLogo.Hgt);
+	CStdFont &font{C4GUI::GetRes()->TextFont};
+	lpDDraw->TextOut(LoadResStr(C4ResStrTableKey::IDS_DLG_VERSION, C4VERSION).c_str(), font, 0.85f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
+		cgo.TargetY + rcBounds.Hgt - GetMarginBottom() - font.GetLineHeight() - 14, 0xd0ffffff, ALeft, true);
+	CStdFont &trademarkFont{C4GUI::GetRes()->MiniFont};
+	lpDDraw->TextOut(FANPROJECTTEXT "   " TRADEMARKTEXT, trademarkFont, 0.8f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
+		cgo.TargetY + rcBounds.Hgt - GetMarginBottom() - 12, 0xa0ffffff, ALeft, true);
 }
 
 C4GUI::ContextMenu *C4StartupMainDlg::OnPlayerSelContext(C4GUI::Element *pBtn, int32_t iX, int32_t iY)
@@ -194,7 +212,10 @@ void C4StartupMainDlg::UpdateParticipants()
 			if (i > 0) strPlayers.Append(", ");
 			strPlayers.Append(TextEncodingConverter.SystemToClonk(GetFilenameOnly(strPlayer.getData())).c_str());
 		}
-	pParticipantsLbl->SetText(strPlayers.getData());
+	// The button is as wide as the names, but starts right of the logo at the latest.
+	const int32_t wdt{std::min<int32_t>(C4StartupChip::GetNeededWidth(strPlayers.getData(), rcPlayers.Hgt), rcPlayers.Wdt)};
+	pPlayersChip->SetText(strPlayers.getData());
+	pPlayersChip->SetBounds({rcPlayers.x + rcPlayers.Wdt - wdt, rcPlayers.y, wdt, rcPlayers.Hgt});
 }
 
 void C4StartupMainDlg::OnClosed(bool fOK)
@@ -204,40 +225,12 @@ void C4StartupMainDlg::OnClosed(bool fOK)
 	if (!fOK) C4Startup::Get()->Exit();
 }
 
-void C4StartupMainDlg::OnStartBtn(C4GUI::Control *btn)
-{
-	// advance to scenario selection screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_ScenSel);
-}
 
-void C4StartupMainDlg::OnPlayerSelectionBtn(C4GUI::Control *btn)
-{
-	// advance to player selection screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_PlrSel);
-}
 
-void C4StartupMainDlg::OnNetJoinBtn(C4GUI::Control *btn)
+void C4StartupMainDlg::OnLearnBtn()
 {
-	// advanced net join and host dlg!
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_NetJoin);
-}
-
-void C4StartupMainDlg::OnOptionsBtn(C4GUI::Control *btn)
-{
-	// advance to options screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_Options);
-}
-
-void C4StartupMainDlg::OnAboutBtn(C4GUI::Control *btn)
-{
-	// advance to about screen
-	C4Startup::Get()->SwitchDialog(C4Startup::SDID_About);
-}
-
-void C4StartupMainDlg::OnExitBtn(C4GUI::Control *btn)
-{
-	// callback: exit button pressed
-	C4Startup::Get()->Exit();
+	// Show the tutorials
+	C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel);
 }
 
 bool C4StartupMainDlg::KeyEnterDown()

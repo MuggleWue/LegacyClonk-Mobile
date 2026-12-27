@@ -86,6 +86,8 @@ src/C4GameSave.h
 src/C4GameVersion.h
 src/C4GraphicsResource.cpp
 src/C4GraphicsResource.h
+src/C4Glass.cpp
+src/C4Glass.h
 src/C4GraphicsSystem.cpp
 src/C4GraphicsSystem.h
 src/C4Group.cpp
@@ -104,6 +106,8 @@ src/C4GuiDialogs.h
 src/C4GuiEdit.cpp
 src/C4GuiEdit.h
 src/C4GuiLabels.cpp
+src/C4GuiDesign.cpp
+src/C4GuiDesign.h
 src/C4GuiListBox.cpp
 src/C4GuiListBox.h
 src/C4GuiMenu.cpp
@@ -154,6 +158,8 @@ src/C4MessageBoard.cpp
 src/C4MessageBoard.h
 src/C4MessageInput.cpp
 src/C4MessageInput.h
+src/C4Mobile.cpp
+src/C4Mobile.h
 src/C4Moderation.cpp
 src/C4Moderation.h
 src/C4MouseControl.cpp
@@ -274,6 +280,8 @@ src/C4StartupOptionsDlg.cpp
 src/C4StartupOptionsDlg.h
 src/C4StartupPlrSelDlg.cpp
 src/C4StartupPlrSelDlg.h
+src/C4StartupRail.cpp
+src/C4StartupRail.h
 src/C4StartupScenSelDlg.cpp
 src/C4StartupScenSelDlg.h
 src/C4Stat.cpp
@@ -334,6 +342,7 @@ src/StdFont.cpp
 src/StdFont.h
 src/StdGL.cpp
 src/StdGL.h
+src/StdGLES.h
 src/StdGLCtx.cpp
 src/StdJpeg.h
 src/StdMarkup.cpp

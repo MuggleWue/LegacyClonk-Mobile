@@ -29,6 +29,7 @@
 #include "C4FacetEx.h"
 #include "C4ForwardDeclarations.h"
 #include "C4GamePadCon.h"
+#include "C4GuiDesign.h"
 #include "C4Id.h"
 #include "C4KeyboardInput.h"
 #include "C4LogBuf.h"
@@ -115,13 +116,16 @@ class C4Sec1TimerCallback;
 #define C4GUI_ScrollThumbWdt 16 // only for non-dynamic scroll thumbs
 
 // button size
-#define C4GUI_ButtonHgt         32 // height of buttons
+#define C4GUI_ButtonHgt         44 // height of buttons
 #define C4GUI_BigButtonHgt      40 // height of bigger buttons (main menu)
-#define C4GUI_ButtonAreaHgt     40 // height of button areas
+#define C4GUI_ButtonAreaHgt     52 // height of button areas
 #define C4GUI_DefButtonWdt     140 // width of default buttons
 #define C4GUI_DefButton2Wdt    120 // width of default buttons if there are two of them
 #define C4GUI_DefButton2HSpace  10 // horzontal space between two def dlg buttons
 
+#define C4GUI_CheckBoxSize        28 // size of the checkbox square
+#define C4GUI_FieldHgt            36 // height of edit fields and combo boxes
+#define C4GUI_ContextEntryHgt     40 // height of entries in context menus
 #define C4GUI_CheckBoxLabelSpacing 4 // pixels between checkbox box and label
 
 // list box item spacing
@@ -741,6 +745,7 @@ enum Icons
 	Ico_NoSound = 52,
 
 	Ico_Extended = 0x100, // icon index offset for extended icons
+	Ico_Symbol = 0x200, // line symbols; see StartupSymbol::AsIcon
 
 	Ico_Ex_RecordOff      = Ico_Extended + 0,
 	Ico_Ex_RecordOn       = Ico_Extended + 1,
@@ -769,6 +774,12 @@ public:
 	Icon(const C4Rect &rcBounds, Icons icoIconIndex);
 
 	void SetIcon(Icons icoNewIconIndex);
+	virtual void DrawElement(C4FacetEx &cgo) override;
+
+private:
+	Icons iIcon{Ico_None};
+
+public:
 	static C4FacetEx GetIconFacet(Icons icoIconIndex);
 };
 
@@ -1118,13 +1129,14 @@ protected:
 	uint32_t dwClr;
 	bool fHasClr;
 	bool fHighlight; // if true, the button is highlighted permanently
+	int32_t iIcon{Ico_None};
 
 	virtual void DrawElement(C4FacetEx &cgo) override; // draw icon and highlight if necessary
 
 public:
 	IconButton(Icons eUseIcon, const C4Rect &rtBounds, char cHotkey);
 	void SetIcon(Icons eUseIcon);
-	void SetFacet(const C4Facet &rCpy, uint32_t dwClr = 0u) { fctIcon = rCpy; }
+	void SetFacet(const C4Facet &rCpy, uint32_t dwClr = 0u) { fctIcon = rCpy; iIcon = Ico_None; }
 	void SetColor(uint32_t dwClr) { fHasClr = true; this->dwClr = dwClr; }
 	void SetHighlight(bool fToVal) { fHighlight = fToVal; }
 };
@@ -1280,6 +1292,7 @@ public:
 		this->pFont = pFont; this->dwEnabledClr = dwEnabledClr; this->dwDisabledClr = dwDisabledClr;
 	}
 
+	int32_t GetBoxSize() { return std::min<int32_t>(rcBounds.Hgt, C4GUI_CheckBoxSize); }
 	static bool GetStandardCheckBoxSize(int *piWdt, int *piHgt, const char *szForCaptionText, CStdFont *pUseFont); // get needed size to construct a checkbox
 };
 
@@ -1380,7 +1393,8 @@ public:
 	class Entry : public Element
 	{
 	private:
-		int32_t GetIconIndent() { return (icoIcon == -1) ? 0 : rcBounds.Hgt + 2; }
+		int32_t GetIconSize() { return std::min<int32_t>(rcBounds.Hgt, 24); }
+		int32_t GetIconIndent() { return icoIcon <= Ico_None ? 0 : GetIconSize() + 8; }
 
 	protected:
 		StdStrBuf sText; // entry text

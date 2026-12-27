@@ -187,90 +187,6 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
-class CStdShader
-{
-public:
-	enum class Type : uint8_t
-	{
-		Vertex,
-		TesselationControl,
-		TesselationEvaluation,
-		Geometry,
-		Fragment
-	};
-
-	class Exception : public CStdRenderException
-	{
-	public:
-		using CStdRenderException::CStdRenderException;
-	};
-
-public:
-	CStdShader() = default;
-	explicit CStdShader(Type type, const std::string &source) : type{type}, source{source} {}
-	CStdShader(const CStdShader &) = delete;
-
-	virtual ~CStdShader() { Clear(); }
-
-	void SetMacro(const std::string &key, const std::string &value);
-	void UnsetMacro(const std::string &key);
-	void SetSource(const std::string &source);
-	void SetType(Type type);
-
-	virtual void Compile() = 0;
-	virtual void Clear();
-
-	std::string GetSource() const { return source; }
-	virtual int64_t GetHandle() const = 0;
-	std::unordered_map<std::string, std::string> GetMacros() const { return macros; }
-	virtual Type GetType() const { return type; }
-
-protected:
-	Type type;
-	std::string source;
-	std::unordered_map<std::string, std::string> macros;
-};
-
-class CStdShaderProgram
-{
-public:
-	class Exception : public CStdRenderException
-	{
-	public:
-		using CStdRenderException::CStdRenderException;
-	};
-
-public:
-	CStdShaderProgram() = default;
-	CStdShaderProgram(const CStdShaderProgram &) = delete;
-	virtual ~CStdShaderProgram() { Clear(); }
-
-	virtual explicit operator bool() const = 0;
-
-	bool AddShader(CStdShader *shader);
-
-	virtual void Link() = 0;
-	virtual void Validate() = 0;
-	void Select();
-	static void Deselect();
-	virtual void Clear();
-
-	virtual void EnsureProgram() = 0;
-	virtual int64_t GetProgram() const = 0;
-
-	std::vector<CStdShader *> GetPendingShaders() const { return shaders; }
-	static CStdShaderProgram *GetCurrentShaderProgram();
-
-protected:
-	virtual bool AddShaderInt(CStdShader *shader) = 0;
-	virtual void OnSelect() = 0;
-	virtual void OnDeselect() = 0;
-
-protected:
-	std::vector<CStdShader *> shaders;
-	static CStdShaderProgram *currentShaderProgram;
-};
-
 // direct draw encapsulation
 class CStdDDraw
 {
@@ -377,7 +293,8 @@ public:
 	}
 
 	virtual void DrawLineDw(C4Surface *sfcTarget, float x1, float y1, float x2, float y2, uint32_t dwClr) = 0;
-	virtual void DrawQuadDw(C4Surface *sfcTarget, int *ipVtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4) = 0;
+	void DrawQuadDw(C4Surface *sfcTarget, const int *ipVtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4);
+	virtual void DrawQuadDw(C4Surface *sfcTarget, const float *vtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4) = 0; // corners in circular order
 
 	// gamma
 	void SetGamma(uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3); // set gamma ramp

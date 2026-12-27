@@ -3,7 +3,7 @@
  *
  * Copyright (c) RedWolf Design
  * Copyright (c) 2001, Sven2
- * Copyright (c) 2017-2024, The LegacyClonk Team and contributors
+ * Copyright (c) 2017-2026, The LegacyClonk Team and contributors
  *
  * Distributed under the terms of the ISC license; see accompanying file
  * "COPYING" for details.
@@ -15,325 +15,216 @@
  * for the above references.
  */
 
-/* OpenGL implementation of NewGfx */
+/* OpenGL ES 3.0 implementation of NewGfx */
 
 #include "C4Config.h"
-
-#include <Standard.h>
+#include "C4Glass.h"
+#include "C4Log.h"
+#include "C4Surface.h"
+#include "Standard.h"
 #include "StdApp.h"
-#include <StdGL.h>
-#include "C4Config.h"
-#include <C4Surface.h>
-#include <C4Log.h>
-#include <StdWindow.h>
+#include "StdGL.h"
+#include "StdWindow.h"
 
 #ifndef USE_CONSOLE
 
-#include <array>
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
 
-#include <stdio.h>
-#include <math.h>
-#include <limits.h>
-
-void CStdGLShader::Compile()
+namespace
 {
-	if (shader) // recompiling?
-	{
-		glDeleteShader(shader);
-	}
+	// The index buffer uses 16 bits
+	constexpr std::size_t MaxQuads{65536 / 4};
 
-	GLenum t;
-	switch (type)
-	{
-	case Type::Vertex:
-		t = GL_VERTEX_SHADER;
-		break;
+	constexpr GLuint UnitTexture{0};
+	constexpr GLuint UnitMask{1};
+	constexpr GLuint UnitLiquid{2};
+	constexpr GLuint UnitGamma{3};
 
-	case Type::TesselationControl:
-		t = GL_TESS_CONTROL_SHADER;
-		break;
+	constexpr const char *VertexSource = R"(
+		layout(location = 0) in vec3 position;
+		layout(location = 1) in vec3 texturePosition;
+		layout(location = 2) in vec4 color;
+		layout(location = 3) in vec4 mode;
 
-	case Type::TesselationEvaluation:
-		t = GL_TESS_EVALUATION_SHADER;
-		break;
+		uniform vec4 view; // scale and offset
 
-	case Type::Geometry:
-		t = GL_GEOMETRY_SHADER;
-		break;
+		out vec3 vTexture;
+		out vec4 vColor;
+		flat out int vMode;
 
-	case Type::Fragment:
-		t = GL_FRAGMENT_SHADER;
-		break;
+		void main()
+		{
+			gl_Position = vec4(position.xy * view.xy + view.zw * position.z, 0.0, position.z);
+			vTexture = texturePosition;
+			vColor = color.bgra; // is 0xAARRGGBB in memory
+			vMode = int(mode.x + 0.5);
+		}
+	)";
 
-	default:
-		throw Exception{"Invalid shader type"};
-	}
+	constexpr const char *FragmentHeader = R"(
+		in vec3 vTexture;
+		in vec4 vColor;
+		flat in int vMode;
 
-	shader = glCreateShader(t);
-	if (!shader)
-	{
-		throw Exception{"Could not create shader"};
-	}
+		uniform sampler2D textureSampler;
+		uniform sampler2D gammaSampler;
+		uniform bool useGamma;
 
-	PrepareSource();
+		out vec4 fragColor;
 
-	GLint status = 0;
+		// Enlarged pictures keep even, sharp pixels; only the edge between two pixels is smoothed.
+		// This is a plain linear filter for pictures that are not enlarged.
+		vec4 sharpTexture(sampler2D source, vec2 position, float softness)
+		{
+			vec2 size = vec2(textureSize(source, 0));
+			vec2 pixel = position * size;
+			vec2 width = clamp(fwidth(pixel), vec2(softness), vec2(1.0));
+			vec2 edge = floor(pixel + 0.5);
+			pixel = edge + clamp((pixel - edge) / width, -0.5, 0.5);
+			return textureLod(source, pixel / size, 0.0);
+		}
+
+		vec3 applyGamma(vec3 c)
+		{
+			if (!useGamma) return c;
+			ivec3 index = ivec3(clamp(c, 0.0, 1.0) * 255.0 + 0.5);
+			return vec3(
+				texelFetch(gammaSampler, ivec2(index.r, 0), 0).r,
+				texelFetch(gammaSampler, ivec2(index.g, 0), 0).g,
+				texelFetch(gammaSampler, ivec2(index.b, 0), 0).b);
+		}
+	)";
+
+	// Alpha is inverted everywhere: 0 is opaque
+	constexpr const char *SpriteFragmentSource = R"(
+		void main()
+		{
+			vec4 c = vColor;
+			if (vMode != 2)
+			{
+				vec4 pixel = sharpTexture(textureSampler, vTexture.xy / vTexture.z, 0.7);
+				if (vMode == 1)
+				{
+					c = vec4(clamp((pixel.rgb + vColor.rgb) * 2.0 - 1.0, 0.0, 1.0), pixel.a);
+				}
+				else
+				{
+					c = vec4(pixel.rgb * vColor.rgb, min(pixel.a + vColor.a, 1.0));
+				}
+			}
+			fragColor = vec4(applyGamma(c.rgb), c.a);
+		}
+	)";
+
+	constexpr const char *LandscapeFragmentSource = R"(
+		uniform sampler2D maskSampler;
+		uniform sampler2D liquidSampler;
+		uniform vec4 modulation;
+		uniform float liquidScale; // 0 without animation
+
+		void main()
+		{
+			vec4 pixel = sharpTexture(textureSampler, vTexture.xy, 0.0);
+			if (liquidScale > 0.0)
+			{
+				float mask = sharpTexture(maskSampler, vTexture.xy, 0.0).a;
+				vec3 liquid = texture(liquidSampler, vTexture.xy * liquidScale).rgb - 0.5;
+				pixel.rgb += dot(liquid, modulation.rgb) * mask;
+			}
+			fragColor = vec4(applyGamma(clamp(pixel.rgb, 0.0, 1.0) * vColor.rgb), min(pixel.a + vColor.a, 1.0));
+		}
+	)";
+}
+
+/* CStdGLProgram */
+
+GLuint CStdGLProgram::Compile(const GLenum type, const std::string_view source)
+{
+	static constexpr std::string_view Header{"#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"};
+
+	const GLuint shader{glCreateShader(type)};
+	if (!shader) throw Exception{"Could not create shader"};
+
+	const std::array<const char *, 2> strings{Header.data(), source.data()};
+	const std::array<GLint, 2> lengths{static_cast<GLint>(Header.size()), static_cast<GLint>(source.size())};
+	glShaderSource(shader, strings.size(), strings.data(), lengths.data());
+	glCompileShader(shader);
+
+	GLint status{0};
 	glGetShaderiv(shader, GL_COMPILE_STATUS, &status);
 	if (!status)
 	{
-		GLint size = 0;
-		glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &size);
-		if (size)
-		{
-			std::string errorMessage;
-			errorMessage.resize(size);
-			glGetShaderInfoLog(shader, size, nullptr, errorMessage.data());
-			errorMessage = errorMessage.c_str();
-			throw Exception{errorMessage};
-		}
-
-		throw Exception{"Compile failed"};
-	}
-}
-
-void CStdGLShader::Clear()
-{
-	if (shader)
-	{
+		std::array<char, 2048> message{};
+		glGetShaderInfoLog(shader, message.size() - 1, nullptr, message.data());
 		glDeleteShader(shader);
-		shader = 0;
+		throw Exception{std::string{"Could not compile shader: "} + message.data()};
 	}
-
-	CStdShader::Clear();
+	return shader;
 }
 
-void CStdGLShader::PrepareSource()
-{
-	size_t pos = source.find("#version");
-	if (pos == std::string::npos)
-	{
-		glDeleteShader(shader);
-		throw Exception{"Version directive must be first statement and may not be repeated"};
-	}
-
-	pos = source.find('\n', pos + 1);
-	assert(pos != std::string::npos);
-
-	std::string copy = source;
-	std::string buffer = "";
-
-	for (const auto &[key, value] : macros)
-	{
-		buffer.append("#define ");
-		buffer.append(key);
-		buffer.append(" ");
-		buffer.append(value);
-		buffer.append("\n");
-	}
-
-	buffer.append("#line 1\n");
-
-	copy.insert(pos + 1, buffer);
-
-	const char *s = copy.c_str();
-	glShaderSource(shader, 1, &s, nullptr);
-	glCompileShader(shader);
-}
-
-void CStdGLShaderProgram::Link()
-{
-	EnsureProgram();
-	glLinkProgram(shaderProgram);
-
-	CheckStatus(GL_LINK_STATUS);
-
-	for (const auto &shader : shaders)
-	{
-		glDetachShader(shaderProgram, dynamic_cast<CStdGLShader *>(shader)->GetHandle());
-	}
-
-	shaders.clear();
-}
-
-void CStdGLShaderProgram::Validate()
-{
-	EnsureProgram();
-	glValidateProgram(shaderProgram);
-	CheckStatus(GL_VALIDATE_STATUS);
-}
-
-void CStdGLShaderProgram::Clear()
-{
-	for (const auto &shader : shaders)
-	{
-		glDetachShader(shaderProgram, dynamic_cast<CStdGLShader *>(shader)->GetHandle());
-	}
-
-	if (shaderProgram)
-	{
-		glDeleteProgram(shaderProgram);
-		shaderProgram = 0;
-	}
-
-	attributeLocations.clear();
-	uniformLocations.clear();
-
-	CStdShaderProgram::Clear();
-}
-
-void CStdGLShaderProgram::EnsureProgram()
-{
-	if (!shaderProgram)
-	{
-		shaderProgram = glCreateProgram();
-	}
-	assert(shaderProgram);
-}
-
-bool CStdGLShaderProgram::AddShaderInt(CStdShader *shader)
-{
-	if (auto *s = dynamic_cast<CStdGLShader *>(shader); s)
-	{
-		glAttachShader(shaderProgram, s->GetHandle());
-		return true;
-	}
-
-	return false;
-}
-
-void CStdGLShaderProgram::OnSelect()
-{
-	assert(shaderProgram);
-	glUseProgram(shaderProgram);
-}
-
-void CStdGLShaderProgram::OnDeselect()
-{
-	glUseProgram(GL_NONE);
-}
-
-void CStdGLShaderProgram::CheckStatus(const GLenum type)
-{
-	GLint status{0};
-	glGetProgramiv(shaderProgram, type, &status);
-	if (!status)
-	{
-		GLint size = 0;
-		glGetProgramiv(shaderProgram, GL_INFO_LOG_LENGTH, &size);
-		if (size)
-		{
-			std::string errorMessage;
-			errorMessage.resize(size);
-			glGetProgramInfoLog(shaderProgram, size, NULL, errorMessage.data());
-			errorMessage = errorMessage.c_str();
-			throw Exception{errorMessage};
-		}
-
-		throw Exception{"Status error"};
-	}
-}
-
-template<GLenum T, std::size_t Dimensions>
-CStdGLTexture<T, Dimensions>::CStdGLTexture(std::array<int32_t, Dimensions> dimensions, const GLenum internalFormat, const GLenum format, const GLenum type)
-	: dimensions{std::move(dimensions)}, internalFormat{internalFormat}, format{format}, type{type}
-{
-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-	ThrowIfGLError();
-	glGenTextures(1, &texture);
-	ThrowIfGLError();
-}
-
-template<GLenum T, std::size_t Dimensions>
-CStdGLTexture<T, Dimensions>::~CStdGLTexture()
+void CStdGLProgram::Create(const std::string_view vertexSource, const std::string_view fragmentSource)
 {
 	Clear();
-}
 
-template<GLenum T, std::size_t Dimensions>
-void CStdGLTexture<T, Dimensions>::Bind(const GLenum offset)
-{
-	glActiveTexture(GL_TEXTURE0 + offset);
-	glBindTexture(Target, texture);
-}
-
-template<GLenum T, std::size_t Dimensions>
-void CStdGLTexture<T, Dimensions>::SetData(const void *const data)
-{
-	std::apply(GetSetDataFunction(), std::tuple_cat(std::tuple{Target, 0, internalFormat}, dimensions, std::tuple{0, format, type, data}));
-	ThrowIfGLError();
-}
-
-template<GLenum T, std::size_t Dimensions>
-void CStdGLTexture<T, Dimensions>::UpdateData(const void *const data)
-{
-	constexpr std::array<std::int32_t, Dimensions> Offset{};
-	std::apply(GetUpdateDataFunction(), std::tuple_cat(std::tuple{Target, 0}, Offset, dimensions, std::tuple{format, type, data}));
-	ThrowIfGLError();
-}
-
-template<GLenum T, std::size_t Dimensions>
-void CStdGLTexture<T, Dimensions>::Clear()
-{
-	if (texture)
+	const GLuint vertexShader{Compile(GL_VERTEX_SHADER, vertexSource)};
+	GLuint fragmentShader;
+	try
 	{
-		glDeleteTextures(1, &texture);
-		texture = GL_NONE;
+		fragmentShader = Compile(GL_FRAGMENT_SHADER, fragmentSource);
+	}
+	catch (const Exception &)
+	{
+		glDeleteShader(vertexShader);
+		throw;
+	}
+
+	program = glCreateProgram();
+	glAttachShader(program, vertexShader);
+	glAttachShader(program, fragmentShader);
+	glLinkProgram(program);
+	glDeleteShader(vertexShader);
+	glDeleteShader(fragmentShader);
+
+	GLint status{0};
+	glGetProgramiv(program, GL_LINK_STATUS, &status);
+	if (!status)
+	{
+		std::array<char, 2048> message{};
+		glGetProgramInfoLog(program, message.size() - 1, nullptr, message.data());
+		Clear();
+		throw Exception{std::string{"Could not link shader program: "} + message.data()};
 	}
 }
 
-template<GLenum T, std::size_t Dimensions>
-void CStdGLTexture<T, Dimensions>::ThrowIfGLError()
+void CStdGLProgram::Clear()
 {
-	if (const GLenum error{glGetError()}; error != GL_NO_ERROR)
+	if (program)
 	{
-		throw Exception{reinterpret_cast<const char *>(gluErrorString(error))};
+		glDeleteProgram(program);
+		program = 0;
 	}
+	uniforms.clear();
 }
 
-template<GLenum T, std::size_t Dimensions>
-auto CStdGLTexture<T, Dimensions>::GetSetDataFunction()
+GLint CStdGLProgram::GetUniform(const char *const name)
 {
-	if constexpr (Dimensions == 1)
+	if (const auto it = uniforms.find(name); it != uniforms.end())
 	{
-		return glTexImage1D;
+		return it->second;
 	}
-	else if constexpr (Dimensions == 2)
-	{
-		return glTexImage2D;
-	}
-	else if constexpr (Dimensions == 3)
-	{
-		return glTexImage3D;
-	}
+
+	const GLint location{glGetUniformLocation(program, name)};
+	uniforms.emplace(name, location);
+	return location;
 }
 
-template<GLenum T, std::size_t Dimensions>
-auto CStdGLTexture<T, Dimensions>::GetUpdateDataFunction()
-{
-	if constexpr (Dimensions == 1)
-	{
-		return glTexSubImage1D;
-	}
-	else if constexpr (Dimensions == 2)
-	{
-		return glTexSubImage2D;
-	}
-	else if constexpr (Dimensions == 3)
-	{
-		return glTexSubImage3D;
-	}
-}
+/* CStdGL */
 
-static void glColorDw(const uint32_t dwClr)
-{
-	glColor4ub(
-		static_cast<GLubyte>(dwClr >> 16),
-		static_cast<GLubyte>(dwClr >> 8),
-		static_cast<GLubyte>(dwClr),
-		static_cast<GLubyte>(dwClr >> 24));
-}
+CStdGL *pGL = nullptr;
 
-CStdGL::CStdGL()
+CStdGL::CStdGL() : glass{std::make_unique<C4GlassRenderer>()}
 {
 	Default();
 	// global ptr
@@ -346,16 +237,19 @@ CStdGL::~CStdGL()
 	pGL = nullptr;
 }
 
+void CStdGL::Default()
+{
+	CStdDDraw::Default();
+	pCurrCtx = nullptr;
+	MainCtx.Clear();
+}
+
 void CStdGL::Clear()
 {
-#ifndef USE_SDL_MAINLOOP
-	CStdDDraw::Clear();
-#endif
 	NoPrimaryClipper();
 	if (pTexMgr) pTexMgr->IntUnlock();
 	InvalidateDeviceObjects();
 	NoPrimaryClipper();
-	// del font objects
 	// del main surfaces
 	delete lpPrimary;
 	lpPrimary = lpBack = nullptr;
@@ -364,9 +258,7 @@ void CStdGL::Clear()
 	if (pCurrCtx) pCurrCtx->Deselect();
 	MainCtx.Clear();
 	pCurrCtx = nullptr;
-#ifndef USE_SDL_MAINLOOP
 	CStdDDraw::Clear();
-#endif
 }
 
 void CStdGL::PageFlip()
@@ -375,36 +267,54 @@ void CStdGL::PageFlip()
 	if (!pApp || !pApp->AssertMainThread()) return;
 	// safety
 	if (!pCurrCtx) return;
+	Flush();
 	// end the scene and present it
 	pCurrCtx->PageFlip();
+	glass->BeginFrame();
 }
 
 void CStdGL::FillBG(const uint32_t dwClr)
 {
 	if (!pCurrCtx && !MainCtx.Select()) return;
+	vertices.clear(); // would not be visible anyway
+	glDisable(GL_SCISSOR_TEST);
 	glClearColor(
 		GetBValue(dwClr) / 255.0f,
 		GetGValue(dwClr) / 255.0f,
 		GetRValue(dwClr) / 255.0f,
 		1.0f);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glClear(GL_COLOR_BUFFER_BIT);
+	glEnable(GL_SCISSOR_TEST);
+}
+
+void CStdGL::SetView(const float zoom, const float x, const float y)
+{
+	if (zoom == viewZoom && x == viewX && y == viewY) return;
+	Flush();
+	viewZoom = zoom;
+	viewX = x;
+	viewY = y;
+	UpdateClipper();
 }
 
 bool CStdGL::UpdateClipper()
 {
 	int iX, iY, iWdt, iHgt;
 	// no render target or clip all? do nothing
-	if (!CalculateClipper(&iX, &iY, &iWdt, &iHgt)) return true;
-	const auto scale = pApp->GetScale();
-	glLineWidth(scale);
-	glPointSize(scale);
-	// set it
-	glViewport(static_cast<int32_t>(floorf(iX * scale)), static_cast<int32_t>(floorf((RenderTarget->Hgt - iY - iHgt) * scale)), static_cast<int32_t>(ceilf(iWdt * scale)), static_cast<int32_t>(ceilf(iHgt * scale)));
-	glMatrixMode(GL_PROJECTION);
-	glLoadIdentity();
-	gluOrtho2D(
-		static_cast<GLdouble>(iX),        static_cast<GLdouble>(iX + iWdt),
-		static_cast<GLdouble>(iY + iHgt), static_cast<GLdouble>(iY));
+	if (!pCurrCtx || !CalculateClipper(&iX, &iY, &iWdt, &iHgt)) return true;
+
+	const float scale{pApp->GetScale()};
+	const auto toPixelX = [scale, this](const int x) { return std::clamp(static_cast<int>(std::lround((x * viewZoom + viewX) * scale)), 0, screenWidth); };
+	const auto toPixelY = [scale, this](const int y) { return std::clamp(static_cast<int>(std::lround((y * viewZoom + viewY) * scale)), 0, screenHeight); };
+	const int left{toPixelX(iX)};
+	const int top{toPixelY(iY)};
+	const C4Rect newClip{left, top, toPixelX(iX + iWdt) - left, toPixelY(iY + iHgt) - top};
+	if (newClip == clipPixels && pixelScale == scale * viewZoom) return true;
+
+	Flush();
+	pixelScale = scale * viewZoom;
+	clipPixels = newClip;
+	glScissor(clipPixels.x, screenHeight - clipPixels.y - clipPixels.Hgt, clipPixels.Wdt, clipPixels.Hgt);
 	return true;
 }
 
@@ -434,13 +344,92 @@ bool CStdGL::PrepareRendering(C4Surface *const sfcToSurface)
 	return true;
 }
 
+CStdGL::Vertex CStdGL::MakeVertex(const float x, const float y, const uint32_t color, const TextureMode mode, const float u, const float v)
+{
+	return {{x, y, 1.0f}, {u, v, 1.0f}, color, {std::to_underlying(mode), 0, 0, 0}};
+}
+
+void CStdGL::AddQuad(const State &state, const std::array<Vertex, 4> &corners)
+{
+	State newState{state};
+	// Shapes without a texture do not care which one is bound
+	if (!newState.texture && !currentState.landscape) newState.texture = currentState.texture;
+
+	if (!vertices.empty() && !(newState == currentState))
+	{
+		// Shapes may have been collected before the first texture was needed
+		State textured{currentState};
+		textured.texture = newState.texture;
+		if (currentState.texture || !(textured == newState)) Flush();
+	}
+	if (vertices.size() >= MaxQuads * 4) Flush();
+
+	currentState = newState;
+	vertices.insert(vertices.end(), corners.begin(), corners.end());
+}
+
+void CStdGL::SelectBatchObjects()
+{
+	glBindVertexArray(vertexArray);
+	glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+}
+
+void CStdGL::Flush()
+{
+	if (vertices.empty()) return;
+	// The batch belongs to the main thread. Other threads only load textures that are not drawn yet.
+	if (!pApp->IsMainThread()) return;
+
+	if (!pCurrCtx || !Active || clipPixels.Wdt <= 0 || clipPixels.Hgt <= 0)
+	{
+		vertices.clear();
+		return;
+	}
+
+	SelectBatchObjects();
+	glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STREAM_DRAW);
+
+	CStdGLProgram &program{currentState.landscape ? landscapeProgram : spriteProgram};
+	program.Select();
+	const float scale{pApp->GetScale()};
+	glUniform4f(program.GetUniform("view"),
+		2.0f * pixelScale / screenWidth, -2.0f * pixelScale / screenHeight,
+		2.0f * viewX * scale / screenWidth - 1.0f, 1.0f - 2.0f * viewY * scale / screenHeight);
+	glUniform1i(program.GetUniform("useGamma"), gammaActive);
+
+	if (gammaActive)
+	{
+		glActiveTexture(GL_TEXTURE0 + UnitGamma);
+		glBindTexture(GL_TEXTURE_2D, gammaTexture);
+	}
+
+	if (currentState.landscape)
+	{
+		glUniform4fv(program.GetUniform("modulation"), 1, liquidModulation.data());
+		glUniform1f(program.GetUniform("liquidScale"), currentState.liquid ? currentState.liquidScale : 0.0f);
+		if (currentState.liquid)
+		{
+			glActiveTexture(GL_TEXTURE0 + UnitMask);
+			glBindTexture(GL_TEXTURE_2D, currentState.liquidMask);
+			glActiveTexture(GL_TEXTURE0 + UnitLiquid);
+			glBindTexture(GL_TEXTURE_2D, currentState.liquid);
+		}
+	}
+
+	glActiveTexture(GL_TEXTURE0 + UnitTexture);
+	glBindTexture(GL_TEXTURE_2D, currentState.texture);
+
+	glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, currentState.additive ? GL_ONE : GL_SRC_ALPHA);
+	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(vertices.size() / 4 * 6), GL_UNSIGNED_SHORT, nullptr);
+	vertices.clear();
+	glBindVertexArray(0);
+}
+
 void CStdGL::PerformBlt(CBltData &rBltData, C4TexRef *const pTex,
 	const uint32_t dwModClr, bool fMod2, const bool fExact)
 {
 	// global modulation map
-	uint32_t dwModMask = 0;
 	bool fAnyModNotBlack;
-	bool fModClr = false;
 	if (fUseClrModMap && dwModClr)
 	{
 		fAnyModNotBlack = false;
@@ -453,10 +442,8 @@ void CStdGL::PerformBlt(CBltData &rBltData, C4TexRef *const pTex,
 				rBltData.pTransform->TransformPoint(x, y);
 			}
 			vertex.dwModClr = pClrModMap->GetModAt(static_cast<int>(x), static_cast<int>(y));
-			if (vertex.dwModClr >> 24) dwModMask = 0xff000000;
 			ModulateClr(vertex.dwModClr, dwModClr);
 			if (vertex.dwModClr) fAnyModNotBlack = true;
-			if (vertex.dwModClr != 0xffffff) fModClr = true;
 		}
 	}
 	else
@@ -466,113 +453,38 @@ void CStdGL::PerformBlt(CBltData &rBltData, C4TexRef *const pTex,
 		{
 			vertex.dwModClr = dwModClr;
 		}
-		if (dwModClr != 0xffffff) fModClr = true;
 	}
 	// reset MOD2 for completely black modulations
-	if (fMod2 && !fAnyModNotBlack) fMod2 = 0;
-	if (BlitShader)
-	{
-		dwModMask = 0;
-		if (fMod2 && BlitShaderMod2)
-		{
-			BlitShaderMod2.Select();
-		}
-		else
-		{
-			BlitShader.Select();
-		}
+	if (fMod2 && !fAnyModNotBlack) fMod2 = false;
 
-		if (!fModClr) glColor4f(1.0f, 1.0f, 1.0f, 0.0f);
-	}
-	// modulated blit
-	else if (fModClr)
+	State state;
+	state.texture = pTex->texName;
+	state.additive = dwBlitMode & C4GFXBLIT_ADDITIVE;
+
+	const float *const texture{rBltData.TexPos.mat};
+	std::array<Vertex, 4> corners;
+	for (std::size_t i{0}; i < corners.size(); ++i)
 	{
-		if (fMod2 || ((dwModClr >> 24 || dwModMask) && !Config.Graphics.NoAlphaAdd))
+		const CBltVertex &vertex{rBltData.vtVtx[i]};
+		Vertex &corner{corners[i]};
+		const float x{vertex.ftx}, y{vertex.fty};
+		corner = MakeVertex(x, y, vertex.dwModClr, fMod2 ? TextureMode::Mod2 : TextureMode::Modulate);
+		corner.texture = {
+			texture[0] * x + texture[1] * y + texture[2],
+			texture[3] * x + texture[4] * y + texture[5],
+			texture[6] * x + texture[7] * y + texture[8]
+		};
+		if (rBltData.pTransform)
 		{
-			glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
-			glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB,      fMod2 ? GL_ADD_SIGNED : GL_MODULATE);
-			glTexEnvf(GL_TEXTURE_ENV, GL_RGB_SCALE,        fMod2 ? 2.0f : 1.0f);
-			glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA,    GL_ADD);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB,      GL_TEXTURE);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB,      GL_PRIMARY_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_ALPHA,    GL_TEXTURE);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_ALPHA,    GL_PRIMARY_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB,     GL_SRC_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB,     GL_SRC_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_ALPHA,   GL_SRC_ALPHA);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_ALPHA,   GL_SRC_ALPHA);
-			dwModMask = 0;
-		}
-		else
-		{
-			glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-			glTexEnvf(GL_TEXTURE_ENV, GL_RGB_SCALE,        1.0f);
-			dwModMask = 0xff000000;
+			const float *const mat{rBltData.pTransform->mat};
+			corner.position = {
+				mat[0] * x + mat[1] * y + mat[2],
+				mat[3] * x + mat[4] * y + mat[5],
+				mat[6] * x + mat[7] * y + mat[8]
+			};
 		}
 	}
-	else
-	{
-		glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
-		glTexEnvf(GL_TEXTURE_ENV, GL_RGB_SCALE, 1.0f);
-	}
-	// set texture+modes
-	glShadeModel((fUseClrModMap && fModClr && !Config.Graphics.NoBoxFades) ? GL_SMOOTH : GL_FLAT);
-	glBindTexture(GL_TEXTURE_2D, pTex->texName);
-
-	if (GammaRedTexture)
-	{
-		BindGammaTextures();
-	}
-
-	const auto enableTextureFiltering = (pApp->GetScale() != 1.f || (!fExact && !Config.Graphics.PointFiltering));
-	if (enableTextureFiltering)
-	{
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	}
-
-	glMatrixMode(GL_TEXTURE);
-	float matrix[16];
-	matrix[0] = rBltData.TexPos.mat[0];  matrix[ 1] = rBltData.TexPos.mat[3];  matrix[ 2] = 0; matrix[ 3] = rBltData.TexPos.mat[6];
-	matrix[4] = rBltData.TexPos.mat[1];  matrix[ 5] = rBltData.TexPos.mat[4];  matrix[ 6] = 0; matrix[ 7] = rBltData.TexPos.mat[7];
-	matrix[8] = 0;                       matrix[ 9] = 0;                       matrix[10] = 1; matrix[11] = 0;
-	matrix[12] = rBltData.TexPos.mat[2]; matrix[13] = rBltData.TexPos.mat[5];  matrix[14] = 0; matrix[15] = rBltData.TexPos.mat[8];
-	glLoadMatrixf(matrix);
-
-	glMatrixMode(GL_MODELVIEW);
-	if (rBltData.pTransform)
-	{
-		const float *const mat = rBltData.pTransform->mat;
-		matrix[ 0] = mat[0]; matrix[ 1] = mat[3]; matrix[ 2] = 0; matrix[ 3] = mat[6];
-		matrix[ 4] = mat[1]; matrix[ 5] = mat[4]; matrix[ 6] = 0; matrix[ 7] = mat[7];
-		matrix[ 8] = 0;      matrix[ 9] = 0;      matrix[10] = 1; matrix[11] = 0;
-		matrix[12] = mat[2]; matrix[13] = mat[5]; matrix[14] = 0; matrix[15] = mat[8];
-		glLoadMatrixf(matrix);
-	}
-	else
-	{
-		glLoadIdentity();
-	}
-
-	glBegin(GL_TRIANGLE_STRIP);
-	for (const auto vertex : rBltData.vtVtx)
-	{
-		if (fModClr) glColorDw(vertex.dwModClr | dwModMask);
-		glTexCoord2f(vertex.ftx, vertex.fty);
-		glVertex2f(vertex.ftx, vertex.fty);
-	}
-	glEnd();
-	glLoadIdentity();
-	if (BlitShader)
-	{
-		CStdShaderProgram::Deselect();
-	}
-
-	if (enableTextureFiltering)
-	{
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	}
+	AddQuad(state, corners);
 }
 
 void CStdGL::BlitLandscape(C4Surface *const sfcSource, C4Surface *const sfcSource2,
@@ -591,84 +503,29 @@ void CStdGL::BlitLandscape(C4Surface *const sfcSource, C4Surface *const sfcSourc
 	if (!PrepareRendering(sfcTarget)) return;
 	// texture present?
 	if (!sfcSource->ppTex) return;
-	// blit with basesfc?
 	// get involved texture offsets
 	int iTexSize = sfcSource->iTexSize;
 	const int iTexX = (std::max)(fx / iTexSize, 0);
 	const int iTexY = (std::max)(fy / iTexSize, 0);
 	const int iTexX2 = (std::min)((fx + wdt - 1) / iTexSize + 1, sfcSource->iTexX);
 	const int iTexY2 = (std::min)((fy + hgt - 1) / iTexSize + 1, sfcSource->iTexY);
-	// blit from all these textures
-	SetTexture();
-	if (sfcSource2)
-	{
-		glActiveTexture(GL_TEXTURE1);
-		glEnable(GL_TEXTURE_2D);
-		glActiveTexture(GL_TEXTURE2);
-		glEnable(GL_TEXTURE_2D);
-		glBindTexture(GL_TEXTURE_2D, (*sfcLiquidAnimation->ppTex)->texName);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-		glActiveTexture(GL_TEXTURE0);
-	}
 
-	if (GammaRedTexture)
-	{
-		BindGammaTextures();
-	}
+	State state;
+	state.landscape = true;
+	state.additive = dwBlitMode & C4GFXBLIT_ADDITIVE;
 
-	uint32_t dwModMask = 0;
-	if (LandscapeShader)
+	if (sfcSource2 && sfcLiquidAnimation)
 	{
-		LandscapeShader.Select();
-
-		if (sfcSource2)
+		Flush();
+		static std::array<float, 3> value{-0.6f / 3, 0.0f, 0.6f / 3};
+		for (std::size_t i{0}; i < value.size(); ++i)
 		{
-			static GLfloat value[4] = { -0.6f / 3, 0.0f, 0.6f / 3, 0.0f };
-			value[0] += 0.05f; value[1] += 0.05f; value[2] += 0.05f;
-			GLfloat mod[4];
-			for (int i = 0; i < 3; ++i)
-			{
-				if (value[i] > 0.9f) value[i] = -0.3f;
-				mod[i] = (value[i] > 0.3f ? 0.6f - value[i] : value[i]) / 3.0f;
-			}
-			mod[3] = 0;
-
-			LandscapeShader.SetUniform("modulation", glUniform4fv, 1, mod);
+			value[i] += 0.05f;
+			if (value[i] > 0.9f) value[i] = -0.3f;
+			liquidModulation[i] = (value[i] > 0.3f ? 0.6f - value[i] : value[i]) / 3.0f;
 		}
+		state.liquid = (*sfcLiquidAnimation->ppTex)->texName;
 	}
-	// texture environment
-	else
-	{
-		if (Config.Graphics.NoAlphaAdd)
-		{
-			glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-			glTexEnvf(GL_TEXTURE_ENV, GL_RGB_SCALE,        1.0f);
-			dwModMask = 0xff000000;
-		}
-		else
-		{
-			glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
-			glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB,      GL_MODULATE);
-			glTexEnvf(GL_TEXTURE_ENV, GL_RGB_SCALE,        1.0f);
-			glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA,    GL_ADD);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB,      GL_TEXTURE);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB,      GL_PRIMARY_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_ALPHA,    GL_TEXTURE);
-			glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_ALPHA,    GL_PRIMARY_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB,     GL_SRC_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB,     GL_SRC_COLOR);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_ALPHA,   GL_SRC_ALPHA);
-			glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_ALPHA,   GL_SRC_ALPHA);
-			dwModMask = 0;
-		}
-	}
-	// set texture+modes
-	glShadeModel((fUseClrModMap && !Config.Graphics.NoBoxFades) ? GL_SMOOTH : GL_FLAT);
-	glMatrixMode(GL_MODELVIEW);
-	glLoadIdentity();
-	glMatrixMode(GL_TEXTURE);
-	glLoadIdentity();
 
 	const uint32_t dwModClr = BlitModulated ? BlitModulateClr : 0xffffff;
 	int chunkSize = iTexSize;
@@ -677,27 +534,24 @@ void CStdGL::BlitLandscape(C4Surface *const sfcSource, C4Surface *const sfcSourc
 		chunkSize = std::min(iTexSize, 64);
 	}
 
+	// blit from all these textures
 	for (int iY = iTexY; iY < iTexY2; ++iY)
 	{
 		for (int iX = iTexX; iX < iTexX2; ++iX)
 		{
-			// blit
-
-			if (sfcSource2) glActiveTexture(GL_TEXTURE0);
 			const auto *const pTex = *(sfcSource->ppTex + iY * sfcSource->iTexX + iX);
-			// get current blitting offset in texture (beforing any last-tex-size-changes)
+			// get current blitting offset in texture (before any last-tex-size-changes)
 			const int iBlitX = iTexSize * iX;
 			const int iBlitY = iTexSize * iY;
-			glBindTexture(GL_TEXTURE_2D, pTex->texName);
-			if (sfcSource2)
+			state.texture = pTex->texName;
+			if (state.liquid)
 			{
-				const auto *const pTex = *(sfcSource2->ppTex + iY * sfcSource2->iTexX + iX);
-				glActiveTexture(GL_TEXTURE1);
-				glBindTexture(GL_TEXTURE_2D, pTex->texName);
+				state.liquidMask = (*(sfcSource2->ppTex + iY * sfcSource2->iTexX + iX))->texName;
+				state.liquidScale = static_cast<float>(pTex->iSize) / sfcLiquidAnimation->iTexSize;
 			}
 
-			int maxXChunk = std::min<int>((fx + wdt - iBlitX - 1) / chunkSize + 1, iTexSize / chunkSize);
-			int maxYChunk = std::min<int>((fy + hgt - iBlitY - 1) / chunkSize + 1, iTexSize / chunkSize);
+			const int maxXChunk = std::min<int>((fx + wdt - iBlitX - 1) / chunkSize + 1, iTexSize / chunkSize);
+			const int maxYChunk = std::min<int>((fy + hgt - iBlitY - 1) / chunkSize + 1, iTexSize / chunkSize);
 
 			// size changed? recalc dependent, relevant (!) values
 			if (iTexSize != pTex->iSize) iTexSize = pTex->iSize;
@@ -705,85 +559,38 @@ void CStdGL::BlitLandscape(C4Surface *const sfcSource, C4Surface *const sfcSourc
 			{
 				for (int xChunk = std::max<int>((fx - iBlitX) / chunkSize, 0); xChunk < maxXChunk; ++xChunk)
 				{
-					int xOffset = xChunk * chunkSize;
-					int yOffset = yChunk * chunkSize;
-					// draw triangle strip
-					glBegin(GL_TRIANGLE_STRIP);
+					const int xOffset = xChunk * chunkSize;
+					const int yOffset = yChunk * chunkSize;
 					// Get new texture source bounds
-					const auto fTexBltLeft = static_cast<float>(std::max(xOffset, fx - iBlitX));
-					const auto fTexBltTop  = static_cast<float>(std::max(yOffset, fy - iBlitY));
-					const auto fTexBltRight  = static_cast<float>(std::min(fx + wdt - iBlitX, xOffset + chunkSize));
-					const auto fTexBltBottom = static_cast<float>(std::min(fy + hgt - iBlitY, yOffset + chunkSize));
-					// Get new dest bounds
-					const float tTexBltLeft  {fTexBltLeft   + iBlitX - fx + tx};
-					const float tTexBltTop   {fTexBltTop    + iBlitY - fy + ty};
-					const float tTexBltRight {fTexBltRight  + iBlitX - fx + tx};
-					const float tTexBltBottom{fTexBltBottom + iBlitY - fy + ty};
+					const auto left = static_cast<float>(std::max(xOffset, fx - iBlitX));
+					const auto top = static_cast<float>(std::max(yOffset, fy - iBlitY));
+					const auto right = static_cast<float>(std::min(fx + wdt - iBlitX, xOffset + chunkSize));
+					const auto bottom = static_cast<float>(std::min(fy + hgt - iBlitY, yOffset + chunkSize));
 
-					// Get blit positions
-					const std::array<float, 4>
-						ftx{tTexBltLeft, tTexBltRight, tTexBltLeft  , tTexBltRight },
-						fty{tTexBltTop , tTexBltTop  , tTexBltBottom, tTexBltBottom},
-						tcx{fTexBltLeft, fTexBltRight, fTexBltLeft  , fTexBltRight },
-						tcy{fTexBltTop , fTexBltTop  , fTexBltBottom, fTexBltBottom};
-
-					uint32_t fdwModClr[4]; // color modulation
-					// global modulation map
-					if (fUseClrModMap && dwModClr)
+					const auto corner = [&, this](const float x, const float y)
 					{
-						for (int i = 0; i < 4; ++i)
+						// Get new dest position
+						const float targetX{x + iBlitX - fx + tx};
+						const float targetY{y + iBlitY - fy + ty};
+						uint32_t color{dwModClr};
+						// global modulation map
+						if (fUseClrModMap && dwModClr)
 						{
-							fdwModClr[i] = pClrModMap->GetModAt(
-								static_cast<int>(ftx[i]), static_cast<int>(fty[i]));
-							ModulateClr(fdwModClr[i], dwModClr);
+							color = pClrModMap->GetModAt(static_cast<int>(targetX), static_cast<int>(targetY));
+							ModulateClr(color, dwModClr);
 						}
-					}
-					else
-					{
-						std::fill(fdwModClr, std::end(fdwModClr), dwModClr);
-					}
-
-					for (int i = 0; i < 4; ++i)
-					{
-						glColorDw(fdwModClr[i] | dwModMask);
-						glTexCoord2f((tcx[i] + texIndent) / iTexSize,
-							(tcy[i] + texIndent) / iTexSize);
-						if (sfcSource2)
-						{
-							glMultiTexCoord2f(GL_TEXTURE1_ARB,
-								(tcx[i] + texIndent) / iTexSize,
-								(tcy[i] + texIndent) / iTexSize);
-							glMultiTexCoord2f(GL_TEXTURE2_ARB,
-								(tcx[i] + texIndent) / sfcLiquidAnimation->iTexSize,
-								(tcy[i] + texIndent) / sfcLiquidAnimation->iTexSize);
-						}
-						glVertex2f(ftx[i] + blitOffset, fty[i] + blitOffset);
-					}
-
-					glEnd();
+						return MakeVertex(targetX, targetY, color, TextureMode::Modulate, x / iTexSize, y / iTexSize);
+					};
+					AddQuad(state, {corner(left, top), corner(right, top), corner(left, bottom), corner(right, bottom)});
 				}
 			}
 		}
 	}
-	if (LandscapeShader)
-	{
-		CStdShaderProgram::Deselect();
-	}
-	if (sfcSource2)
-	{
-		glActiveTexture(GL_TEXTURE1);
-		glDisable(GL_TEXTURE_2D);
-		glActiveTexture(GL_TEXTURE2);
-		glDisable(GL_TEXTURE_2D);
-		glActiveTexture(GL_TEXTURE0);
-	}
-	// reset texture
-	ResetTexture();
 }
 
 bool CStdGL::CreateDirectDraw()
 {
-	logger->info("Using OpenGL...");
+	logger->info("Using OpenGL ES...");
 	return true;
 }
 
@@ -792,21 +599,20 @@ CStdGLCtx *CStdGL::CreateContext(CStdWindow *const pWindow, CStdApp *const pApp)
 	// safety
 	if (!pWindow) return nullptr;
 
-#ifdef USE_SDL_MAINLOOP
 	if (SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1) != 0)
 	{
 		logger->error("SDL: Enabling context sharing failed: {}", SDL_GetError());
 	}
-#endif
 
 	// create it
-	const auto pCtx = new CStdGLCtx();
-	if (!pCtx->Init(pWindow, pApp))
+	auto ctx = std::make_unique<CStdGLCtx>();
+	if (!ctx->Init(pWindow, pApp))
 	{
-		delete pCtx; logger->error("Error creating secondary context!"); return nullptr;
+		logger->error("Error creating secondary context!");
+		return nullptr;
 	}
 	// done
-	return pCtx;
+	return ctx.release();
 }
 
 bool CStdGL::CreatePrimarySurfaces()
@@ -827,94 +633,74 @@ bool CStdGL::CreatePrimarySurfaces()
 	return RestoreDeviceObjects();
 }
 
-void CStdGL::DrawQuadDw(C4Surface *const sfcTarget, int *const ipVtx,
+void CStdGL::DrawQuadDw(C4Surface *const sfcTarget, const float *const vtx,
 	uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4)
 {
 	// prepare rendering to target
 	if (!PrepareRendering(sfcTarget)) return;
 
-	CStdGLShaderProgram::Deselect();
+	const std::array<uint32_t, 4> colors{dwClr1, dwClr2, dwClr3, dwClr4};
+	std::array<Vertex, 4> corners;
+	for (std::size_t i{0}; i < corners.size(); ++i)
+	{
+		uint32_t color{colors[i]};
+		// apply global modulation
+		ClrByCurrentBlitMod(color);
+		// apply modulation map
+		if (fUseClrModMap)
+		{
+			ModulateClr(color, pClrModMap->GetModAt(static_cast<int>(vtx[i * 2]), static_cast<int>(vtx[i * 2 + 1])));
+		}
+		corners[i] = MakeVertex(vtx[i * 2], vtx[i * 2 + 1], color);
+	}
+	// The corners are given in circular order
+	std::swap(corners[2], corners[3]);
 
-	// apply global modulation
-	ClrByCurrentBlitMod(dwClr1);
-	ClrByCurrentBlitMod(dwClr2);
-	ClrByCurrentBlitMod(dwClr3);
-	ClrByCurrentBlitMod(dwClr4);
-	// apply modulation map
-	if (fUseClrModMap)
-	{
-		ModulateClr(dwClr1, pClrModMap->GetModAt(ipVtx[0], ipVtx[1]));
-		ModulateClr(dwClr2, pClrModMap->GetModAt(ipVtx[2], ipVtx[3]));
-		ModulateClr(dwClr3, pClrModMap->GetModAt(ipVtx[4], ipVtx[5]));
-		ModulateClr(dwClr4, pClrModMap->GetModAt(ipVtx[6], ipVtx[7]));
-	}
-	// no clr fading supported
-	if (Config.Graphics.NoBoxFades)
-	{
-		NormalizeColors(dwClr1, dwClr2, dwClr3, dwClr4);
-		glShadeModel(GL_FLAT);
-	}
-	else
-		glShadeModel((dwClr1 == dwClr2 && dwClr1 == dwClr3 && dwClr1 == dwClr4) ? GL_FLAT : GL_SMOOTH);
-	// set blitting state
-	const int iAdditive = dwBlitMode & C4GFXBLIT_ADDITIVE;
-	glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, iAdditive ? GL_ONE : GL_SRC_ALPHA);
-	// draw two triangles
-	if (DummyShader)
-	{
-		DummyShader.Select();
-		BindGammaTextures();
-	}
-	glBegin(GL_TRIANGLE_STRIP);
-	glColorDw(dwClr1); glVertex2f(ipVtx[0] + blitOffset, ipVtx[1] + blitOffset);
-	glColorDw(dwClr2); glVertex2f(ipVtx[2] + blitOffset, ipVtx[3] + blitOffset);
-	glColorDw(dwClr4); glVertex2f(ipVtx[6] + blitOffset, ipVtx[7] + blitOffset);
-	glColorDw(dwClr3); glVertex2f(ipVtx[4] + blitOffset, ipVtx[5] + blitOffset);
-	glEnd();
-	glShadeModel(GL_FLAT);
+	State state;
+	state.additive = dwBlitMode & C4GFXBLIT_ADDITIVE;
+	AddQuad(state, corners);
 }
 
 void CStdGL::DrawLineDw(C4Surface *const sfcTarget,
 	const float x1, const float y1, const float x2, const float y2, uint32_t dwClr)
 {
-	// apply color modulation
-	ClrByCurrentBlitMod(dwClr);
 	// render target?
 	assert(sfcTarget->IsRenderTarget());
 	// prepare rendering to target
 	if (!PrepareRendering(sfcTarget)) return;
 
-	CStdGLShaderProgram::Deselect();
+	// apply color modulation
+	ClrByCurrentBlitMod(dwClr);
+	uint32_t dwClr1{dwClr}, dwClr2{dwClr};
+	if (fUseClrModMap)
+	{
+		ModulateClr(dwClr1, pClrModMap->GetModAt(static_cast<int>(x1), static_cast<int>(y1)));
+		ModulateClr(dwClr2, pClrModMap->GetModAt(static_cast<int>(x2), static_cast<int>(y2)));
+	}
 
-	// set blitting state
-	const int iAdditive = dwBlitMode & C4GFXBLIT_ADDITIVE;
-	// use a different blendfunc here, because GL_LINE_SMOOTH expects this one
-	glBlendFunc(GL_SRC_ALPHA, iAdditive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
-	// draw one line
-	if (DummyShader)
+	// A line is as wide as one unit. Lines longer than one pixel include both ends.
+	float dx{x2 - x1}, dy{y2 - y1};
+	const float length{std::hypot(dx, dy)};
+	if (length > 0.0f)
 	{
-		DummyShader.Select();
-		BindGammaTextures();
+		dx /= 2 * length;
+		dy /= 2 * length;
 	}
-	glBegin(GL_LINES);
-	// global clr modulation map
-	uint32_t dwClr1 = dwClr;
-	if (fUseClrModMap)
+	else
 	{
-		ModulateClr(dwClr1, pClrModMap->GetModAt(
-			static_cast<int>(x1), static_cast<int>(y1)));
+		dx = 0.5f;
+		dy = 0.0f;
 	}
-	// convert from clonk-alpha to GL_LINE_SMOOTH alpha
-	glColorDw(InvertRGBAAlpha(dwClr1));
-	glVertex2f(x1 + 0.5f, y1 + 0.5f);
-	if (fUseClrModMap)
-	{
-		ModulateClr(dwClr, pClrModMap->GetModAt(
-			static_cast<int>(x2), static_cast<int>(y2)));
-		glColorDw(InvertRGBAAlpha(dwClr));
-	}
-	glVertex2f(x2 + 0.5f, y2 + 0.5f);
-	glEnd();
+	const float startX{x1 + 0.5f - dx}, startY{y1 + 0.5f - dy}, endX{x2 + 0.5f + dx}, endY{y2 + 0.5f + dy};
+
+	State state;
+	state.additive = dwBlitMode & C4GFXBLIT_ADDITIVE;
+	AddQuad(state, {
+		MakeVertex(startX + dy, startY - dx, dwClr1),
+		MakeVertex(endX + dy, endY - dx, dwClr2),
+		MakeVertex(startX - dy, startY + dx, dwClr1),
+		MakeVertex(endX - dy, endY + dx, dwClr2)
+	});
 }
 
 void CStdGL::DrawPixInt(C4Surface *const sfcTarget,
@@ -925,74 +711,62 @@ void CStdGL::DrawPixInt(C4Surface *const sfcTarget,
 
 	if (!PrepareRendering(sfcTarget)) return;
 
-	CStdGLShaderProgram::Deselect();
-
-	const int iAdditive = dwBlitMode & C4GFXBLIT_ADDITIVE;
-	// use a different blendfunc here because of GL_POINT_SMOOTH
-	glBlendFunc(GL_SRC_ALPHA, iAdditive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
-	// convert the alpha value for that blendfunc
-	if (DummyShader)
-	{
-		DummyShader.Select();
-		BindGammaTextures();
-	}
-	glBegin(GL_POINTS);
-	glColorDw(InvertRGBAAlpha(dwClr));
-	glVertex2f(tx + 0.5f, ty + 0.5f);
-	glEnd();
+	State state;
+	state.additive = dwBlitMode & C4GFXBLIT_ADDITIVE;
+	AddQuad(state, {
+		MakeVertex(tx, ty, dwClr),
+		MakeVertex(tx + 1.0f, ty, dwClr),
+		MakeVertex(tx, ty + 1.0f, dwClr),
+		MakeVertex(tx + 1.0f, ty + 1.0f, dwClr)
+	});
 }
 
 void CStdGL::DisableGamma()
 {
-	if (gammaDisabled)
-	{
-		return;
-	}
-	else
-	{
-		CStdDDraw::DisableGamma();
-	}
+	if (!gammaDisabled) CStdDDraw::DisableGamma();
 }
 
 void CStdGL::EnableGamma()
 {
-	if (gammaDisabled)
-	{
-		return;
-	}
-
-	CStdDDraw::EnableGamma();
+	if (!gammaDisabled) CStdDDraw::EnableGamma();
 }
 
-bool CStdGL::ApplyGammaRamp(CGammaControl &ramp, bool force)
+bool CStdGL::ApplyGammaRamp(CGammaControl &ramp, bool)
 {
-	if (gammaDisabled) return true;
+	if (gammaDisabled || !gammaTexture || !pCurrCtx) return true;
 
-	else if (GammaRedTexture)
+	Flush();
+
+	std::array<std::uint8_t, 256 * 4> pixels;
+	bool changes{false};
+	for (int i{0}; i < 256; ++i)
 	{
-		glActiveTexture(GL_TEXTURE3);
-		GammaRedTexture.UpdateData(ramp.red);
-		glActiveTexture(GL_TEXTURE4);
-		GammaGreenTexture.UpdateData(ramp.green);
-		glActiveTexture(GL_TEXTURE5);
-		GammaBlueTexture.UpdateData(ramp.blue);
-		glActiveTexture(GL_TEXTURE0);
-		return true;
+		const int index{i * (ramp.size - 1) / 255};
+		const std::array<std::uint8_t, 4> color{
+			static_cast<std::uint8_t>(ramp.red[index] >> 8),
+			static_cast<std::uint8_t>(ramp.green[index] >> 8),
+			static_cast<std::uint8_t>(ramp.blue[index] >> 8),
+			0xff
+		};
+		std::copy(color.begin(), color.end(), pixels.begin() + i * 4);
+		// Rounding is no correction
+		changes |= std::abs(color[0] - i) > 1 || std::abs(color[1] - i) > 1 || std::abs(color[2] - i) > 1;
 	}
+	gammaActive = changes;
 
-	return ApplyGammaRampToMonitor(ramp, force);
+	glActiveTexture(GL_TEXTURE0 + UnitGamma);
+	glBindTexture(GL_TEXTURE_2D, gammaTexture);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+	glActiveTexture(GL_TEXTURE0);
+	return true;
 }
 
-bool CStdGL::SaveDefaultGammaRamp(CStdWindow *window)
+bool CStdGL::SaveDefaultGammaRamp(CStdWindow *)
 {
-	if (gammaDisabled || GammaRedTexture)
-	{
-		DefRamp.Default();
-		Gamma.Set(0x000000, 0x808080, 0xffffff, 256, &DefRamp);
-		return true;
-	}
-
-	return SaveDefaultGammaRampToMonitor(window);
+	DefRamp.Default();
+	Gamma.Set(0x000000, 0x808080, 0xffffff, 256, &DefRamp);
+	return true;
 }
 
 bool CStdGL::RestoreDeviceObjects()
@@ -1004,9 +778,8 @@ bool CStdGL::RestoreDeviceObjects()
 	lpPrimary->AttachSfc(nullptr);
 
 	// set states
-	const bool fSuccess = pCurrCtx ? pCurrCtx->Select() : MainCtx.Select();
-	// activate if successful
-	Active = fSuccess;
+	Active = pCurrCtx ? pCurrCtx->Select() : MainCtx.Select();
+	if (!Active) return false;
 	// reset blit states
 	dwBlitMode = 0;
 
@@ -1014,331 +787,157 @@ bool CStdGL::RestoreDeviceObjects()
 	texIndent = static_cast<float>(Config.Graphics.TexIndent) / 1000;
 	gammaDisabled = Config.Graphics.DisableGamma;
 
-	if (Config.Graphics.Shader && !BlitShader)
+	if (!spriteProgram)
 	{
 		try
 		{
-			CStdGLShader vertexShader{CStdShader::Type::Vertex,
-				R"(
-				#version 120
-
-				void main()
-				{
-					gl_Position = ftransform();
-					gl_FrontColor = gl_Color;
-					gl_TexCoord[0] = gl_TextureMatrix[0] * gl_MultiTexCoord0;
-				#ifdef LC_COLOR_ANIMATION
-					gl_TexCoord[1] = gl_TextureMatrix[0] * gl_MultiTexCoord1;
-					gl_TexCoord[2] = gl_TextureMatrix[0] * gl_MultiTexCoord2;
-				#endif
-				}
-				)"
-			};
-
-			vertexShader.Compile();
-
-			CStdGLShader blitFragmentShader{CStdShader::Type::Fragment,
-				R"(
-				#version 120
-
-				uniform sampler2D textureSampler;
-
-				#ifdef LC_GAMMA
-				uniform sampler1D gammaRed;
-				uniform sampler1D gammaGreen;
-				uniform sampler1D gammaBlue;
-				#endif
-
-				void main()
-				{
-					vec4 fragColor = texture2D(textureSampler, gl_TexCoord[0].st);
-
-				#ifdef LC_MOD2
-					fragColor.rgb += gl_Color.rgb;
-					fragColor.rgb = clamp(fragColor.rgb * 2.0 - 1.0, 0.0, 1.0);
-				#else
-					fragColor.rgb *= gl_Color.rgb;
-					fragColor.rgb = clamp(fragColor.rgb, 0.0, 1.0);
-					fragColor.a = clamp(fragColor.a + gl_Color.a, 0.0, 1.0);
-				#endif
-
-				#ifdef LC_GAMMA
-					fragColor.r = texture1D(gammaRed, fragColor.r).r;
-					fragColor.g = texture1D(gammaGreen, fragColor.g).r;
-					fragColor.b = texture1D(gammaBlue, fragColor.b).r;
-				#endif
-
-					gl_FragColor = fragColor;
-				}
-				)"
-			};
-
-			if (Config.Graphics.UseShaderGamma && !gammaDisabled)
-			{
-				blitFragmentShader.SetMacro("LC_GAMMA", "1");
-			}
-
-			blitFragmentShader.Compile();
-
-			BlitShader.AddShader(&vertexShader);
-			BlitShader.AddShader(&blitFragmentShader);
-			BlitShader.Link();
-
-			blitFragmentShader.SetMacro("LC_MOD2", "1");
-
-			blitFragmentShader.Compile();
-
-			BlitShaderMod2.AddShader(&vertexShader);
-			BlitShaderMod2.AddShader(&blitFragmentShader);
-			BlitShaderMod2.Link();
-
-			CStdGLShader landscapeFragmentShader{CStdShader::Type::Fragment,
-				R"(
-				#version 120
-
-				uniform sampler2D textureSampler;
-				#ifdef LC_COLOR_ANIMATION
-				uniform sampler2D maskSampler;
-				uniform sampler2D liquidSampler;
-				uniform vec4 modulation;
-				#endif
-
-				#ifdef LC_GAMMA
-				uniform sampler1D gammaRed;
-				uniform sampler1D gammaGreen;
-				uniform sampler1D gammaBlue;
-				#endif
-
-				void main()
-				{
-					vec4 fragColor = texture2D(textureSampler,  gl_TexCoord[0].st);
-				#ifdef LC_COLOR_ANIMATION
-					float mask = texture2D(maskSampler,  gl_TexCoord[1].st).a;
-					vec3 liquid = texture2D(liquidSampler,  gl_TexCoord[2].st).rgb;
-					liquid -= vec3(0.5, 0.5, 0.5);
-					liquid = vec3(dot(liquid, modulation.rgb));
-					liquid *= mask;
-					fragColor.rgb = fragColor.rgb + liquid;
-				#endif
-					fragColor.rgb = clamp(fragColor.rgb, 0.0, 1.0) * gl_Color.rgb;
-					fragColor.a = clamp(fragColor.a + gl_Color.a, 0.0, 1.0);
-
-				#ifdef LC_GAMMA
-					fragColor.r = texture1D(gammaRed, fragColor.r).r;
-					fragColor.g = texture1D(gammaGreen, fragColor.g).r;
-					fragColor.b = texture1D(gammaBlue, fragColor.b).r;
-				#endif
-
-					gl_FragColor = fragColor;
-				}
-				)"};
-
-			if (Config.Graphics.ColorAnimation)
-			{
-				vertexShader.SetMacro("LC_COLOR_ANIMATION", "1");
-				vertexShader.Compile();
-				landscapeFragmentShader.SetMacro("LC_COLOR_ANIMATION", "1");
-			}
-
-			if (Config.Graphics.UseShaderGamma && !gammaDisabled)
-			{
-				landscapeFragmentShader.SetMacro("LC_GAMMA", "1");
-			}
-
-			landscapeFragmentShader.Compile();
-
-			LandscapeShader.AddShader(&vertexShader);
-			LandscapeShader.AddShader(&landscapeFragmentShader);
-			LandscapeShader.Link();
-
-			if (Config.Graphics.UseShaderGamma && !gammaDisabled)
-			{
-				CStdGLShader dummyVertexShader{CStdShader::Type::Vertex,
-				R"(
-					#version 120
-
-					void main()
-					{
-						gl_Position = ftransform();
-						gl_FrontColor = gl_Color;
-					}
-				)"};
-
-				dummyVertexShader.Compile();
-
-				CStdGLShader dummyFragmentShader{CStdShader::Type::Fragment,
-					R"(
-					#version 120
-
-					uniform sampler1D gammaRed;
-					uniform sampler1D gammaGreen;
-					uniform sampler1D gammaBlue;
-
-					void main()
-					{
-						gl_FragColor.r = texture1D(gammaRed, gl_Color.r).r;
-						gl_FragColor.g = texture1D(gammaGreen, gl_Color.g).r;
-						gl_FragColor.b = texture1D(gammaBlue, gl_Color.b).r;
-						gl_FragColor.a = gl_Color.a;
-					}
-					)"
-				};
-
-				dummyFragmentShader.Compile();
-
-				DummyShader.AddShader(&dummyVertexShader);
-				DummyShader.AddShader(&dummyFragmentShader);
-				DummyShader.Link();
-			}
-
-			const auto setUniforms = [this](CStdGLShaderProgram &program)
-			{
-				program.Select();
-				program.SetUniform("texIndent", texIndent);
-				program.SetUniform("blitOffset", blitOffset);
-				program.SetUniform("textureSampler", glUniform1i, 0);
-
-				if (Config.Graphics.UseShaderGamma && !gammaDisabled)
-				{
-					program.SetUniform("gammaRed", glUniform1i, 3);
-					program.SetUniform("gammaGreen", glUniform1i, 4);
-					program.SetUniform("gammaBlue", glUniform1i, 5);
-				}
-			};
-
-			setUniforms(BlitShader);
-			BlitShader.Validate();
-
-			setUniforms(BlitShaderMod2);
-			BlitShaderMod2.Validate();
-
-			if (DummyShader)
-			{
-				setUniforms(DummyShader);
-				DummyShader.Validate();
-			}
-
-			setUniforms(LandscapeShader); // Last so that the shader is selected for the subsequent calls
-
-			LandscapeShader.SetUniform("maskSampler", glUniform1i, 1);
-			LandscapeShader.SetUniform("liquidSampler", glUniform1i, 2);
-
-			LandscapeShader.Validate();
-
-			CStdShaderProgram::Deselect();
-
-			if (Config.Graphics.UseShaderGamma && !gammaDisabled)
-			{
-				const auto createTexture = [this](auto &texture, const std::int32_t offset)
-				{
-					texture = {{Gamma.GetSize()}, GL_R16, GL_RED, GL_UNSIGNED_SHORT};
-					texture.Bind(offset);
-					glEnable(GL_TEXTURE_1D);
-
-					glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-					glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-					glTexParameteri(GL_TEXTURE_1D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-
-					texture.SetData(nullptr);
-				};
-
-				createTexture(GammaRedTexture, 3);
-				createTexture(GammaGreenTexture, 4);
-				createTexture(GammaBlueTexture, 5);
-
-				// Don't switch back to GL_TEXTURE0 - EnableGamma does this
-			}
+			const std::string header{FragmentHeader};
+			spriteProgram.Create(VertexSource, header + SpriteFragmentSource);
+			landscapeProgram.Create(VertexSource, header + LandscapeFragmentSource);
 		}
 		catch (const CStdRenderException &e)
 		{
 			LogFatalNTr(e.what());
 			return Active = false;
 		}
+
+		for (CStdGLProgram *const program : {&spriteProgram, &landscapeProgram})
+		{
+			program->Select();
+			glUniform1i(program->GetUniform("textureSampler"), UnitTexture);
+			glUniform1i(program->GetUniform("gammaSampler"), UnitGamma);
+		}
+		glUniform1i(landscapeProgram.GetUniform("maskSampler"), UnitMask);
+		glUniform1i(landscapeProgram.GetUniform("liquidSampler"), UnitLiquid);
+
+		const auto createSampler = [](GLuint &sampler, const GLint wrap, const GLuint unit)
+		{
+			glGenSamplers(1, &sampler);
+			glSamplerParameteri(sampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glSamplerParameteri(sampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, wrap);
+			glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, wrap);
+			glBindSampler(unit, sampler);
+		};
+		createSampler(spriteSampler, GL_CLAMP_TO_EDGE, UnitTexture);
+		glBindSampler(UnitMask, spriteSampler);
+		createSampler(liquidSampler, GL_REPEAT, UnitLiquid);
+
+		// 256 entries for each color channel
+		glGenTextures(1, &gammaTexture);
+		glActiveTexture(GL_TEXTURE0 + UnitGamma);
+		glBindTexture(GL_TEXTURE_2D, gammaTexture);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 256, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+		glActiveTexture(GL_TEXTURE0);
+
+		glGenVertexArrays(1, &vertexArray);
+		glGenBuffers(1, &vertexBuffer);
+		glGenBuffers(1, &indexBuffer);
+		SelectBatchObjects();
+
+		std::vector<std::uint16_t> indices;
+		indices.reserve(MaxQuads * 6);
+		for (std::size_t quad{0}; quad < MaxQuads; ++quad)
+		{
+			for (const std::size_t corner : {0, 1, 2, 2, 1, 3})
+			{
+				indices.push_back(static_cast<std::uint16_t>(quad * 4 + corner));
+			}
+		}
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(indices[0]), indices.data(), GL_STATIC_DRAW);
+
+		const auto attribute = [](const GLuint index, const GLint size, const GLenum type, const GLboolean normalized, const std::size_t offset)
+		{
+			glEnableVertexAttribArray(index);
+			glVertexAttribPointer(index, size, type, normalized, sizeof(Vertex), reinterpret_cast<const void *>(offset));
+		};
+		attribute(0, 3, GL_FLOAT, GL_FALSE, offsetof(Vertex, position));
+		attribute(1, 3, GL_FLOAT, GL_FALSE, offsetof(Vertex, texture));
+		attribute(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, offsetof(Vertex, color));
+		attribute(3, 4, GL_UNSIGNED_BYTE, GL_FALSE, offsetof(Vertex, mode));
+		glBindVertexArray(0);
 	}
 	// restore gamma if active
-	if (Active) EnableGamma();
+	EnableGamma();
 	// done
 	return Active;
 }
 
 bool CStdGL::InvalidateDeviceObjects()
 {
-	// clear gamma
-#ifdef USE_SDL_MAINLOOP
-	if (GammaRedTexture)
-#endif
-		CStdGL::DisableGamma();
+	vertices.clear();
+	currentState = {};
 	// deactivate
 	Active = false;
-	// invalidate font objects
 	// invalidate primary surfaces
 	if (lpPrimary) lpPrimary->Clear();
-	if (BlitShader)
-	{
-		BlitShader.Clear();
-		BlitShaderMod2.Clear();
-		LandscapeShader.Clear();
-		DummyShader.Clear();
-	}
 
-	if (GammaRedTexture)
+	if (spriteProgram && pCurrCtx)
 	{
-		GammaRedTexture.Clear();
-		GammaGreenTexture.Clear();
-		GammaBlueTexture.Clear();
-
-		glActiveTexture(GL_TEXTURE3);
-		glDisable(GL_TEXTURE_1D);
-		glActiveTexture(GL_TEXTURE4);
-		glDisable(GL_TEXTURE_1D);
-		glActiveTexture(GL_TEXTURE5);
-		glDisable(GL_TEXTURE_1D);
-		glActiveTexture(GL_TEXTURE0);
+		glass->Clear();
+		spriteProgram.Clear();
+		landscapeProgram.Clear();
+		glDeleteSamplers(1, &spriteSampler);
+		glDeleteSamplers(1, &liquidSampler);
+		glDeleteTextures(1, &gammaTexture);
+		glDeleteVertexArrays(1, &vertexArray);
+		glDeleteBuffers(1, &vertexBuffer);
+		glDeleteBuffers(1, &indexBuffer);
+		spriteSampler = liquidSampler = gammaTexture = vertexArray = vertexBuffer = indexBuffer = 0;
 	}
 
 	gammaDisabled = false;
-
+	gammaActive = false;
 	return true;
 }
 
-void CStdGL::SetTexture()
-{
-	glBlendFunc(GL_ONE_MINUS_SRC_ALPHA,
-		(dwBlitMode & C4GFXBLIT_ADDITIVE) ? GL_ONE : GL_SRC_ALPHA);
-	glEnable(GL_TEXTURE_2D);
-}
-
-void CStdGL::ResetTexture()
-{
-	// disable texturing
-	glDisable(GL_TEXTURE_2D);
-}
-
-CStdGL *pGL = nullptr;
-
 bool CStdGL::OnResolutionChanged()
 {
-	InvalidateDeviceObjects();
-	RestoreDeviceObjects();
+	Flush();
+	if (pCurrCtx) pCurrCtx->UpdateSize();
 	// Re-create primary clipper to adapt to new size.
 	CreatePrimaryClipper();
 	return true;
 }
 
-void CStdGL::Default()
+std::vector<uint32_t> CStdGL::ReadScreen(const int x, const int y, const int wdt, const int hgt)
 {
-	CStdDDraw::Default();
-	sfcFmt = 0;
-	MainCtx.Clear();
+	Flush();
+	std::vector<uint32_t> pixels(static_cast<std::size_t>(wdt) * hgt);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(x, y, wdt, hgt, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+	// The order in memory is red, green, blue, alpha
+	for (uint32_t &pixel : pixels)
+	{
+		pixel = 0xff000000 | (pixel & 0xff00) | ((pixel & 0xff) << 16) | ((pixel >> 16) & 0xff);
+	}
+	return pixels;
 }
 
-void CStdGL::BindGammaTextures()
+void CStdGL::UploadTexture(const GLuint texture, const C4Rect &rect, const void *const data)
 {
-	assert(GammaRedTexture);
-
-	GammaRedTexture.Bind(3);
-	GammaGreenTexture.Bind(4);
-	GammaBlueTexture.Bind(5);
 	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexSubImage2D(GL_TEXTURE_2D, 0, rect.x, rect.y, rect.Wdt, rect.Hgt, GL_RGBA, GL_UNSIGNED_BYTE, data);
 }
+
+void CStdGL::ReadTexture(const GLuint texture, const int size, void *const data)
+{
+	// OpenGL ES can only read from framebuffers. The bytes are returned as they were uploaded.
+	GLint previous{0};
+	GLuint framebuffer{0};
+	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
+	glGenFramebuffers(1, &framebuffer);
+	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, data);
+	glBindFramebuffer(GL_FRAMEBUFFER, previous);
+	glDeleteFramebuffers(1, &framebuffer);
+}
+
 #endif

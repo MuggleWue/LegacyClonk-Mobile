@@ -3,7 +3,7 @@
  *
  * Copyright (c) RedWolf Design
  * Copyright (c) 2001, Sven2
- * Copyright (c) 2017-2024, The LegacyClonk Team and contributors
+ * Copyright (c) 2017-2026, The LegacyClonk Team and contributors
  *
  * Distributed under the terms of the ISC license; see accompanying file
  * "COPYING" for details.
@@ -15,26 +15,29 @@
  * for the above references.
  */
 
-/* glx conversion by Guenther, 2005 */
-
-/* OpenGL implementation of NewGfx, the context */
-
-#include <Standard.h>
-#include "StdApp.h"
-#include <StdGL.h>
-#include <C4Log.h>
-#include "C4Rect.h"
-#include <C4Surface.h>
-#include <StdWindow.h>
+/* OpenGL ES contexts in SDL windows */
 
 #include "C4Config.h"
+#include "C4Rect.h"
+#include "C4Surface.h"
+#include "Standard.h"
+#include "StdApp.h"
+#include "StdGL.h"
+#include "StdWindow.h"
 
 #ifndef USE_CONSOLE
 
-void CStdGLCtx::Deselect(bool secondary)
+#include <cmath>
+#include <stdexcept>
+#include <string>
+
+CStdGLCtx::CStdGLCtx() : pWindow{}, ctx{}, cx{}, cy{} {}
+
+void CStdGLCtx::Deselect(const bool secondary)
 {
 	if (pGL && pGL->pCurrCtx == this)
 	{
+		pGL->Flush();
 		DoDeselect();
 		pGL->pCurrCtx = nullptr;
 	}
@@ -48,13 +51,6 @@ void CStdGLCtx::Finish()
 {
 	glFinish();
 }
-
-#if defined(USE_SDL_MAINLOOP)
-
-#include <stdexcept>
-#include <string>
-
-CStdGLCtx::CStdGLCtx() : pWindow{}, ctx{}, cx{}, cy{} {}
 
 void CStdGLCtx::Clear()
 {
@@ -72,6 +68,7 @@ bool CStdGLCtx::Init(CStdWindow *pWindow, CStdApp *)
 {
 	// safety
 	if (!pGL) return false;
+	pGL->Flush();
 	ctx = SDL_GL_CreateContext(pWindow->sdlWindow);
 	if (!ctx)
 	{
@@ -83,46 +80,47 @@ bool CStdGLCtx::Init(CStdWindow *pWindow, CStdApp *)
 
 	if (this == &pGL->MainCtx)
 	{
+		// The screen has a framebuffer of its own on iOS
+		GLint framebuffer{0};
+		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+		pGL->screenFramebuffer = framebuffer;
+
+		const auto info = [](const GLenum name)
+		{
+			const auto *const text = reinterpret_cast<const char *>(glGetString(name));
+			return text ? text : "unknown";
+		};
+		pGL->logger->info("{} on {} ({})", info(GL_VERSION), info(GL_RENDERER), info(GL_VENDOR));
+
 		// No luck at all?
 		if (!Select(true))
 		{
 			pGL->logger->error("Unable to select context");
 			return false;
 		}
-		// init extensions
-		GLenum err = glewInit();
-		if (GLEW_OK != err)
-		{
-			// Problem: glewInit failed, something is seriously wrong.
-			pGL->logger->error(reinterpret_cast<const char *>(glewGetErrorString(err)));
-		}
 	}
 	return true;
 }
 
-bool CStdGLCtx::Select(bool verbose, bool selectOnly)
+bool CStdGLCtx::Select(const bool verbose, const bool selectOnly)
 {
-	SDL_GL_MakeCurrent(this->pWindow->sdlWindow, ctx);
+	if (SDL_GL_MakeCurrent(this->pWindow->sdlWindow, ctx) != 0)
+	{
+		if (verbose) pGL->logger->error("SDL_GL_MakeCurrent failed: {}", SDL_GetError());
+		return false;
+	}
 	if (!selectOnly)
 	{
 		pGL->pCurrCtx = this;
-		// update size FIXME: Don't call this every frame
 		UpdateSize();
-		// assign size
-		pGL->lpPrimary->Wdt = cx; pGL->lpPrimary->Hgt = cy;
 		// set some default states
 		glDisable(GL_DEPTH_TEST);
-		glShadeModel(GL_FLAT);
-		glDisable(GL_ALPHA_TEST);
 		glDisable(GL_CULL_FACE);
+		glDisable(GL_DITHER);
 		glEnable(GL_BLEND);
-		// update clipper - might have been done by UpdateSize
-		// however, the wrong size might have been assumed
-		if (!pGL->UpdateClipper())
-		{
-			if (verbose) pGL->logger->error("UpdateClipper failed");
-			return false;
-		}
+		glEnable(GL_SCISSOR_TEST);
+		// The window must not become transparent
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
 	}
 	// success
 	return true;
@@ -144,38 +142,26 @@ bool CStdGLCtx::UpdateSize()
 	C4Rect rc;
 	if (!pWindow->GetSize(rc)) return false;
 	const auto scale = pGL->pApp->GetScale();
-	int width = static_cast<int32_t>(ceilf(rc.Wdt / scale)), height = static_cast<int32_t>(ceilf(rc.Hgt / scale));
-	// assign if different
-	if (cx != width || cy != height)
-	{
-		cx = width; cy = height;
-		if (pGL) pGL->UpdateClipper();
-	}
+	cx = static_cast<int32_t>(std::ceil(rc.Wdt / scale));
+	cy = static_cast<int32_t>(std::ceil(rc.Hgt / scale));
+
+	pGL->screenWidth = rc.Wdt;
+	pGL->screenHeight = rc.Hgt;
+	pGL->lpPrimary->Wdt = cx;
+	pGL->lpPrimary->Hgt = cy;
+	glViewport(0, 0, rc.Wdt, rc.Hgt);
+	// Set the scissor box in any case, as it depends on the height
+	pGL->clipPixels = {-1, -1, 0, 0};
+	pGL->UpdateClipper();
 	// success
 	return true;
 }
 
 bool CStdGLCtx::PageFlip()
 {
-	// flush GL buffer
-	glFlush();
 	if (!pWindow) return false;
 	SDL_GL_SwapWindow(this->pWindow->sdlWindow);
 	return true;
 }
-
-bool CStdGL::ApplyGammaRampToMonitor(CGammaControl &ramp, bool fForce)
-{
-	assert(ramp.size == 256);
-	return SDL_SetWindowGammaRamp(MainCtx.pWindow->sdlWindow, ramp.red, ramp.green, ramp.blue) == 0;
-}
-
-bool CStdGL::SaveDefaultGammaRampToMonitor(CStdWindow *pWindow)
-{
-	assert(DefRamp.size == 256);
-	return SDL_GetWindowGammaRamp(MainCtx.pWindow->sdlWindow, DefRamp.red, DefRamp.green, DefRamp.blue) == 0;
-}
-
-#endif // USE_SDL_MAINLOOP
 
 #endif

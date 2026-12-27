@@ -24,6 +24,7 @@
 #include <C4StartupNetDlg.h>
 #include <C4StartupOptionsDlg.h>
 #include <C4StartupAboutDlg.h>
+#include "C4StartupRail.h"
 #include <C4StartupPlrSelDlg.h>
 #include <C4Game.h>
 #include <C4Application.h>
@@ -141,6 +142,24 @@ CStdFont &C4StartupGraphics::GetBlackFontByHeight(int32_t iHgt, float *pfZoom)
 	return *pUseFont;
 }
 
+/* Startup dialogs */
+
+static constexpr int32_t RailMargin{8};
+
+C4StartupDlg::C4StartupDlg(const char *const szTitle) : C4GUI::FullscreenDialog(nullptr, nullptr)
+{
+	// Only now the margins of this class are used.
+	UpdateOwnPos();
+	SetTitle(szTitle);
+	const int32_t top{std::max(RailMargin, SafeInsets.Top)};
+	AddElement(new C4StartupRail(C4Rect(std::max(RailMargin, SafeInsets.Left) - GetMarginLeft(), top - GetMarginTop(), C4StartupRail::GetWidth(),
+		rcBounds.Hgt - top - std::max(RailMargin, SafeInsets.Bottom))));
+}
+
+int32_t C4StartupDlg::GetMarginLeft() { return std::max(RailMargin, SafeInsets.Left) + C4StartupRail::GetWidth() + std::max<int32_t>(iDlgMarginX, 12); }
+int32_t C4StartupDlg::GetMarginRight() { return std::max<int32_t>({iDlgMarginX, 12, SafeInsets.Right}); }
+int32_t C4StartupDlg::GetMarginBottom() { return std::max<int32_t>(C4GUI::MenuDesign::IsCompact() ? 8 : std::max<int32_t>(iDlgMarginY, 12), SafeInsets.Bottom); }
+
 // statics
 C4Startup::DialogID C4Startup::eLastDlgID = C4Startup::SDID_Main;
 
@@ -181,8 +200,21 @@ void C4Startup::Exit()
 	fInStartup = false;
 }
 
+C4Startup::DialogID C4Startup::GetSection()
+{
+	return eLastDlgID == SDID_ScenSelNetwork ? SDID_NetJoin : eLastDlgID;
+}
+
+void C4Startup::Navigate(const DialogID eToDlg)
+{
+	if (pCurrDlg && !pCurrDlg->CanLeave()) return;
+	if (SwitchDialog(eToDlg)) fBackToMain = true;
+}
+
 C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade)
 {
+	if (eToDlg == SDID_Back && fBackToMain) eToDlg = SDID_Main;
+	fBackToMain = false;
 	// can't go back twice, because dialog is not remembered: Always go back to main in this case
 	if (eToDlg == SDID_Back && (fLastDlgWasBack || !pLastDlg)) eToDlg = SDID_Main;
 	fLastDlgWasBack = false;

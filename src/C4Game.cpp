@@ -3301,6 +3301,7 @@ bool C4Game::InitSystem()
 	if (!GraphicsResource.RegisterGlobalGraphics()) return false;
 	// load font list
 #ifndef USE_CONSOLE
+	if (C4Group mobileGroup; mobileGroup.Open(C4CFN_Mobile)) FontLoader.LoadDefs(mobileGroup, Config);
 	if (!FontLoader.LoadDefs(Application.SystemGroup, Config))
 	{
 		LogFatal(C4ResStrTableKey::IDS_ERR_FONTDEFS); return false;

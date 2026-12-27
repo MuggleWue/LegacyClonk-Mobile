@@ -21,12 +21,15 @@
 
 #include "C4Startup.h"
 
+class C4StartupChip;
+
 class C4StartupMainDlg : public C4StartupDlg
 {
 private:
 	C4KeyBinding *pKeyDown, *pKeyUp, *pKeyEnter;
 	C4KeyBinding *pKeyEditor;
-	C4GUI::Label *pParticipantsLbl;
+	C4StartupChip *pPlayersChip;
+	C4Rect rcLogo, rcPlayers; // logo in dialog coordinates; room for the players button in client coordinates
 	C4GUI::Button *pStartButton;
 	bool fFirstShown;
 
@@ -40,12 +43,8 @@ protected:
 	void OnPlayerSelContextRemovePlr(C4GUI::Element *pTarget, const int &iIndex);
 	void UpdateParticipants();
 
-	void OnStartBtn(C4GUI::Control *btn); // callback: run default start button pressed
-	void OnPlayerSelectionBtn(C4GUI::Control *btn); // callback: player selection (preliminary version via context menus...)
-	void OnNetJoinBtn(C4GUI::Control *btn); // callback: join net work game (direct join only for now)
-	void OnOptionsBtn(C4GUI::Control *btn); // callback: Show options screen
-	void OnAboutBtn(C4GUI::Control *btn); // callback: Show about screen
-	void OnExitBtn(C4GUI::Control *btn); // callback: exit button pressed
+
+	void OnLearnBtn(); // show the tutorials
 
 	bool SwitchToEditor();
 

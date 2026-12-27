@@ -227,7 +227,7 @@ void Dialog::SetTitle(const char *szTitle, bool fShowCloseButton)
 	// set new
 	if (szTitle && *szTitle)
 	{
-		int32_t iTextHgt = WoodenLabel::GetDefaultHeight(&GetRes()->TextFont);
+		const int32_t iTextHgt = MenuDesign::DialogTitleHeight(), iCloseSize = iTextHgt - 10;
 		if (pTitle)
 		{
 			pTitle->GetBounds() = C4Rect(-GetMarginLeft(), -iTextHgt, rcBounds.Wdt, iTextHgt);
@@ -242,14 +242,14 @@ void Dialog::SetTitle(const char *szTitle, bool fShowCloseButton)
 		pTitle->SetAutoScrollTime(C4GUI_TitleAutoScrollTime);
 		if (fShowCloseButton)
 		{
-			pTitle->SetRightIndent(20); // for close button
+			pTitle->SetRightIndent(iCloseSize + 8); // for close button
 			if (!pCloseBtn)
 			{
-				AddElement(pCloseBtn = new CallbackButton<Dialog, IconButton>(Ico_Close, pTitle->GetToprightCornerRect(16, 16, 4, 4, 0), 0, &Dialog::OnUserClose));
+				AddElement(pCloseBtn = new CallbackButton<Dialog, IconButton>(Ico_Close, pTitle->GetToprightCornerRect(iCloseSize, iCloseSize, 5, 5, 0), 0, &Dialog::OnUserClose));
 				pCloseBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_MNU_CLOSE));
 			}
 			else
-				pCloseBtn->GetBounds() = pTitle->GetToprightCornerRect(16, 16, 4, 4, 0);
+				pCloseBtn->GetBounds() = pTitle->GetToprightCornerRect(iCloseSize, iCloseSize, 5, 5, 0);
 		}
 	}
 	else
@@ -279,9 +279,9 @@ void Dialog::UpdateSize()
 	// update title bar position
 	if (pTitle)
 	{
-		int32_t iTextHgt = WoodenLabel::GetDefaultHeight(&GetRes()->TextFont);
+		const int32_t iTextHgt = MenuDesign::DialogTitleHeight(), iCloseSize = iTextHgt - 10;
 		pTitle->SetBounds(C4Rect(-GetMarginLeft(), -iTextHgt, rcBounds.Wdt, iTextHgt));
-		if (pCloseBtn) pCloseBtn->SetBounds(pTitle->GetToprightCornerRect(16, 16, 4, 4, 0));
+		if (pCloseBtn) pCloseBtn->SetBounds(pTitle->GetToprightCornerRect(iCloseSize, iCloseSize, 5, 5, 0));
 	}
 	// inherited
 	Window::UpdateSize();
@@ -304,19 +304,20 @@ void Dialog::Draw(C4FacetEx &cgo)
 	case eFadeNone: break; // no fading
 	case eFadeIn:
 		// fade in
-		if ((iFade += 10) >= 100)
+		if ((iFade = iFadeStart + static_cast<int32_t>(timeGetTime() - tFadeStart) * 100 / FadeDuration) >= 100)
 		{
 			if ((pScreen = GetScreen()))
 			{
 				if (pScreen->GetTopDialog() == this)
 					pScreen->ActivateDialog(this);
 			}
+			iFade = 100;
 			eFade = eFadeNone;
 		}
 		break;
 	case eFadeOut:
 		// fade out
-		if ((iFade -= 10) <= 0)
+		if ((iFade = iFadeStart - static_cast<int32_t>(timeGetTime() - tFadeStart) * 100 / FadeDuration) <= 0)
 		{
 			fVisible = fShow = false;
 			if ((pScreen = GetScreen()))
@@ -330,6 +331,7 @@ void Dialog::Draw(C4FacetEx &cgo)
 		if (iFade <= 0) return;
 		lpDDraw->ActivateBlitModulation(((100 - iFade) * 255 / 100) << 24 | 0xffffff);
 	}
+	MenuDesign::BeginLayer();
 	// draw window + contents (evaluates IsVisible)
 	Window::Draw(cgo);
 	// reset blit modulation
@@ -338,17 +340,7 @@ void Dialog::Draw(C4FacetEx &cgo)
 
 void Dialog::DrawElement(C4FacetEx &cgo)
 {
-	// custom border?
-	if (pFrameDeco)
-		pFrameDeco->Draw(cgo, rcBounds);
-	else
-	{
-		// standard border/bg then
-		// draw background
-		lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.x + rcBounds.Wdt - 1 + cgo.TargetX, rcBounds.y + rcBounds.Hgt - 1 + cgo.TargetY, C4GUI_StandardBGColor);
-		// draw frame
-		Draw3DFrame(cgo);
-	}
+	MenuDesign::DrawGlass(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 18.0f);
 }
 
 bool Dialog::CharIn(const char *c)
@@ -539,7 +531,8 @@ bool Dialog::FadeIn(Screen *pOnScreen)
 	if (!pOnScreen) if (!(pOnScreen = Screen::GetScreenS())) return false;
 	// fade in there
 	pOnScreen->ShowDialog(this, true);
-	iFade = 0;
+	iFade = iFadeStart = 0;
+	tFadeStart = timeGetTime();
 	eFade = eFadeIn;
 	fVisible = true;
 	OnShown();
@@ -557,6 +550,8 @@ void Dialog::FadeOut(bool fCloseWithOK)
 	Screen *pOnScreen = GetScreen();
 	if (!pOnScreen) return;
 	pOnScreen->CloseDialog(this, true);
+	iFadeStart = iFade;
+	tFadeStart = timeGetTime();
 	eFade = eFadeOut;
 	// do callback - last call, because it might do perilous things
 	OnClosed(fCloseWithOK);
@@ -615,9 +610,9 @@ FullscreenDialog::FullscreenDialog(const char *szTitle, const char *szSubtitle)
 	// create title
 	SetTitle(szTitle);
 	// create subtitle (only with upperboard)
-	if (szSubtitle && *szSubtitle && HasUpperBoard())
+	if (szSubtitle && *szSubtitle)
 	{
-		AddElement(pSubTitle = new Label(szSubtitle, rcClientRect.Wdt, C4UpperBoardHeight - GetRes()->CaptionFont.GetLineHeight() / 2 - 25 - GetMarginTop(), ARight, C4GUI_CaptionFontClr, &GetRes()->TextFont));
+		AddElement(pSubTitle = new Label(szSubtitle, rcClientRect.Wdt, SafeInsets.Top + (GetMarginTop() - SafeInsets.Top - GetRes()->TextFont.GetLineHeight()) / 2 - GetMarginTop(), ARight, MenuDesign::TextSecondary, &GetRes()->TextFont));
 		pSubTitle->SetToolTip(szTitle);
 	}
 	else pSubTitle = nullptr;
@@ -629,12 +624,9 @@ void FullscreenDialog::SetTitle(const char *szTitle)
 	// change title text; creates or removes title bar if necessary
 	if (szTitle && *szTitle)
 	{
-		// not using dlg label, which is a wooden label
-		if (HasUpperBoard())
-			pFullscreenTitle = new Label(szTitle, 0, C4UpperBoardHeight / 2 - GetRes()->TitleFont.GetLineHeight() / 2 - GetMarginTop(), ALeft, C4GUI_CaptionFontClr, &GetRes()->TitleFont);
-		else
-			// non-woodbar: Title is centered and in big font
-			pFullscreenTitle = new Label(szTitle, GetClientRect().Wdt / 2, C4UpperBoardHeight / 2 - GetRes()->TitleFont.GetLineHeight() / 2 - GetMarginTop(), ACenter, C4GUI_FullscreenCaptionFontClr, &GetRes()->TitleFont);
+		// left, in the middle of the space above the contents
+		CStdFont &font = GetRes()->TitleFont;
+		pFullscreenTitle = new Label(szTitle, 4, SafeInsets.Top - GetMarginTop() + (GetMarginTop() - SafeInsets.Top - font.GetLineHeight()) / 2, ALeft, MenuDesign::TextPrimary, &font);
 		AddElement(pFullscreenTitle);
 		pFullscreenTitle->SetToolTip(szTitle);
 	}
@@ -642,15 +634,13 @@ void FullscreenDialog::SetTitle(const char *szTitle)
 
 void FullscreenDialog::DrawElement(C4FacetEx &cgo)
 {
-	// draw upper board
-	if (HasUpperBoard())
-		lpDDraw->BlitSurfaceTile(Game.GraphicsResource.fctUpperBoard.Surface, cgo.Surface, 0, std::min<int32_t>(iFade - Game.GraphicsResource.fctUpperBoard.Hgt, 0), cgo.Wdt, Game.GraphicsResource.fctUpperBoard.Hgt);
+	// a bit darker, so that texts are easy to read on every picture
+	MenuDesign::DrawBox(cgo.Surface, cgo.TargetX, cgo.TargetY, cgo.Wdt, cgo.Hgt, MenuDesign::Shade);
 }
 
 int32_t FullscreenDialog::GetMarginTop()
 {
-	return (HasUpperBoard() ? C4UpperBoard::Height() : C4GUI_FullscreenDlg_TitleHeight)
-	+ iDlgMarginY;
+	return (MenuDesign::IsCompact() ? 48 : 64) + SafeInsets.Top;
 }
 
 void FullscreenDialog::UpdateOwnPos()
@@ -664,7 +654,7 @@ void FullscreenDialog::UpdateOwnPos()
 void FullscreenDialog::UpdateHelpButtonPos()
 {
 	// reposition help button
-	if (pBtnHelp) pBtnHelp->SetBounds(C4Rect(GetBounds().Wdt - 4 - 32 - GetMarginLeft(), 4 - GetMarginTop(), 32, 32));
+	if (pBtnHelp) pBtnHelp->SetBounds(C4Rect(GetClientRect().Wdt - 40, 4 - GetMarginTop() + SafeInsets.Top, 40, 40));
 }
 
 void FullscreenDialog::DrawBackground(C4FacetEx &cgo, C4Facet &rFromFct)

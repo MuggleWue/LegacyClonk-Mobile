@@ -98,9 +98,8 @@ ListBox::~ListBox()
 
 void ListBox::DrawElement(C4FacetEx &cgo)
 {
-	if (fDrawBackground)
-		lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1, cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1, 0x7f000000);
-	if (fDrawBorder) Draw3DFrame(cgo);
+	if (fDrawBackground || fDrawBorder)
+		MenuDesign::DrawInset(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
 	// listbox bg: mark selected item
 	if (!pClientWindow) return;
 	if (pSelectedItem)
@@ -117,9 +116,7 @@ void ListBox::DrawElement(C4FacetEx &cgo)
 		rcSelArea.Hgt = (std::min)(rcSelArea.Hgt, GetClientRect().y + GetClientRect().Hgt - rcSelArea.y);
 		// draw
 		if (rcSelArea.Hgt >= 0)
-			lpDDraw->DrawBoxDw(cgo.Surface, rcSelArea.x + cgo.TargetX, rcSelArea.y + cgo.TargetY,
-				rcSelArea.x + rcSelArea.Wdt + cgo.TargetX - 1, rcSelArea.y + rcSelArea.Hgt + cgo.TargetY - 1,
-				HasDrawFocus() ? C4GUI_ListBoxSelColor : C4GUI_ListBoxInactSelColor);
+			MenuDesign::DrawInset(cgo.Surface, rcSelArea.x + cgo.TargetX, rcSelArea.y + cgo.TargetY, rcSelArea.Wdt, rcSelArea.Hgt, MenuDesign::Selection, 0, 8.0f);
 	}
 	// draw delimeter bars
 	Element *pCurr = pClientWindow->GetFirst();
@@ -134,7 +131,7 @@ void ListBox::DrawElement(C4FacetEx &cgo)
 			// clip
 			if (iY < GetClientRect().y || iY >= GetClientRect().y + GetClientRect().Hgt) continue;
 			// draw
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(iX0 + cgo.TargetX), static_cast<float>(iY + cgo.TargetY), static_cast<float>(iX1 + cgo.TargetX), static_cast<float>(iY + cgo.TargetY), C4GUI_ListBoxBarColor);
+			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(iX0 + cgo.TargetX), static_cast<float>(iY + cgo.TargetY), static_cast<float>(iX1 + cgo.TargetX), static_cast<float>(iY + cgo.TargetY), MenuDesign::ToDrawColor(0x40ffffff));
 		}
 }
 

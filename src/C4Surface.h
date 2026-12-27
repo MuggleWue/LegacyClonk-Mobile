@@ -24,7 +24,7 @@
 #include "StdColors.h"
 
 #ifndef USE_CONSOLE
-#include <GL/glew.h>
+#include "StdGLES.h"
 #endif
 
 #include <list>
@@ -140,9 +140,6 @@ public:
 	bool fIsBackground; // background surfaces fill unused pixels with black, rather than transparency - must be set prior to loading
 #ifndef NDEBUG
 	int *dbg_idx;
-#endif
-#ifndef USE_CONSOLE
-	GLenum Format; // used color format in textures
 #endif
 	C4TexRef **ppTex; // textures
 	C4Surface *pMainSfc; // main surface for simple ColorByOwner-surfaces

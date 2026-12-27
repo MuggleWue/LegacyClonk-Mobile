@@ -3,7 +3,7 @@
  *
  * Copyright (c) RedWolf Design
  * Copyright (c) 2001, Sven2
- * Copyright (c) 2017-2024, The LegacyClonk Team and contributors
+ * Copyright (c) 2017-2026, The LegacyClonk Team and contributors
  *
  * Distributed under the terms of the ISC license; see accompanying file
  * "COPYING" for details.
@@ -15,130 +15,28 @@
  * for the above references.
  */
 
-/* OpenGL implementation of NewGfx */
+/* OpenGL ES 3.0 implementation of NewGfx */
 
 #pragma once
 
 #ifndef USE_CONSOLE
 
-#include <GL/glew.h>
+#include "StdDDraw2.h"
+#include "StdGLES.h"
 
-#include <GL/glu.h>
-#include <StdDDraw2.h>
+#include <array>
+#include <cstdint>
+#include <initializer_list>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
 
-#include <concepts>
-#include <type_traits>
-
+class C4GlassRenderer;
 class CStdWindow;
 
-class CStdGLShader : public CStdShader
+// A linked shader program that remembers its uniform locations
+class CStdGLProgram
 {
-public:
-	using CStdShader::CStdShader;
-
-	void Compile() override;
-	void Clear() override;
-
-	virtual int64_t GetHandle() const override { return shader; }
-
-protected:
-	virtual void PrepareSource();
-
-protected:
-	GLuint shader{GL_NONE};
-};
-
-class CStdGLShaderProgram : public CStdShaderProgram
-{
-public:
-	using CStdShaderProgram::CStdShaderProgram;
-
-	explicit operator bool() const override { return /*glIsProgram(*/shaderProgram/*)*/; }
-
-	void Link() override;
-	void Validate() override;
-	void Clear() override;
-
-	void EnsureProgram() override;
-
-	template<typename Func, typename... Args> requires std::invocable<Func, GLint, Args...>
-	bool SetAttribute(std::string_view key, Func function, Args... args)
-	{
-		return SetAttribute(key, &CStdGLShaderProgram::attributeLocations, glGetAttribLocation, function, args...);
-	}
-
-	template<typename Func, typename... Args> requires std::invocable<Func, GLint, Args...>
-	bool SetUniform(std::string_view key, Func function, Args... args)
-	{
-		return SetAttribute(key, &CStdGLShaderProgram::uniformLocations, glGetUniformLocation, function, args...);
-	}
-
-	bool SetUniform(std::string_view key, float value) { return SetUniform(key, glUniform1f, value); }
-
-	void EnterGroup(std::string_view name) { group.assign(name).append("."); }
-	void LeaveGroup() { group.clear(); }
-
-	virtual int64_t GetProgram() const override { return shaderProgram; }
-
-protected:
-	bool AddShaderInt(CStdShader *shader) override;
-	void OnSelect() override;
-	void OnDeselect() override;
-
-	using Locations = std::unordered_map<std::string, GLint>;
-
-	template<typename MapFunc, typename SetFunc, typename... Args>
-		requires (std::is_invocable_r_v<GLint, MapFunc, GLuint, const char *> && std::invocable<SetFunc, GLint, Args...>)
-	bool SetAttribute(std::string_view key, Locations CStdGLShaderProgram::*locationPointer, MapFunc mapFunction, SetFunc setFunction, Args... args)
-	{
-		assert(shaderProgram);
-
-		std::string realKey{group};
-		realKey.append(key);
-
-		GLint location;
-		Locations &locations{this->*locationPointer};
-		if (auto it = locations.find(realKey); it != locations.end())
-		{
-			location = it->second;
-			assert(location != -1);
-		}
-		else
-		{
-			location = mapFunction(shaderProgram, realKey.c_str());
-			if (location == -1)
-			{
-				return false;
-			}
-
-			locations.emplace(realKey, location);
-		}
-		setFunction(location, args...);
-
-		return true;
-	}
-
-private:
-	void CheckStatus(GLenum type);
-
-protected:
-	GLuint shaderProgram{GL_NONE};
-
-	Locations attributeLocations;
-	Locations uniformLocations;
-
-	std::string group;
-};
-
-// one OpenGL texture
-template<GLenum T, std::size_t Dimensions>
-class CStdGLTexture
-{
-	static_assert(Dimensions >= 1 && Dimensions <= 3);
-
-public:
-	static constexpr GLenum Target{T};
-
 public:
 	class Exception : public CStdRenderException
 	{
@@ -147,62 +45,25 @@ public:
 	};
 
 public:
-	CStdGLTexture() = default;
+	CStdGLProgram() = default;
+	CStdGLProgram(const CStdGLProgram &) = delete;
+	CStdGLProgram &operator=(const CStdGLProgram &) = delete;
+	~CStdGLProgram() = default; // the context may be gone; use Clear
 
-	CStdGLTexture(std::array<std::int32_t, Dimensions> dimensions, GLenum internalFormat, GLenum format, GLenum type);
-
-	CStdGLTexture(const CStdGLTexture &) = delete;
-	CStdGLTexture &operator=(const CStdGLTexture &) = delete;
-
-	CStdGLTexture(CStdGLTexture &&other)
-		: CStdGLTexture{}
-	{
-		swap(*this, other);
-	}
-
-	CStdGLTexture &operator=(CStdGLTexture &&other)
-	{
-		CStdGLTexture temp{std::move(other)};
-		swap(*this, temp);
-		return *this;
-	}
-
-	~CStdGLTexture();
-
-public:
-	GLuint GetTexture() const { return texture; }
-
-	void Bind(GLenum offset);
-	void SetData(const void *const data);
-	void UpdateData(const void *data);
-
+	// The sources must not contain a version directive
+	void Create(std::string_view vertexSource, std::string_view fragmentSource);
 	void Clear();
+	void Select() const { glUseProgram(program); }
+	GLint GetUniform(const char *name);
 
-public:
-	explicit operator bool() const { return texture; }
-
-private:
-	static void ThrowIfGLError();
-	static auto GetSetDataFunction();
-	static auto GetUpdateDataFunction();
+	explicit operator bool() const { return program; }
 
 private:
-	std::array<std::int32_t, Dimensions> dimensions;
-	GLenum internalFormat;
-	GLenum format;
-	GLenum type;
-	GLuint texture{GL_NONE};
+	static GLuint Compile(GLenum type, std::string_view source);
 
 private:
-	friend void swap(CStdGLTexture &first, CStdGLTexture &second)
-	{
-		using std::swap;
-		swap(first.dimensions, second.dimensions);
-		swap(first.internalFormat, second.internalFormat);
-		swap(first.format, second.format);
-		swap(first.type, second.type);
-		swap(first.texture, second.texture);
-	}
+	GLuint program{0};
+	std::unordered_map<std::string, GLint> uniforms;
 };
 
 // one OpenGL context
@@ -217,18 +78,15 @@ public:
 
 	bool Select(bool verbose = false, bool selectOnly = false); // select this context
 	void Deselect(bool secondary = false); // select this context
-	bool UpdateSize(); // get new size from hWnd
+	bool UpdateSize(); // get new size from window
 
 	bool PageFlip(); // present scene
 	void Finish();
 
 protected:
 	void DoDeselect();
-	// this handles are declared as pointers to structs
 	CStdWindow *pWindow; // window to draw in
-#if defined(USE_SDL_MAINLOOP)
 	/*SDL_GLContext*/ void *ctx;
-#endif
 	int cx, cy; // context window size
 
 	friend class CStdGL;
@@ -244,25 +102,17 @@ public:
 	void PageFlip() override;
 
 protected:
-	GLenum sfcFmt; // texture surface format
 	CStdGLCtx MainCtx; // main GL context
 	CStdGLCtx *pCurrCtx; // current context
-	CStdGLShaderProgram BlitShader;
-	CStdGLShaderProgram BlitShaderMod2;
-	CStdGLShaderProgram LandscapeShader;
-	CStdGLShaderProgram DummyShader;
-	CStdGLTexture<GL_TEXTURE_1D, 1> GammaRedTexture;
-	CStdGLTexture<GL_TEXTURE_1D, 1> GammaGreenTexture;
-	CStdGLTexture<GL_TEXTURE_1D, 1> GammaBlueTexture;
 	bool gammaDisabled{false};
 
 public:
 	// General
 	void Clear() override;
 	void Default() override;
-	virtual int GetEngine() override { return 1; } // get indexed engine
+	int GetEngine() override { return GFXENGN_OPENGL; }
 	std::string_view GetEngineName() const override { return "CStdGL"; }
-	virtual bool OnResolutionChanged() override; // reinit OpenGL and window for new resolution
+	bool OnResolutionChanged() override; // reinit OpenGL and window for new resolution
 
 	// Clipper
 	bool UpdateClipper() override; // set current clipper to render target
@@ -270,40 +120,114 @@ public:
 	// Surface
 	bool PrepareRendering(C4Surface *sfcToSurface) override; // check if/make rendering possible to given surface
 	CStdGLCtx &GetMainCtx() { return MainCtx; }
-	virtual CStdGLCtx *CreateContext(CStdWindow *pWindow, CStdApp *pApp) override;
+	CStdGLCtx *CreateContext(CStdWindow *pWindow, CStdApp *pApp) override;
 
 	// Blit
 	void PerformBlt(CBltData &rBltData, C4TexRef *pTex, uint32_t dwModClr, bool fMod2, bool fExact) override;
-	virtual void BlitLandscape(C4Surface *sfcSource, C4Surface *sfcSource2, C4Surface *sfcLiquidAnimation, int fx, int fy,
+	void BlitLandscape(C4Surface *sfcSource, C4Surface *sfcSource2, C4Surface *sfcLiquidAnimation, int fx, int fy,
 		C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt) override;
 	void FillBG(uint32_t dwClr = 0) override;
 
 	// Drawing
-	void DrawQuadDw(C4Surface *sfcTarget, int *ipVtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4) override;
+	using CStdDDraw::DrawQuadDw;
+	void DrawQuadDw(C4Surface *sfcTarget, const float *vtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4) override;
 	void DrawLineDw(C4Surface *sfcTarget, float x1, float y1, float x2, float y2, uint32_t dwClr) override;
 	void DrawPixInt(C4Surface *sfcDest, float tx, float ty, uint32_t dwCol) override;
 
 	// Gamma
 	void DisableGamma() override;
 	void EnableGamma() override;
-	virtual bool ApplyGammaRamp(CGammaControl &ramp, bool force) override;
-	virtual bool SaveDefaultGammaRamp(CStdWindow *window) override;
+	bool ApplyGammaRamp(CGammaControl &ramp, bool force) override;
+	bool SaveDefaultGammaRamp(CStdWindow *window) override;
 
 	// device objects
 	bool RestoreDeviceObjects() override; // init/restore device dependent objects
 	bool InvalidateDeviceObjects() override; // free device dependent objects
-	void SetTexture() override;
-	void ResetTexture() override;
-	bool DeviceReady() override { return true; } // SDL
+	void SetTexture() override {}
+	void ResetTexture() override {}
+	bool DeviceReady() override { return true; }
+
+	// Everything is collected and drawn at once as long as texture and states stay the same.
+	// Has to be called before anything else accesses the GL state or a texture that is in use.
+	void Flush();
+
+	C4GlassRenderer &GetGlass() { return *glass; }
+
+	// Enlarges what is drawn from now on, e.g. the landscape. (x|y) is where the point (0|0) is drawn.
+	// The clipper uses the enlarged coordinates, too.
+	void SetView(float zoom, float x, float y);
+	void ResetView() { SetView(1.0f, 0.0f, 0.0f); }
+
+	// Pixels per unit of the coordinates that are used for drawing
+	float GetPixelScale() const { return pixelScale; }
+	// Visible part of the screen in pixels
+	const C4Rect &GetClipPixels() const { return clipPixels; }
+	int GetScreenWidth() const { return screenWidth; }
+	int GetScreenHeight() const { return screenHeight; }
+	GLuint GetScreenFramebuffer() const { return screenFramebuffer; }
+
+	// Reads pixels of the screen, bottom row first, as 0xAARRGGBB
+	std::vector<uint32_t> ReadScreen(int x, int y, int wdt, int hgt);
+	static void UploadTexture(GLuint texture, const C4Rect &rect, const void *data);
+	static void ReadTexture(GLuint texture, int size, void *data);
 
 protected:
 	bool CreatePrimarySurfaces() override;
 	bool CreateDirectDraw() override;
 
 private:
-	bool ApplyGammaRampToMonitor(CGammaControl &ramp, bool force);
-	bool SaveDefaultGammaRampToMonitor(CStdWindow *window);
-	void BindGammaTextures();
+	enum class TextureMode : std::uint8_t
+	{
+		Modulate,
+		Mod2,
+		None
+	};
+
+	struct Vertex
+	{
+		std::array<float, 3> position; // homogeneous
+		std::array<float, 3> texture; // homogeneous
+		uint32_t color;
+		std::array<std::uint8_t, 4> mode;
+	};
+
+	struct State
+	{
+		GLuint texture{0};
+		GLuint liquidMask{0};
+		GLuint liquid{0};
+		float liquidScale{1.0f};
+		bool landscape{false};
+		bool additive{false};
+
+		bool operator==(const State &) const = default;
+	};
+
+	// corners in the order of a triangle strip
+	void AddQuad(const State &state, const std::array<Vertex, 4> &corners);
+	static Vertex MakeVertex(float x, float y, uint32_t color, TextureMode mode = TextureMode::None, float u = 0.0f, float v = 0.0f);
+	void SelectBatchObjects();
+
+private:
+	std::unique_ptr<C4GlassRenderer> glass;
+	CStdGLProgram spriteProgram;
+	CStdGLProgram landscapeProgram;
+	GLuint gammaTexture{0};
+	GLuint vertexArray{0};
+	GLuint vertexBuffer{0};
+	GLuint indexBuffer{0};
+	GLuint spriteSampler{0};
+	GLuint liquidSampler{0};
+	GLuint screenFramebuffer{0}; // not 0 on iOS
+
+	std::vector<Vertex> vertices;
+	State currentState;
+	std::array<float, 4> liquidModulation{};
+	bool gammaActive{false};
+	C4Rect clipPixels{0, 0, 0, 0};
+	int screenWidth{0}, screenHeight{0}; // in pixels
+	float pixelScale{1.0f};
+	float viewZoom{1.0f}, viewX{0.0f}, viewY{0.0f};
 
 	friend class C4Surface;
 	friend class C4TexRef;

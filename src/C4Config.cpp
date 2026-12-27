@@ -94,7 +94,7 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(AlwaysDebug,             "DebugMode",               false,         false, true));
 	pComp->Value(mkNamingAdapt(AllowScriptingInReplays, "AllowScriptingInReplays", false));
 
-	pComp->Value(mkNamingAdapt(s(RXFontName),        "FontName",             "Endeavour", false, true));
+	pComp->Value(mkNamingAdapt(s(RXFontName),        "FontName",             "Inter", false, true));
 	pComp->Value(mkNamingAdapt(RXFontSize,           "FontSize",             14,          false, true));
 	pComp->Value(mkNamingAdapt(GamepadEnabled,       "GamepadEnabled",       true));
 	pComp->Value(mkNamingAdapt(FirstStart,           "FirstStart",           true));
@@ -186,7 +186,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(Monitor,              "Monitor",              0)); // 0 = D3DADAPTER_DEFAULT
 	pComp->Value(mkNamingAdapt(FireParticles,        "FireParticles",        true,  false, true));
 	pComp->Value(mkNamingAdapt(MaxRefreshDelay,      "MaxRefreshDelay",      30));
-	pComp->Value(mkNamingAdapt(Shader,               "Shader",               false, false, true));
+	pComp->Value(mkNamingAdapt(Shader,               "Shader",               true,  false, true));
 	pComp->Value(mkNamingAdapt(AutoFrameSkip,        "AutoFrameSkip",        true,  false, true));
 	pComp->Value(mkNamingAdapt(CacheTexturesInRAM,   "CacheTexturesInRAM",   100));
 
@@ -198,7 +198,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<int>(UseDisplayMode, DisplayModes), "DisplayMode", DisplayMode::Fullscreen, false, true));
 
 	pComp->Value(mkNamingAdapt(ShowFolderMaps, "ShowFolderMaps", true));
-	pComp->Value(mkNamingAdapt(UseShaderGamma, "UseShaderGamma", true));
+	pComp->Value(mkNamingAdapt(GlassEffects,   "GlassEffects",   true, false, true));
 }
 
 void C4ConfigSound::CompileFunc(StdCompiler *pComp)
