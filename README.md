@@ -65,6 +65,9 @@ cmake --build build
 
 Add `-DUSE_CONSOLE=ON` to the first command for the dedicated server.
 
+Add `-DUSE_TESTS=ON` to build the tests, too, and run them with `ctest --test-dir build`.
+Together with `-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined` they also find reads and writes outside of buffers, for example with damaged game files.
+
 ### macOS
 ```bash
 export LLVM_PREFIX="$(brew --prefix llvm@22)"

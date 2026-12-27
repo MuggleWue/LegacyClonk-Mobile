@@ -40,6 +40,9 @@ const int C4NetTimer = 500, // ms
 // client count
 const int C4NetMaxClients = 256;
 
+// how many packets may be wrapped into each other
+const int C4NetMaxPacketNesting = 8;
+
 class C4Network2IO
 	: protected C4InteractiveThread::Callback,
 	protected C4NetIO::CBClass,
@@ -88,6 +91,9 @@ protected:
 
 	// make sure only one connection is established?
 	bool fExclusiveConn;
+
+	// release network events without handling them? (while clearing)
+	bool discardEvents{false};
 
 	// timer & ping
 	unsigned long iLastExecute, iLastPing;

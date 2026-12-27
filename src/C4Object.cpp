@@ -2595,9 +2595,9 @@ void C4Object::DrawTopFace(C4FacetEx &cgo, int32_t iByPlayer, DrawMode eDrawMode
 					if (Config.Graphics.ShowCrewCNames)
 						FormatWithNull(szText, "{} ({})", C4Moderation::GameName(GetName()), pOwner->GetName());
 					else
-						SCopy(pOwner->GetName(), szText);
+						SCopy(pOwner->GetName(), szText, C4GM_MaxText);
 				else
-					SCopy(C4Moderation::GameName(GetName()).c_str(), szText);
+					SCopy(C4Moderation::GameName(GetName()).c_str(), szText, C4GM_MaxText);
 				// Word wrap to cgo width
 				int32_t iCharWdt, dummy; Game.GraphicsResource.FontRegular.GetTextExtent("m", iCharWdt, dummy, false);
 				int32_t iMaxLine = std::max<int32_t>(cgo.Wdt / iCharWdt, 20);

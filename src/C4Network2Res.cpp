@@ -205,7 +205,7 @@ void C4Network2ResChunkData::AddChunk(int32_t iChunk)
 void C4Network2ResChunkData::AddChunkRange(int32_t iStart, int32_t iLength)
 {
 	// security
-	if (iStart < 0 || iStart + iLength > iChunkCnt || iLength <= 0) return;
+	if (iStart < 0 || iLength <= 0 || iStart > iChunkCnt || iLength > iChunkCnt - iStart) return;
 	// find position
 	ChunkRange *pRange, *pPrev;
 	for (pRange = pChunkRanges, pPrev = nullptr; pRange; pPrev = pRange, pRange = pRange->Next)
@@ -321,6 +321,12 @@ void C4Network2ResChunkData::CompileFunc(StdCompiler *pComp)
 	// Data
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iChunkCnt),      "ChunkCnt",      0));
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iChunkRangeCnt), "ChunkRangeCnt", 0));
+	// a valid list never has more ranges than chunks
+	if (fCompiler && (iChunkCnt < 0 || iChunkRangeCnt < 0 || iChunkRangeCnt > iChunkCnt))
+	{
+		Clear();
+		pComp->excCorrupt("ResChunk range count out of range");
+	}
 	const auto name = pComp->Name("Ranges");
 	// Ranges
 	if (!name)
@@ -330,7 +336,8 @@ void C4Network2ResChunkData::CompileFunc(StdCompiler *pComp)
 	{
 		// Create new range / go to next range
 		if (fCompiler)
-			pRange = (pRange ? pRange->Next : pChunkRanges) = new ChunkRange;
+			// value-initialized, so the list stays terminated if compiling a range fails
+			pRange = (pRange ? pRange->Next : pChunkRanges) = new ChunkRange{};
 		else
 			pRange = pRange ? pRange->Next : pChunkRanges;
 		// Separate
@@ -1261,9 +1268,10 @@ bool C4Network2ResChunk::Set(C4Network2Res *pRes, uint32_t inChunk)
 	iResID = pRes->getResID();
 	iChunk = inChunk;
 	// calculate offset and size
-	int32_t iOffset = iChunk * Core.getChunkSize(),
-		iSize = std::min<int32_t>(Core.getFileSize() - iOffset, C4NetResChunkSize);
-	if (iSize < 0) { logger->error("could not get chunk from offset {} from resource file {}: File size is only {}!", iOffset, pRes->getFile(), Core.getFileSize()); return false; }
+	const int64_t chunkOffset{int64_t{iChunk} * Core.getChunkSize()};
+	if (iChunk >= Core.getChunkCnt() || chunkOffset > std::numeric_limits<int32_t>::max()) { logger->error("could not get chunk from offset {} from resource file {}: File size is only {}!", chunkOffset, pRes->getFile(), Core.getFileSize()); return false; }
+	const int32_t iOffset{static_cast<int32_t>(chunkOffset)};
+	const int32_t iSize{static_cast<int32_t>(std::min<int64_t>(int64_t{Core.getFileSize()} - iOffset, C4NetResChunkSize))};
 	// open file
 	int32_t f = pRes->OpenFileRead();
 	if (f == -1) { logger->error("could not open resource file {}!", pRes->getFile()); return false; }
@@ -1303,8 +1311,9 @@ bool C4Network2ResChunk::AddTo(C4Network2Res *pRes, C4Network2IO *pIO) const
 		return false;
 	}
 	// calculate offset and size
-	int32_t iOffset = iChunk * Core.getChunkSize();
-	if (iOffset + Data.getSize() > Core.getFileSize())
+	const int64_t chunkOffset{int64_t{iChunk} * Core.getChunkSize()};
+	const int32_t iOffset{static_cast<int32_t>(std::min<int64_t>(chunkOffset, std::numeric_limits<int32_t>::max()))};
+	if (iChunk >= Core.getChunkCnt() || chunkOffset != iOffset || Data.getSize() > Core.getFileSize() - static_cast<uint32_t>(iOffset))
 	{
 #ifdef C4NET2RES_DEBUG_LOG
 		logger->trace("C4Network2ResChunk({})::AddTo({} [{}]): Adding {} bytes at offset {} exceeds expected file size of {}!", iResID, Core.getFileName(), pRes->getResID(), Data.getSize(), iOffset, Core.getFileSize());
@@ -1788,7 +1797,9 @@ bool C4Network2ResList::FindTempResFileName(const char *szFilename, char *pTarge
 
 	char safeFilename[_MAX_PATH];
 	char *safePos = safeFilename;
-	while (*szFilename)
+	// the name is given by the host, so it can have any length
+	szFilename = GetFilename(szFilename);
+	while (*szFilename && safePos < safeFilename + std::size(safeFilename) - 1)
 	{
 		if ((*szFilename >= 'a' && *szFilename <= 'z') ||
 			(*szFilename >= 'A' && *szFilename <= 'Z') ||

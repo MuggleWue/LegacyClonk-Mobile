@@ -697,7 +697,7 @@ bool C4Network2HTTPClientImplNetIO::ReadHeader(const StdStrBuf &Data)
 	const char *pContentLength = SSearch(pData, "\r\nContent-Length:");
 	int iContentLength;
 	if (!pContentLength || pContentLength > pContent ||
-		sscanf(pContentLength, "%d", &iContentLength) != 1)
+		sscanf(pContentLength, "%d", &iContentLength) != 1 || iContentLength < 0)
 	{
 		Error.Copy("Invalid server response: Content-Length is missing!");
 		return false;
@@ -723,10 +723,18 @@ bool C4Network2HTTPClientImplNetIO::ReadHeader(const StdStrBuf &Data)
 
 bool C4Network2HTTPClientImplNetIO::Decompress(StdBuf *pData)
 {
-	size_t iSize = pData->getSize();
-	// Create buffer
-	uint32_t iOutSize = *pData->getPtr<uint32_t>(pData->getSize() - sizeof(uint32_t));
-	iOutSize = std::min<uint32_t>(iOutSize, iSize * 1000);
+	const size_t iSize = pData->getSize();
+	uint32_t iOutSize;
+	// The uncompressed size is stored in the last bytes
+	if (iSize < sizeof(iOutSize))
+	{
+		Error.Copy("Could not decompress data!");
+		return false;
+	}
+	memcpy(&iOutSize, pData->getPtr<Byte>(iSize - sizeof(iOutSize)), sizeof(iOutSize));
+	// Create buffer. The size is given by the server, so don't believe everything.
+	static constexpr uint64_t MaxDecompressedSize{256 * 1024 * 1024};
+	iOutSize = static_cast<uint32_t>(std::min<uint64_t>({iOutSize, uint64_t{iSize} * 1000, uint64_t{MaxDecompressedSize}}));
 	StdBuf Out; Out.New(iOutSize);
 	// Prepare stream
 	z_stream zstrm{};
@@ -1029,6 +1037,11 @@ bool C4Network2RefClient::GetReferences(C4Network2Reference ** &rpReferences, in
 		// Read reference count
 		Comp.Value(mkNamingCountAdapt(rRefCount, "Reference"));
 		// Create reference array and initialize
+		if (rRefCount < 0)
+		{
+			rRefCount = 0;
+			Comp.excCorrupt("reference count out of range");
+		}
 		rpReferences = new C4Network2Reference *[rRefCount];
 		for (int i = 0; i < rRefCount; i++)
 			rpReferences[i] = nullptr;

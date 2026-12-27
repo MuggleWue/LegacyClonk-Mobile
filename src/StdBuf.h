@@ -185,7 +185,7 @@ public:
 	int Compare(const void *pCData, size_t iCSize, size_t iAt = 0) const
 	{
 		assert(iAt + iCSize <= getSize());
-		return memcmp(getPtr(iAt), pCData, iCSize);
+		return iCSize ? memcmp(getPtr(iAt), pCData, iCSize) : 0;
 	}
 
 	// Grow the buffer

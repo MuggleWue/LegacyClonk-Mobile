@@ -242,6 +242,7 @@ void C4ValueMapData::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkDefaultAdapt(iValueCnt, 0));
 	// nuthing 2do for no items
 	if (!iValueCnt) return;
+	if (fCompiler) pComp->CheckCount(iValueCnt);
 	// Separator (';')
 	pComp->Separator(StdCompiler::SEP_SEP2);
 	// Data

@@ -517,7 +517,7 @@ struct StdPtrAdapt
 			}
 			else
 			{
-				bool fNull = !!rpObj;
+				bool fNull = !rpObj;
 				pComp->Value(fNull);
 				// Null? Nothing further to do
 				if (fNull) return;
@@ -795,6 +795,11 @@ struct StdIntPackAdapt
 			int i = 7; T data = val;
 			while (uint8_t(data) != tmp)
 			{
+				// more bytes than the type can hold?
+				if (i >= static_cast<int>(8 * sizeof(T)))
+				{
+					pComp->excCorrupt("packed integer too long");
+				}
 				// read byte
 				pComp->Value(tmp);
 				// add to value

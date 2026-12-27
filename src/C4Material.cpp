@@ -501,16 +501,14 @@ void C4MaterialMap::SetMatReaction(int32_t iPXSMat, int32_t iLSMat, C4MaterialRe
 
 bool C4MaterialMap::SaveEnumeration(C4Group &hGroup)
 {
-	char *mapbuf = new char[1000];
-	mapbuf[0] = 0;
-	SAppend("[Enumeration]", mapbuf); SAppend(LineFeed, mapbuf);
+	StdStrBuf mapbuf{"[Enumeration]" LineFeed, true};
 	for (int32_t cnt = 0; cnt < Num; cnt++)
 	{
-		SAppend(Map[cnt].Name, mapbuf);
-		SAppend(LineFeed, mapbuf);
+		mapbuf.Append(Map[cnt].Name);
+		mapbuf.Append(LineFeed);
 	}
-	SAppend(EndOfFile, mapbuf);
-	return hGroup.Add(C4CFN_MatMap, mapbuf, SLen(mapbuf), false, true);
+	mapbuf.Append(EndOfFile);
+	return hGroup.Add(C4CFN_MatMap, mapbuf, false, true);
 }
 
 bool C4MaterialMap::LoadEnumeration(C4Group &hGroup)

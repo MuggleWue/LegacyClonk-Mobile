@@ -18,6 +18,7 @@
 // scenario record functionality
 
 #include <C4Record.h>
+#include "C4InputValidation.h"
 
 #include <C4PlayerInfo.h>
 #include <C4GameSave.h>
@@ -736,7 +737,7 @@ void C4Playback::Strip()
 				case CID_SyncCheck:
 					if (fStripSyncChecks)
 					{
-						i->pCtrl->Remove(pPkt);
+						i->pCtrl->Delete(pPkt);
 					}
 					break;
 				default:
@@ -1083,11 +1084,12 @@ bool C4Playback::StreamToRecord(const char *szStream, StdStrBuf *pRecordFile)
 			inflateEnd(&strm);
 			break;
 		}
+		iStreamSize = strm.total_out;
+		inflateEnd(&strm);
 		if (ret != Z_BUF_ERROR)
 			return false;
 
 		// All input consumed?
-		iStreamSize = strm.total_out;
 		if (strm.avail_in == 0)
 		{
 			logger->error("Stream data incomplete, using as much data as possible");
@@ -1151,6 +1153,7 @@ bool C4Playback::StreamToRecord(const char *szStream, StdStrBuf *pRecordFile)
 		{
 			logger->info("Inserting {}...", chunkIter->Filename.getData());
 			StdStrBuf Temp; Temp.Copy(chunkIter->Filename);
+			C4InVal::ValidateString(Temp, C4InVal::VAL_Filename);
 			MakeTempFilename(&Temp);
 			if (!chunkIter->pFileData->SaveToFile(Temp.getData()))
 				return false;

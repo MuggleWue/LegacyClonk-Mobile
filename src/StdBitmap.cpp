@@ -16,9 +16,22 @@
 #include <Standard.h>
 #include <StdBitmap.h>
 
+#include <stdexcept>
+
+// Pictures come from game files, so their size has to be checked before allocating memory for them
+static std::size_t GetByteCount(const std::uint32_t width, const std::uint32_t height, const bool useAlpha)
+{
+	static constexpr std::uint64_t MaxPixels{16384 * 16384};
+	if (std::uint64_t{width} * height > MaxPixels)
+	{
+		throw std::runtime_error{"picture is too large"};
+	}
+	return std::size_t{width} * height * (useAlpha ? 4 : 3);
+}
+
 StdBitmap::StdBitmap(const std::uint32_t width, const std::uint32_t height, const bool useAlpha)
 	: width(width), height(height), useAlpha(useAlpha),
-	bytes(new uint8_t[width * height * (useAlpha ? 4 : 3)]) {}
+	bytes(new uint8_t[GetByteCount(width, height, useAlpha)]) {}
 
 const void *StdBitmap::GetBytes() const
 {
@@ -42,7 +55,7 @@ void *StdBitmap::GetPixelAddr(const std::uint32_t x, const std::uint32_t y)
 
 const void *StdBitmap::GetPixelAddr24(const std::uint32_t x, const std::uint32_t y) const
 {
-	return &bytes[(y * width + x) * 3];
+	return &bytes[(std::size_t{y} * width + x) * 3];
 }
 
 void *StdBitmap::GetPixelAddr24(const std::uint32_t x, const std::uint32_t y)
@@ -52,7 +65,7 @@ void *StdBitmap::GetPixelAddr24(const std::uint32_t x, const std::uint32_t y)
 
 const void *StdBitmap::GetPixelAddr32(const std::uint32_t x, const std::uint32_t y) const
 {
-	return &bytes[(y * width + x) * 4];
+	return &bytes[(std::size_t{y} * width + x) * 4];
 }
 
 void *StdBitmap::GetPixelAddr32(const std::uint32_t x, const std::uint32_t y)
