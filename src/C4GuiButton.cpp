@@ -23,6 +23,7 @@
 #include <C4FullScreen.h>
 #include <C4LoaderScreen.h>
 #include <C4Application.h>
+#include "C4StartupRail.h"
 
 namespace C4GUI
 {
@@ -79,33 +80,19 @@ bool Button::OnHotkey(char cHotkey)
 
 void Button::DrawElement(C4FacetEx &cgo)
 {
-	// draw base
-	if (fDown)
-		// pressed
-		DrawBar(cgo, pCustomGfxDown ? *pCustomGfxDown : GetRes()->barButtonD);
+	const float x = cgo.TargetX + rcBounds.x, y = cgo.TargetY + rcBounds.y, wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
+	const uint32_t rim = fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false))) ? MenuDesign::Accent : MenuDesign::Stroke;
+	if (!fDown && pParent && pParent == GetDlg() && GetDlg()->IsFullscreenDialog())
+		// right on the picture: a piece of glass of its own
+		MenuDesign::DrawGlass(cgo.Surface, x, y, wdt, hgt, MenuDesign::Panel, rim, std::min(16.0f, hgt / 3));
 	else
-		// released
-		DrawBar(cgo, pCustomGfx ? *pCustomGfx : GetRes()->barButton);
-	// get text pos
-	int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y, x1 = cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1, y1 = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1;
-	int32_t iTxtOff = fDown ? 1 : 0;
-	// draw selection highlight
-	if (fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
-	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, x0 + 5, y0 + 3, rcBounds.Wdt - 10, rcBounds.Hgt - 6);
-		lpDDraw->ResetBlitMode();
-	}
-	// draw text
-	int32_t iTextHgt = rcBounds.Hgt - 2;
-	CStdFont &rUseFont =
-		(GetRes()->TitleFont.GetLineHeight() > iTextHgt ?
-		(GetRes()->CaptionFont.GetLineHeight() > iTextHgt ?
-			GetRes()->TextFont :
-			GetRes()->CaptionFont) :
-			GetRes()->TitleFont);
-	iTextHgt = rUseFont.GetLineHeight();
-	lpDDraw->TextOut(sText.getData(), rUseFont, 1.0f, cgo.Surface, (x0 + x1) / 2 + iTxtOff, (y0 + y1 - iTextHgt) / 2 + iTxtOff, C4GUI_ButtonFontClr, ACenter, true);
+		MenuDesign::DrawInset(cgo.Surface, x, y, wdt, hgt, fDown ? MenuDesign::Selection : fEnabled ? MenuDesign::Button : MenuDesign::ButtonSecondary, rim, std::min(12.0f, hgt / 3));
+	// long texts shrink a bit rather than touch the rim
+	CStdFont &font = GetRes()->TextFont;
+	const int32_t textWdt = font.GetTextWidth(sText.getData(), true), room = rcBounds.Wdt - 16;
+	const float zoom = textWdt > room && room > 0 ? std::max(0.7f, static_cast<float>(room) / textWdt) : 1.0f;
+	lpDDraw->TextOut(sText.getData(), font, zoom, cgo.Surface, static_cast<int>(x + wdt / 2), static_cast<int>(y + (hgt - font.GetLineHeight() * zoom) / 2),
+		fEnabled ? MenuDesign::TextPrimary : (0x80000000 | (MenuDesign::TextSecondary & 0xffffff)), ACenter, true);
 }
 
 bool Button::KeyButtonDown()
@@ -203,31 +190,49 @@ void Button::SetUp(bool fPress)
 
 void IconButton::DrawElement(C4FacetEx &cgo)
 {
-	// get drawing bounds
-	int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
-	// draw selection highlight
-	if (fEnabled) if (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
+	const int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+	const float wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
+	const uint32_t rim = fEnabled && (fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false))) ? MenuDesign::Accent : MenuDesign::Stroke;
+	const uint32_t textClr = fEnabled ? MenuDesign::TextPrimary : MenuDesign::TextSecondary;
+	if (iIcon == Ico_Close)
 	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
-		lpDDraw->ResetBlitMode();
+		// a round button with a cross
+		MenuDesign::DrawInset(cgo.Surface, x0, y0, wdt, hgt, fDown ? MenuDesign::Selection : MenuDesign::Button, rim, hgt / 2);
+		MenuDesign::DrawCross(cgo.Surface, x0, y0, hgt, MenuDesign::TextPrimary);
+		return;
 	}
-	// draw the icon
+	const bool symbol = StartupSymbol::HasSymbol(iIcon);
+	MenuDesign::DrawInset(cgo.Surface, x0, y0, wdt, hgt, fDown || fHighlight || StartupSymbol::IsSwitchedOn(iIcon) ? MenuDesign::Selection : MenuDesign::ButtonSecondary, rim, std::min(12.0f, hgt / 3));
 	if (fHasClr && fctIcon.Surface) fctIcon.Surface->SetClr(dwClr);
-	fctIcon.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
-	// "button" down?
-	if (fEnabled) if (fDown || fHighlight)
+
+	CStdFont &font = GetRes()->TextFont;
+	const int32_t textWdt = sText.getLength() ? font.GetTextWidth(sText.getData(), true) : 0;
+	if (textWdt && (rcBounds.Wdt >= 2 * rcBounds.Hgt || (!symbol && !fctIcon.Surface)))
 	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
-		lpDDraw->ResetBlitMode();
+		// wide button: icon and caption side by side
+		const bool hasIcon = symbol || fctIcon.Surface;
+		const float iconHgt = symbol ? hgt * 0.55f : hgt - 8;
+		const float iconWdt = !hasIcon ? 0.0f : symbol || fctIcon.Wdt <= fctIcon.Hgt || !fctIcon.Hgt ? iconHgt : std::min(iconHgt * fctIcon.Wdt / fctIcon.Hgt, wdt / 2);
+		const float gap = hasIcon ? 6.0f : 0.0f, room = wdt - iconWdt - gap - 12;
+		const float zoom = textWdt > room ? std::max(0.65f, room / textWdt) : 1.0f;
+		const float x = x0 + (wdt - iconWdt - gap - textWdt * zoom) / 2;
+		if (symbol)
+			StartupSymbol::DrawIcon(cgo.Surface, iIcon, x, y0 + (hgt - iconHgt) / 2, iconHgt, fEnabled);
+		else if (hasIcon)
+			fctIcon.DrawX(cgo.Surface, static_cast<int32_t>(x), y0 + 4, static_cast<int32_t>(iconWdt), static_cast<int32_t>(iconHgt));
+		lpDDraw->TextOut(sText.getData(), font, zoom, cgo.Surface, static_cast<int>(x + iconWdt + gap), static_cast<int>(y0 + (hgt - font.GetLineHeight() * zoom) / 2), textClr, ALeft, true);
+		return;
 	}
+	if (symbol)
+	{
+		const float size = std::min(wdt, hgt) * 0.5f;
+		StartupSymbol::DrawIcon(cgo.Surface, iIcon, x0 + (wdt - size) / 2, y0 + (hgt - size) / 2, size, fEnabled);
+	}
+	else
+		fctIcon.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
 	// some icon buttons have captions. draw caption below button
-	if (sText.getLength())
-	{
-		CStdFont &rUseFont = GetRes()->TextFont;
-		lpDDraw->TextOut(sText.getData(), rUseFont, 1.0f, cgo.Surface, x0 + rcBounds.Wdt / 2, y0 + rcBounds.Hgt - rUseFont.GetLineHeight() * 4 / 5, C4GUI_CaptionFontClr, ACenter);
-	}
+	if (textWdt)
+		lpDDraw->TextOut(sText.getData(), font, 1.0f, cgo.Surface, x0 + rcBounds.Wdt / 2, y0 + rcBounds.Hgt - font.GetLineHeight() * 4 / 5, textClr, ACenter);
 }
 
 IconButton::IconButton(Icons eUseIcon, const C4Rect &rtBounds, char caHotkey)
@@ -239,6 +244,7 @@ IconButton::IconButton(Icons eUseIcon, const C4Rect &rtBounds, char caHotkey)
 
 void IconButton::SetIcon(Icons eUseIcon)
 {
+	iIcon = eUseIcon;
 	if (eUseIcon >= 0) fctIcon = Icon::GetIconFacet(eUseIcon); else fctIcon.Surface = nullptr;
 }
 
@@ -252,19 +258,23 @@ ArrowButton::ArrowButton(ArrowFct eDir, const C4Rect &rtBounds, char cHotkey)
 
 void ArrowButton::DrawElement(C4FacetEx &cgo)
 {
-	// get drawing bounds
-	int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
-	// draw selection highlight
-	if (fEnabled) if (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false)))
+	const int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+	MenuDesign::DrawInset(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, fDown ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
+		fEnabled && (HasDrawFocus() || (fMouseOver && IsInActiveDlg(false))) ? MenuDesign::Accent : MenuDesign::Stroke, std::min(12.0f, rcBounds.Hgt / 3.0f));
+	// a chevron that points in the direction
+	const float size = std::min(rcBounds.Wdt, rcBounds.Hgt) * 0.18f, thickness = std::max(1.5f, size * 0.3f);
+	const float cx = x0 + rcBounds.Wdt / 2.0f, cy = y0 + rcBounds.Hgt / 2.0f;
+	const uint32_t clr = fEnabled ? MenuDesign::TextPrimary : MenuDesign::TextSecondary;
+	const auto stroke = [&](const float along, const float across, const float along2, const float across2)
 	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
-		lpDDraw->ResetBlitMode();
-	}
-	// draw the arrow - down if pressed
-	int32_t iFctIdx = eDir;
-	if (fDown) iFctIdx += Down;
-	GetRes()->fctBigArrows.GetPhase(iFctIdx).DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
+		const float dir = eDir == Left ? -1.0f : 1.0f;
+		if (eDir == Down)
+			MenuDesign::DrawStroke(cgo.Surface, cx + across * size, cy + along * size, cx + across2 * size, cy + along2 * size, thickness, clr);
+		else
+			MenuDesign::DrawStroke(cgo.Surface, cx + dir * along * size, cy + across * size, cx + dir * along2 * size, cy + across2 * size, thickness, clr);
+	};
+	stroke(-0.5f, -1.0f, 0.5f, 0.0f);
+	stroke(0.5f, 0.0f, -0.5f, 1.0f);
 }
 
 int32_t ArrowButton::GetDefaultWidth()

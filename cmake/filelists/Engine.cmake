@@ -117,6 +117,8 @@ src/C4GuiDialogs.h
 src/C4GuiEdit.cpp
 src/C4GuiEdit.h
 src/C4GuiLabels.cpp
+src/C4GuiDesign.cpp
+src/C4GuiDesign.h
 src/C4GuiListBox.cpp
 src/C4GuiListBox.h
 src/C4GuiMenu.cpp
@@ -167,6 +169,8 @@ src/C4MessageBoard.cpp
 src/C4MessageBoard.h
 src/C4MessageInput.cpp
 src/C4MessageInput.h
+src/C4Mobile.cpp
+src/C4Mobile.h
 src/C4MouseControl.cpp
 src/C4MouseControl.h
 src/C4Movement.cpp
@@ -287,6 +291,8 @@ src/C4StartupOptionsDlg.cpp
 src/C4StartupOptionsDlg.h
 src/C4StartupPlrSelDlg.cpp
 src/C4StartupPlrSelDlg.h
+src/C4StartupRail.cpp
+src/C4StartupRail.h
 src/C4StartupScenSelDlg.cpp
 src/C4StartupScenSelDlg.h
 src/C4Stat.cpp

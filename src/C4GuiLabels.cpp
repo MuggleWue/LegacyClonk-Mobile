@@ -29,6 +29,8 @@
 #include <compare>
 #include <utility>
 
+#include "C4StartupRail.h"
+
 namespace C4GUI
 {
 
@@ -37,7 +39,7 @@ namespace C4GUI
 void Label::DrawElement(C4FacetEx &cgo)
 {
 	// print out
-	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, dwFgClr, iAlign, fMarkup);
+	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, MenuDesign::TextColor(dwFgClr), iAlign, fMarkup);
 	if (sHyperlink.getData())
 	{
 		int32_t iLinkWdt = 10, iLinkHgt = 10;
@@ -47,7 +49,7 @@ void Label::DrawElement(C4FacetEx &cgo)
 			static_cast<float>(rcBounds.y + iLinkHgt - 2 + cgo.TargetY),
 			static_cast<float>(rcBounds.x + iLinkWdt + cgo.TargetX),
 			static_cast<float>(rcBounds.y + iLinkHgt - 2 + cgo.TargetY),
-			C4GUI_HyperlinkFontClr & 0xffffff
+			MenuDesign::ToDrawColor(MenuDesign::Accent)
 		);
 	}
 }
@@ -170,8 +172,11 @@ void Label::SetHyperlink(const char *szURL)
 
 void WoodenLabel::DrawElement(C4FacetEx &cgo)
 {
-	// draw wood
-	DrawBar(cgo, GetRes()->barCaption);
+	// headings outside of a title bar have a line below them
+	if (!pParent || pParent != GetDlg() || rcBounds.y >= 0)
+	{
+		MenuDesign::DrawBox(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + rcBounds.Hgt - 1 + cgo.TargetY, rcBounds.Wdt, 1, 0x40ffffff);
+	}
 	// draw symbol
 	if (fctIcon.Surface)
 	{
@@ -180,7 +185,7 @@ void WoodenLabel::DrawElement(C4FacetEx &cgo)
 	}
 	// calculations for automatic scrolling
 	int32_t iXOff = 0;
-	if (iAlign == ALeft) iXOff += 5;
+	if (iAlign == ALeft) iXOff += 10;
 	if (tAutoScrollDelay)
 	{
 		time_t tNow = timeGetTime();
@@ -207,7 +212,7 @@ void WoodenLabel::DrawElement(C4FacetEx &cgo)
 	int ClipX1, ClipY1, ClipX2, ClipY2;
 	lpDDraw->GetPrimaryClipper(ClipX1, ClipY1, ClipX2, ClipY2);
 	lpDDraw->SetPrimaryClipper(rcBounds.x + GetLeftIndent() + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.x + rcBounds.Wdt - GetRightIndent() + cgo.TargetX, rcBounds.y + rcBounds.Hgt + cgo.TargetY);
-	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt - pFont->GetLineHeight()) / 2 - 1, dwFgClr, iAlign);
+	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt - pFont->GetLineHeight()) / 2 - 1, MenuDesign::TextColor(dwFgClr), iAlign);
 	lpDDraw->SetPrimaryClipper(ClipX1, ClipY1, ClipX2, ClipY2);
 }
 
@@ -259,7 +264,7 @@ void MultilineLabel::DrawElement(C4FacetEx &cgo)
 		if (iY >= iClipY - iFontLineHeight)
 		{
 			// draw line
-			lpDDraw->TextOut(szLine, *pLineFont, 1.0f, cgo.Surface, rcBounds.x + cgo.TargetX, iY, dwLineClr, ALeft, fMarkup);
+			lpDDraw->TextOut(szLine, *pLineFont, 1.0f, cgo.Surface, rcBounds.x + cgo.TargetX, iY, MenuDesign::TextColor(dwLineClr), ALeft, fMarkup);
 		}
 		// advance line
 		iY += iFontLineHeight;
@@ -315,11 +320,7 @@ void MultilineLabel::Clear(bool fDoUpdate)
 
 void HorizontalLine::DrawElement(C4FacetEx &cgo)
 {
-	// draw horizontal line
-	int32_t iX1 = rcBounds.x + cgo.TargetX, iX2 = iX1 + rcBounds.Wdt,
-		iY = rcBounds.y + cgo.TargetY;
-	lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(iX1 + 1), static_cast<float>(iY + 1), static_cast<float>(iX2 - 1), static_cast<float>(iY + 1), dwShadowClr);
-	lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(iX1), static_cast<float>(iY), static_cast<float>(iX2 - 2), static_cast<float>(iY), dwClr);
+	MenuDesign::DrawBox(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, 1, 0x40ffffff);
 }
 
 // ProgressBar
@@ -329,14 +330,12 @@ void ProgressBar::DrawElement(C4FacetEx &cgo)
 	// do not draw in negative progress
 	if (iProgress < 0) return;
 	CStdFont &rFont = GetRes()->TextFont;
-	// draw border
-	Draw3DFrame(cgo);
-	// calc progress width
-	int32_t iProgressWdt = (rcBounds.Wdt - 4) * iProgress / iMax;
-	// draw progress
-	GetRes()->fctProgressBar.DrawX(cgo.Surface, cgo.TargetX + rcBounds.x + 2, cgo.TargetY + rcBounds.y + 2, iProgressWdt, rcBounds.Hgt - 2);
+	const float x = cgo.TargetX + rcBounds.x, y = cgo.TargetY + rcBounds.y, hgt = rcBounds.Hgt;
+	const float progressWdt = static_cast<float>(rcBounds.Wdt) * std::min(iProgress, iMax) / std::max<int32_t>(iMax, 1);
+	MenuDesign::DrawInset(cgo.Surface, x, y, rcBounds.Wdt, hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, hgt / 2);
+	if (progressWdt >= hgt) MenuDesign::DrawInset(cgo.Surface, x, y, progressWdt, hgt, 0xc03d7de0, 0, hgt / 2);
 	// print out progress text
-	lpDDraw->TextOut((std::to_string(100 * iProgress / iMax) + "%").c_str(), rFont, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.GetMiddleX(), rcBounds.y + cgo.TargetY + (rcBounds.Hgt - rFont.GetLineHeight()) / 2 - 1, C4GUI_ProgressBarFontClr, ACenter);
+	lpDDraw->TextOut((std::to_string(100 * iProgress / iMax) + "%").c_str(), rFont, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.GetMiddleX(), rcBounds.y + cgo.TargetY + (rcBounds.Hgt - rFont.GetLineHeight()) / 2 - 1, MenuDesign::TextPrimary, ACenter);
 }
 
 // Picture
@@ -569,13 +568,21 @@ Icon::Icon(const C4Rect &rcBounds, Icons icoIconIndex)
 
 void Icon::SetIcon(Icons icoNewIconIndex)
 {
+	iIcon = icoNewIconIndex;
 	// load icon
 	SetFacet(GetIconFacet(icoNewIconIndex));
 }
 
+void Icon::DrawElement(C4FacetEx &cgo)
+{
+	const float size = std::min(rcBounds.Wdt, rcBounds.Hgt), inner = size * (size > 32 ? 0.8f : 0.9f);
+	if (!StartupSymbol::DrawIcon(cgo.Surface, iIcon, cgo.TargetX + rcBounds.x + (rcBounds.Wdt - inner) / 2, cgo.TargetY + rcBounds.y + (rcBounds.Hgt - inner) / 2, inner))
+		Picture::DrawElement(cgo);
+}
+
 C4FacetEx Icon::GetIconFacet(Icons icoIconIndex)
 {
-	if (icoIconIndex == Ico_None) return C4FacetEx();
+	if (icoIconIndex <= Ico_None || icoIconIndex >= Ico_Symbol) return C4FacetEx();
 	C4FacetEx &rFacet = (icoIconIndex & Ico_Extended) ? GetRes()->fctIconsEx : GetRes()->fctIcons;
 	icoIconIndex = Icons(icoIconIndex & (Ico_Extended - 1));
 	int32_t iXMax, iYMax;
@@ -654,10 +661,8 @@ void TextWindow::UpdateSize()
 
 void TextWindow::DrawElement(C4FacetEx &cgo)
 {
-	// draw background
-	if (fDrawBackground) lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.x + rcBounds.Wdt - 1 + cgo.TargetX, rcBounds.y + rcBounds.Hgt - 1 + cgo.TargetY, 0x7f000000);
-	// draw frame
-	if (fDrawFrame) Draw3DFrame(cgo);
+	if (fDrawBackground || fDrawFrame)
+		MenuDesign::DrawInset(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
 }
 
 void TextWindow::ElementSizeChanged(Element *pOfElement)

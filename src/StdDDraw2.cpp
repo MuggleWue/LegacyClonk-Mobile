@@ -1316,6 +1316,13 @@ bool CStdDDraw::Init(CStdApp *pApp, C4LogSystem &logSystem)
 	return true;
 }
 
+void CStdDDraw::DrawQuadDw(C4Surface *sfcTarget, const int *ipVtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4)
+{
+	float vtx[8];
+	std::copy_n(ipVtx, 8, vtx);
+	DrawQuadDw(sfcTarget, vtx, dwClr1, dwClr2, dwClr3, dwClr4);
+}
+
 void CStdDDraw::DrawBoxFade(C4Surface *sfcDest, int iX, int iY, int iWdt, int iHgt, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4, int iBoxOffX, int iBoxOffY)
 {
 	// clipping not performed - this fn should be called for clipped rects only

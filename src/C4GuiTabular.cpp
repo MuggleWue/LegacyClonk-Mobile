@@ -26,6 +26,8 @@
 #include <C4LoaderScreen.h>
 #include <C4Application.h>
 
+#include "C4StartupRail.h"
+
 namespace C4GUI
 {
 
@@ -44,34 +46,13 @@ Tabular::Sheet::Sheet(const char *szTitle, const C4Rect &rcBounds, int32_t icoTi
 	SetBounds(rcBounds);
 }
 
-void Tabular::Sheet::DrawCaption(C4FacetEx &cgo, int32_t x, int32_t y, int32_t iMaxWdt, bool fLarge, bool fActive, bool fFocus, C4FacetEx *pfctClip, C4FacetEx *pfctIcon, CStdFont *pUseFont)
+void Tabular::Sheet::DrawCaption(C4FacetEx &cgo, int32_t x, int32_t y, bool fLarge, bool fActive)
 {
 	// calculations
 	int32_t iTxtHgt, iTxtWdt;
-	GetCaptionSize(&iTxtWdt, &iTxtHgt, fLarge, fActive, pfctClip, pfctIcon, pUseFont);
-	if (pfctClip) iMaxWdt = iTxtWdt;
-	CStdFont &rUseFont = pUseFont ? *pUseFont : (fLarge ? GetRes()->CaptionFont : GetRes()->TextFont);
-	if (pfctClip && pfctIcon)
+	GetCaptionSize(&iTxtWdt, &iTxtHgt, fLarge);
+	CStdFont &rUseFont = GetRes()->TextFont;
 	{
-		// tab with clip gfx: Icon on top of text
-		// x and y mark topleft pos; iTxtWdt and iTxtHgt mark overall size
-		pfctClip->Draw(cgo.Surface, x, y);
-		int32_t xCenter = x + iTxtWdt / 2, yCenter = y + iTxtHgt / 2;
-		int32_t iLabelHgt = rUseFont.GetLineHeight(); int32_t iIconLabelSpacing = 2;
-		int32_t yTop = yCenter - (pfctIcon->Hgt + iIconLabelSpacing + iLabelHgt) / 2;
-		pfctIcon->Draw(cgo.Surface, xCenter - pfctIcon->Wdt / 2, yTop, icoTitle);
-		lpDDraw->TextOut(sTitle.getData(), rUseFont, 1.0f, cgo.Surface, xCenter, yTop + pfctIcon->Hgt + iIconLabelSpacing, fActive ? C4GUI_GfxTabCaptActiveClr : C4GUI_GfxTabCaptInactiveClr, ACenter);
-	}
-	// focus highlight
-	if (fFocus)
-	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, (fLarge ? x : x - iTxtWdt / 2) + 5, y + 3, (fLarge ? iMaxWdt : iTxtWdt) - 10, iTxtHgt - 6);
-		lpDDraw->ResetBlitMode();
-	}
-	if (!(pfctClip && pfctIcon))
-	{
-		// classical tab without clip
 		// icon
 		int32_t xo = x;
 		if (icoTitle >= 0)
@@ -89,44 +70,33 @@ void Tabular::Sheet::DrawCaption(C4FacetEx &cgo, int32_t x, int32_t y, int32_t i
 				cgoIcon.X -= iTxtWdt / 2;
 				x += iTxtHgt / 2;
 			}
-			Icon::GetIconFacet(static_cast<Icons>(icoTitle)).Draw(cgoIcon);
+			if (!StartupSymbol::DrawIcon(cgo.Surface, icoTitle, cgoIcon.X, cgoIcon.Y, cgoIcon.Wdt))
+				Icon::GetIconFacet(static_cast<Icons>(icoTitle)).Draw(cgoIcon);
 		}
 		// text
 		if (!fLarge && fHasCloseButton) x -= iTxtHgt / 2;
 		uint32_t dwClr = dwCaptionClr;
-		if (!dwClr) dwClr = fActive ? C4GUI_CaptionFontClr : C4GUI_InactCaptionFontClr;
+		if (!dwClr) dwClr = fActive ? 0xffffffff : MenuDesign::TextSecondary;
 		lpDDraw->TextOut(sTitle.getData(), rUseFont, 1.0f, cgo.Surface, x, y, dwClr, fLarge ? ALeft : ACenter, fTitleMarkup);
 		// close button
 		if (fHasCloseButton)
 		{
 			xo += iTxtWdt / (2 - fLarge) - iTxtHgt + 1;
-			C4Facet cgoCloseBtn(cgo.Surface, xo, y + 1, iTxtHgt - 2, iTxtHgt - 2);
-			if (!fCloseButtonHighlighted) lpDDraw->ActivateBlitModulation(0x7f7f7f);
-			Icon::GetIconFacet(Ico_Close).Draw(cgoCloseBtn);
-			if (!fCloseButtonHighlighted) lpDDraw->DeactivateBlitModulation();
+			MenuDesign::DrawCross(cgo.Surface, xo, y, iTxtHgt, fCloseButtonHighlighted ? MenuDesign::TextPrimary : MenuDesign::TextSecondary);
 		}
 	}
 }
 
-void Tabular::Sheet::GetCaptionSize(int32_t *piWdt, int32_t *piHgt, bool fLarge, bool fActive, C4FacetEx *pfctClip, C4FacetEx *pfctIcon, CStdFont *pUseFont)
+void Tabular::Sheet::GetCaptionSize(int32_t *piWdt, int32_t *piHgt, bool fLarge)
 {
-	// caption by gfx?
-	if (pfctClip && pfctIcon)
-	{
-		if (piWdt) *piWdt = Tabular::GetLeftClipSize(pfctClip);
-		if (piHgt) *piHgt = pfctClip->Hgt;
-		return;
-	}
-	// caption by text
 	int32_t iWdt, iHgt;
-	CStdFont &rUseFont = pUseFont ? *pUseFont : (fLarge ? GetRes()->CaptionFont : GetRes()->TextFont);
+	CStdFont &rUseFont = GetRes()->TextFont;
 	if (!rUseFont.GetTextExtent(sTitle.getData(), iWdt, iHgt, fTitleMarkup))
 	{
 		iWdt = 70; iHgt = rUseFont.GetLineHeight();
 	}
-	if (fLarge) { iWdt = iWdt * 6 / 5; iHgt = iHgt * 6 / 5; }
 	// add icon width
-	if (icoTitle >= 0) iWdt += iHgt + fLarge * 2;
+	if (icoTitle >= 0) iWdt += iHgt + 4;
 	// add close button width
 	if (fHasCloseButton) iWdt += iHgt + fLarge * 2;
 	// assign output vars
@@ -168,7 +138,7 @@ bool Tabular::Sheet::IsActiveSheet()
 
 Tabular::Tabular(const C4Rect &rtBounds, TabPosition eTabPos) : Control(rtBounds), pActiveSheet(nullptr), eTabPos(eTabPos), iMaxTabWidth(0),
 	iCaptionLengthTotal(0), iCaptionScrollPos(0), fScrollingLeft(false), fScrollingRight(false), fScrollingLeftDown(false), fScrollingRightDown(false),
-	iSheetMargin(4), fDrawSelf(true), pfctBack(nullptr), pfctClip(nullptr), pfctIcons(nullptr), pSheetCaptionFont(nullptr)
+	iSheetMargin(4), fDrawSelf(true)
 {
 	// calc client rect
 	UpdateOwnPos();
@@ -286,15 +256,16 @@ void Tabular::SheetsChanged()
 	if (eTabPos)
 	{
 		// update iMaxTabWidth by new set of sheet labels
-		iSheetOff = 20;
+		iSheetOff = 4;
 		iMaxTabWidth = 20;
-		iSheetSpacing = (eTabPos == tbLeft) ? -10 : 20;
+		iSheetSpacing = (eTabPos == tbLeft) ? 0 : 32;
 		int32_t iSheetNum = 0, iTotalHgt = iSheetOff;
 		iCaptionLengthTotal = iSheetOff;
 		for (pSheet = static_cast<Sheet *>(GetFirst()); pSheet; pSheet = static_cast<Sheet *>(pSheet->GetNext()))
 		{
 			int32_t iTabWidth, iTabHeight;
-			pSheet->GetCaptionSize(&iTabWidth, &iTabHeight, HasLargeCaptions(), pSheet == pActiveSheet, pfctClip, pfctIcons, pSheetCaptionFont);
+			pSheet->GetCaptionSize(&iTabWidth, &iTabHeight, HasLargeCaptions());
+			if (eTabPos == tbLeft) iTabHeight = GetTabHeight();
 			iTabWidth += (eTabPos == tbLeft) ? 20 : iSheetSpacing;
 			iMaxTabWidth = (std::max)(iTabWidth, iMaxTabWidth);
 			if (eTabPos == tbLeft)
@@ -304,7 +275,7 @@ void Tabular::SheetsChanged()
 			}
 			else
 			{
-				iCaptionLengthTotal += iTabWidth;
+				iCaptionLengthTotal += iTabWidth + 2;
 			}
 		}
 		// update sheet positioning
@@ -371,103 +342,59 @@ void Tabular::DoCaptionScroll(int32_t iDir)
 void Tabular::DrawElement(C4FacetEx &cgo)
 {
 	if (!fDrawSelf) return;
-	bool fGfx = HasGfx();
 	// execute scrolling
 	if ((fScrollingLeftDown || fScrollingRightDown) && timeGetTime() - tLastScrollTime >= C4GUI_TabCaptionScrollTime)
 		DoCaptionScroll(fScrollingRightDown - fScrollingLeftDown);
-	// border
-	if (!fGfx) Draw3DFrame(cgo, false, 1, 0xaf, eTabPos != tbTop, GetTopSize(), eTabPos != tbLeft, GetLeftSize());
 	// calc positions
-	int32_t x0 = cgo.TargetX + rcBounds.x + GetLeftSize(),
-		y0 = cgo.TargetY + rcBounds.y + GetTopSize(),
-		x1 = cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1,
-		y1 = cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1;
-	// main area BG
-	if (!fGfx) lpDDraw->DrawBoxDw(cgo.Surface, x0, y0, x1, y1, C4GUI_StandardBGColor);
+	const int32_t left = cgo.TargetX + rcBounds.x, top = cgo.TargetY + rcBounds.y;
+	const int32_t x0 = left + GetLeftSize(), y0 = top + GetTopSize(), wdt = rcBounds.Wdt - GetLeftSize(), hgt = rcBounds.Hgt - GetTopSize();
+	MenuDesign::DrawGlass(cgo.Surface, x0, y0, wdt, hgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 20.0f);
 	// no tabs?
 	if (!eTabPos) return;
-	bool fLeft = (eTabPos == tbLeft);
-	// top or left bar
+	const bool fLeft = eTabPos == tbLeft;
+	// bar of the tabs
+	const int32_t barHgt = GetTopSize() - TabBarSpacing;
+	if (fLeft)
+		MenuDesign::DrawGlass(cgo.Surface, left, y0, GetLeftSize() - TabBarSpacing, hgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 20.0f);
+	else
+		MenuDesign::DrawGlass(cgo.Surface, x0, top, std::min<int32_t>(iCaptionLengthTotal + iSheetOff, wdt), barHgt, MenuDesign::PanelStrong, MenuDesign::Stroke, barHgt / 2.0f);
 	int32_t d = (fLeft ? y0 : x0) + iSheetOff; // current tab position (leave some space to the left/top)
-	int32_t ad0 = 0, ad1 = 0, aCptTxX = 0, aCptTxY = 0;
 	// scrolling in captions
-	int32_t iScrollSize = GetTopSize();
+	const int32_t iScrollSize = GetTopSize();
 	if (fScrollingLeft) d -= iCaptionScrollPos + iScrollSize;
+	int clipX1, clipY1, clipX2, clipY2;
+	lpDDraw->GetPrimaryClipper(clipX1, clipY1, clipX2, clipY2);
+	if (fScrollingLeft || fScrollingRight)
+		lpDDraw->SubPrimaryClipper(x0 + (fScrollingLeft ? iScrollSize : 0), top, x0 + wdt - (fScrollingRight ? iScrollSize : 0) - 1, y0);
 	// tabs
 	for (Sheet *pSheet = static_cast<Sheet *>(GetFirst()); pSheet; pSheet = static_cast<Sheet *>(pSheet->GetNext()))
 	{
-		// get tab size
-		int32_t iTabWidth, iTabHeight;
-		pSheet->GetCaptionSize(&iTabWidth, &iTabHeight, HasLargeCaptions(), pSheet == pActiveSheet, pfctClip, pfctIcons, pSheetCaptionFont);
-		// leave some space around caption
+		int32_t iTabWidth, iCaptHeight;
+		pSheet->GetCaptionSize(&iTabWidth, &iCaptHeight, HasLargeCaptions());
 		iTabWidth += fLeft ? 20 : iSheetSpacing;
-		iTabHeight += fLeft ? iSheetSpacing : 10;
-		// draw caption bg
-		if (!fGfx)
+		const int32_t iTabHeight = fLeft ? GetTabHeight() + iSheetSpacing : barHgt;
+		// Only the tab in use stands out: the others are plain text on the bar.
+		const bool active = pSheet == pActiveSheet;
+		if (active)
 		{
-			int vtx[8];
-			if (fLeft)
-			{
-				vtx[0] = x0; vtx[1] = d;
-				vtx[2] = x0 - GetLeftSize(); vtx[3] = d;
-				vtx[4] = x0 - GetLeftSize(); vtx[5] = d + iTabHeight;
-				vtx[6] = x0; vtx[7] = d + iTabHeight;
-			}
-			else
-			{
-				vtx[0] = d + 1; vtx[1] = y0;
-				vtx[2] = d + 4 + 1; vtx[3] = y0 - GetTopSize();
-				vtx[4] = d + iTabWidth - 4; vtx[5] = y0 - GetTopSize();
-				vtx[6] = d + iTabWidth; vtx[7] = y0;
-			}
-			uint32_t dwClr = (pSheet == pActiveSheet) ? C4GUI_ActiveTabBGColor : C4GUI_StandardBGColor;
-			lpDDraw->DrawQuadDw(cgo.Surface, vtx, dwClr, dwClr, dwClr, dwClr);
-			// draw caption frame
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(vtx[0] - 1), static_cast<float>(vtx[1]), static_cast<float>(vtx[2] - 1), static_cast<float>(vtx[3]), C4GUI_BorderColorA1);
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(vtx[2] - 1), static_cast<float>(vtx[3]), static_cast<float>(vtx[4] - fLeft), static_cast<float>(vtx[5]), C4GUI_BorderColorA1);
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(vtx[4]), static_cast<float>(vtx[5]), static_cast<float>(vtx[6]), static_cast<float>(vtx[7]), C4GUI_BorderColorA1);
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(vtx[0]), static_cast<float>(vtx[1] + fLeft), static_cast<float>(vtx[2]), static_cast<float>(vtx[3] + fLeft), C4GUI_BorderColorA2);
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(vtx[2] - !fLeft), static_cast<float>(vtx[3] + 1), static_cast<float>(vtx[4]), static_cast<float>(vtx[5] + !fLeft), C4GUI_BorderColorA2);
-			lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(vtx[4] + 1), static_cast<float>(vtx[5] + fLeft), static_cast<float>(vtx[6]), static_cast<float>(vtx[7] + fLeft), C4GUI_BorderColorA2);
+			const float tabX = fLeft ? left + 4 : d, tabY = fLeft ? d + 3 : top + 4, tabWdt = fLeft ? GetLeftSize() - TabBarSpacing - 8 : iTabWidth, tabHgt = iTabHeight - (fLeft ? 6 : 8);
+			MenuDesign::DrawInset(cgo.Surface, tabX, tabY, tabWdt, tabHgt, MenuDesign::Selection, HasDrawFocus() ? MenuDesign::Accent : 0, tabHgt / (fLeft ? 3 : 2));
 		}
-		// draw caption text
-		int32_t iCptTextX = fLeft ? (x0 - GetLeftSize() + 10) : (d + iTabWidth / 2);
-		int32_t iCptTextY = fLeft ? (d + iSheetSpacing / 2) : (y0 - GetTopSize() + 2);
-		if (pSheet == pActiveSheet)
-		{
-			// store active sheet pos for border line or later drawing
-			ad0 = d; ad1 = d + (fLeft ? iTabHeight : iTabWidth);
-			aCptTxX = iCptTextX; aCptTxY = iCptTextY;
-			// draw active caption
-			if (!fGfx) pSheet->DrawCaption(cgo, iCptTextX, iCptTextY, iMaxTabWidth, fLeft, true, HasDrawFocus(), nullptr, nullptr, nullptr);
-		}
-		else
-		{
-			// draw inactive caption
-			pSheet->DrawCaption(cgo, iCptTextX, iCptTextY, iMaxTabWidth, fLeft, false, false, pfctClip, pfctIcons, pSheetCaptionFont);
-		}
+		pSheet->DrawCaption(cgo, fLeft ? left + 14 : d + iTabWidth / 2, (fLeft ? d : top) + (iTabHeight - iCaptHeight) / 2, fLeft, active);
 		// advance position
 		d += (fLeft ? iTabHeight : iTabWidth) + 2;
 	}
-	// draw tab border line across everything but active tab
-	if (!fGfx) if (ad0 || ad1)
-	{
-		lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(fLeft ? x0 : ad0), static_cast<float>(fLeft ? ad0 : y0), C4GUI_BorderColorA1);
-		lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x0 + 1), static_cast<float>(y0 + 1), static_cast<float>((fLeft ? x0 : ad0) + 1), static_cast<float>((fLeft ? ad0 : y0) + 1), C4GUI_BorderColorA2);
-		lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(fLeft ? x0 : ad1), static_cast<float>(fLeft ? ad1 : y0), static_cast<float>(fLeft ? x0 : x1), static_cast<float>(fLeft ? y1 : y0), C4GUI_BorderColorA1);
-		lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>((fLeft ? x0 : ad1) + 1), static_cast<float>((fLeft ? ad1 : y0) + 1), static_cast<float>((fLeft ? x0 : x1) + 1), static_cast<float>((fLeft ? y1 : y0) + 1), C4GUI_BorderColorA2);
-	}
-	// main area bg in gfx: Atop inactive tabs
-	if (fGfx)
-	{
-		pfctBack->DrawX(cgo.Surface, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-		// and active tab on top of that
-		if (pActiveSheet)
-			pActiveSheet->DrawCaption(cgo, aCptTxX, aCptTxY, iMaxTabWidth, fLeft, true, HasDrawFocus(), pfctClip, pfctIcons, pSheetCaptionFont);
-	}
+	lpDDraw->SetPrimaryClipper(clipX1, clipY1, clipX2, clipY2);
 	// scrolling
-	if (fScrollingLeft) GetRes()->fctBigArrows.DrawX(cgo.Surface, x0 + iSheetOff, y0 - iScrollSize, iScrollSize, iScrollSize, fScrollingLeftDown * 2);
-	if (fScrollingRight) GetRes()->fctBigArrows.DrawX(cgo.Surface, x1 - iScrollSize, y0 - iScrollSize, iScrollSize, iScrollSize, 1 + fScrollingRightDown * 2);
+	const auto chevron = [&](const float cx, const float dir, const bool pressed)
+	{
+		const float cy = top + barHgt / 2.0f, size = 6.0f;
+		const uint32_t clr = pressed ? MenuDesign::Accent : MenuDesign::TextPrimary;
+		MenuDesign::DrawStroke(cgo.Surface, cx - dir * size / 2, cy - size, cx + dir * size / 2, cy, 2.0f, clr);
+		MenuDesign::DrawStroke(cgo.Surface, cx + dir * size / 2, cy, cx - dir * size / 2, cy + size, 2.0f, clr);
+	};
+	if (fScrollingLeft) chevron(x0 + iScrollSize / 2.0f, -1.0f, fScrollingLeftDown);
+	if (fScrollingRight) chevron(x0 + wdt - iScrollSize / 2.0f, 1.0f, fScrollingRightDown);
 }
 
 void Tabular::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam)
@@ -514,9 +441,9 @@ void Tabular::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY
 				pSheet->SetCloseButtonHighlight(false);
 				// get tab width
 				int32_t iCaptWidth, iCaptHeight, iTabWidth, iTabHeight;
-				pSheet->GetCaptionSize(&iCaptWidth, &iCaptHeight, HasLargeCaptions(), pSheet == pActiveSheet, pfctClip, pfctIcons, pSheetCaptionFont);
+				pSheet->GetCaptionSize(&iCaptWidth, &iCaptHeight, HasLargeCaptions());
 				iTabWidth = iCaptWidth + (fLeft ? 20 : iSheetSpacing);
-				iTabHeight = iCaptHeight + (fLeft ? iSheetSpacing : 10);
+				iTabHeight = fLeft ? GetTabHeight() + iSheetSpacing : GetTopSize();
 				// check containment in this tab (check rect only, may catch some side-clicks...)
 				if ((!fLeft && Inside(iX, d, d + iTabWidth)) || (fLeft && Inside(iY, d, d + iTabHeight)))
 				{
@@ -643,38 +570,7 @@ int32_t Tabular::GetActiveSheetIndex()
 	return -1;
 }
 
-void Tabular::SetGfx(C4FacetEx *pafctBack, C4FacetEx *pafctClip, C4FacetEx *pafctIcons, CStdFont *paSheetCaptionFont, bool fResizeByAspect)
-{
-	// set gfx files
-	pfctBack = pafctBack;
-	pfctClip = pafctClip;
-	pfctIcons = pafctIcons;
-	pSheetCaptionFont = paSheetCaptionFont;
-	// make sure aspect of background is used correctly
-	if (pfctBack && fResizeByAspect)
-	{
-		int32_t iEffWdt = rcBounds.Wdt - GetLeftSize(), iEffHgt = rcBounds.Hgt - GetTopSize();
-		if (iEffWdt * pfctBack->Hgt > pfctBack->Wdt * iEffHgt)
-		{
-			// control is too wide: center it
-			int32_t iOversize = iEffWdt - pfctBack->Wdt * iEffHgt / pfctBack->Hgt;
-			C4Rect rtBounds = GetBounds();
-			rtBounds.x += iOversize / 2;
-			rtBounds.Wdt -= iOversize;
-			SetBounds(rtBounds);
-		}
-		else
-		{
-			// control is too tall: cap at bottom
-			int32_t iOversize = iEffHgt - pfctBack->Hgt * iEffWdt / pfctBack->Wdt;
-			C4Rect rtBounds = GetBounds();
-			rtBounds.y += iOversize;
-			rtBounds.Hgt -= iOversize;
-			SetBounds(rtBounds);
-		}
-	}
-	SheetsChanged();
-}
+
 
 int32_t Tabular::GetTabButtonWidth() const
 {

@@ -129,7 +129,8 @@ public:
 	void FillBG(uint32_t dwClr = 0) override;
 
 	// Drawing
-	void DrawQuadDw(C4Surface *sfcTarget, int *ipVtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4) override;
+	using CStdDDraw::DrawQuadDw;
+	void DrawQuadDw(C4Surface *sfcTarget, const float *vtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4) override;
 	void DrawLineDw(C4Surface *sfcTarget, float x1, float y1, float x2, float y2, uint32_t dwClr) override;
 	void DrawPixInt(C4Surface *sfcDest, float tx, float ty, uint32_t dwCol) override;
 

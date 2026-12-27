@@ -37,7 +37,7 @@ public:
 	virtual void FillBG(uint32_t dwClr = 0) override {}
 	virtual void PerformBlt(CBltData &, C4TexRef *, uint32_t, bool, bool) override {}
 	virtual void DrawLineDw(C4Surface *, float, float, float, float, uint32_t) override {}
-	virtual void DrawQuadDw(C4Surface *, int *, uint32_t, uint32_t, uint32_t, uint32_t) override {}
+	virtual void DrawQuadDw(C4Surface *, const float *, uint32_t, uint32_t, uint32_t, uint32_t) override {}
 	virtual void DrawPixInt(C4Surface *, float, float, uint32_t) override {}
 	virtual bool ApplyGammaRamp(CGammaControl &, bool) override { return true; }
 	virtual bool SaveDefaultGammaRamp(CStdWindow *) override { return true; }

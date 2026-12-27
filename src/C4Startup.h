@@ -88,7 +88,15 @@ public:
 class C4StartupDlg : public C4GUI::FullscreenDialog
 {
 public:
-	C4StartupDlg(const char *szTitle) : C4GUI::FullscreenDialog(szTitle, nullptr) {}
+	C4StartupDlg(const char *szTitle);
+
+	virtual bool CanLeave() { return true; } // whether the navigation rail may switch to another screen now
+
+protected:
+	// The navigation rail is left of the client area.
+	int32_t GetMarginLeft() override;
+	int32_t GetMarginRight() override;
+	int32_t GetMarginBottom() override;
 };
 
 class C4Startup
@@ -104,6 +112,7 @@ public:
 
 private:
 	bool fInStartup, fAborted, fLastDlgWasBack;
+	bool fBackToMain{false}; // the current screen was chosen from the navigation rail
 	static C4Startup *pInstance; // singleton instance
 	static DialogID eLastDlgID;
 
@@ -129,6 +138,10 @@ public:
 	static void Unload(); // make sure startup data is destroyed
 	static bool Execute(); // run startup - return false if game is to be closed
 	static bool SetStartScreen(const char *szScreen); // set screen that is shown first by case insensitive identifier
+
+	static DialogID GetCurrentID() { return eLastDlgID; }
+	static DialogID GetSection(); // entry of the navigation rail the current screen belongs to
+	void Navigate(DialogID eToDlg); // switch to one of the main screens; going back leads to the home screen then
 
 	static C4Startup *Get() { assert(pInstance); return pInstance; }
 };

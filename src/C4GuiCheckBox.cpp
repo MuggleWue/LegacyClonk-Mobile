@@ -82,9 +82,9 @@ void CheckBox::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t i
 {
 	if (fEnabled)
 	{
-		// set mouse-on flag depending on whether mouse is over box area
-		fMouseOn = Inside<int32_t>(iX, 0, rcBounds.Hgt) && Inside<int32_t>(iY, 0, rcBounds.Hgt);
-		// left-click within checkbox toggles it
+		// set mouse-on flag depending on whether mouse is over box or label
+		fMouseOn = Inside<int32_t>(iX, 0, rcBounds.Wdt) && Inside<int32_t>(iY, 0, rcBounds.Hgt);
+		// left-click on box or label toggles it
 		if (iButton == C4MC_Button_LeftUp && fMouseOn)
 		{
 			ToggleCheck(true);
@@ -108,31 +108,18 @@ void CheckBox::MouseLeave(CMouse &rMouse)
 
 void CheckBox::DrawElement(C4FacetEx &cgo)
 {
-	// left side: check facet (squared)
-	int x0 = rcBounds.x + cgo.TargetX;
-	int y0 = rcBounds.y + cgo.TargetY;
-	GetRes()->fctCheckbox.GetPhase(fChecked + 2 * !fEnabled).DrawX(cgo.Surface, x0, y0, rcBounds.Hgt, rcBounds.Hgt);
+	const int x0 = rcBounds.x + cgo.TargetX, y0 = rcBounds.y + cgo.TargetY;
+	const float size = GetBoxSize(), boxY = y0 + (rcBounds.Hgt - size) / 2;
+	MenuDesign::DrawInset(cgo.Surface, x0, boxY, size, size, fChecked && fEnabled ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
+		fEnabled && ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus()) ? MenuDesign::Accent : MenuDesign::Stroke, 6.0f);
+	if (fChecked) MenuDesign::DrawCheckMark(cgo.Surface, x0, boxY, size, fEnabled ? 0xffffffff : MenuDesign::TextSecondary);
 	// right of it: checkbox text
-	CStdFont *pUseFont = pFont ? pFont : &(GetRes()->TextFont);
-	int32_t yOff; float fZoom;
-	if (pUseFont->GetLineHeight() <= rcBounds.Hgt)
-	{
-		yOff = std::max<int32_t>(rcBounds.Hgt - pUseFont->GetLineHeight(), 0) / 2;
-		fZoom = 1.0f;
-	}
-	else
-	{
-		yOff = 0;
-		fZoom = static_cast<float>(rcBounds.Hgt) / (std::max)(pUseFont->GetLineHeight(), 1);
-	}
-	lpDDraw->TextOut(sCaption.getData(), *pUseFont, fZoom, cgo.Surface, x0 + rcBounds.Hgt + C4GUI_CheckBoxLabelSpacing, y0 + yOff, fEnabled ? dwEnabledClr : dwDisabledClr, ALeft, true);
-	// selection marker
-	if ((fMouseOn && IsInActiveDlg(false)) || HasDrawFocus())
-	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, x0 + rcBounds.Hgt * 1 / 4, y0 + rcBounds.Hgt * 1 / 4, rcBounds.Hgt * 1 / 2, rcBounds.Hgt * 1 / 2);
-		lpDDraw->ResetBlitMode();
-	}
+	CStdFont &font = pFont ? *pFont : GetRes()->TextFont;
+	const float textX = size + 2 * C4GUI_CheckBoxLabelSpacing, room = rcBounds.Wdt - textX;
+	const int32_t textWdt = font.GetTextWidth(sCaption.getData(), true);
+	const float zoom = std::min({1.0f, static_cast<float>(rcBounds.Hgt) / std::max(font.GetLineHeight(), 1), textWdt > room && room > 0 ? std::max(0.7f, room / textWdt) : 1.0f});
+	lpDDraw->TextOut(sCaption.getData(), font, zoom, cgo.Surface, static_cast<int>(x0 + textX), static_cast<int>(y0 + (rcBounds.Hgt - font.GetLineHeight() * zoom) / 2),
+		MenuDesign::TextColor(fEnabled ? dwEnabledClr : dwDisabledClr), ALeft, true);
 }
 
 void CheckBox::SetOnChecked(BaseCallbackHandler *pCB)
@@ -153,9 +140,9 @@ bool CheckBox::GetStandardCheckBoxSize(int *piWdt, int *piHgt, const char *szFor
 	if (!pUseFont) pUseFont = &(GetRes()->TextFont);
 	int32_t iWdt = 100, iHgt = 32;
 	pUseFont->GetTextExtent(szForCaptionText, iWdt, iHgt, true);
-	// check box height equals text height
 	// add check box plus indent
-	if (piWdt) *piWdt = iWdt + iHgt + C4GUI_CheckBoxLabelSpacing;
+	iHgt = std::max<int32_t>(iHgt, C4GUI_CheckBoxSize);
+	if (piWdt) *piWdt = iWdt + C4GUI_CheckBoxSize + 2 * C4GUI_CheckBoxLabelSpacing;
 	if (piHgt) *piHgt = iHgt;
 	return true;
 }

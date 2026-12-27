@@ -633,7 +633,7 @@ bool CStdGL::CreatePrimarySurfaces()
 	return RestoreDeviceObjects();
 }
 
-void CStdGL::DrawQuadDw(C4Surface *const sfcTarget, int *const ipVtx,
+void CStdGL::DrawQuadDw(C4Surface *const sfcTarget, const float *const vtx,
 	uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4)
 {
 	// prepare rendering to target
@@ -649,9 +649,9 @@ void CStdGL::DrawQuadDw(C4Surface *const sfcTarget, int *const ipVtx,
 		// apply modulation map
 		if (fUseClrModMap)
 		{
-			ModulateClr(color, pClrModMap->GetModAt(ipVtx[i * 2], ipVtx[i * 2 + 1]));
+			ModulateClr(color, pClrModMap->GetModAt(static_cast<int>(vtx[i * 2]), static_cast<int>(vtx[i * 2 + 1])));
 		}
-		corners[i] = MakeVertex(static_cast<float>(ipVtx[i * 2]), static_cast<float>(ipVtx[i * 2 + 1]), color);
+		corners[i] = MakeVertex(vtx[i * 2], vtx[i * 2 + 1], color);
 	}
 	// The corners are given in circular order
 	std::swap(corners[2], corners[3]);

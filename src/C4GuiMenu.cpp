@@ -26,6 +26,8 @@
 
 #include <StdWindow.h>
 
+#include "C4StartupRail.h"
+
 namespace C4GUI
 {
 
@@ -35,26 +37,24 @@ int32_t ContextMenu::iGlobalMenuIndex = 0;
 
 void ContextMenu::Entry::DrawElement(C4FacetEx &cgo)
 {
+	const int32_t x0 = cgo.TargetX + rcBounds.x + MenuDesign::FieldPadding, y0 = cgo.TargetY + rcBounds.y;
+	CStdFont &font = GetRes()->TextFont;
 	// icon
 	if (icoIcon > Ico_None)
 	{
-		// get icon counts
-		int32_t iXMax, iYMax;
-		GetRes()->fctIcons.GetPhaseNum(iXMax, iYMax);
-		if (!iXMax)
-			iXMax = 6;
-		// load icon
-		const C4Facet &rfctIcon = GetRes()->fctIcons.GetPhase(icoIcon % iXMax, icoIcon / iXMax);
-		rfctIcon.DrawX(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Hgt, rcBounds.Hgt);
+		const int32_t size = GetIconSize(), y = y0 + (rcBounds.Hgt - size) / 2;
+		if (!StartupSymbol::DrawIcon(cgo.Surface, icoIcon, x0, y, size))
+			Icon::GetIconFacet(icoIcon).DrawX(cgo.Surface, x0, y, size, size);
 	}
 	// print out label
 	if (!!sText)
-		lpDDraw->TextOut(sText.getData(), GetRes()->TextFont, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.x + GetIconIndent(), rcBounds.y + cgo.TargetY, C4GUI_ContextFontClr, ALeft);
+		lpDDraw->TextOut(sText.getData(), font, 1.0f, cgo.Surface, x0 + GetIconIndent(), y0 + (rcBounds.Hgt - font.GetLineHeight()) / 2, MenuDesign::TextColor(C4GUI_ContextFontClr), ALeft);
 	// submenu arrow
 	if (pSubmenuHandler)
 	{
-		C4Facet &rSubFct = GetRes()->fctSubmenu;
-		rSubFct.Draw(cgo.Surface, cgo.TargetX + rcBounds.x + rcBounds.Wdt - rSubFct.Wdt, cgo.TargetY + rcBounds.y + (rcBounds.Hgt - rSubFct.Hgt) / 2);
+		const float x = cgo.TargetX + rcBounds.x + rcBounds.Wdt - 14.0f, y = y0 + rcBounds.Hgt / 2.0f;
+		MenuDesign::DrawStroke(cgo.Surface, x, y - 5, x + 5, y, 1.8f, MenuDesign::Accent);
+		MenuDesign::DrawStroke(cgo.Surface, x + 5, y, x, y + 5, 1.8f, MenuDesign::Accent);
 	}
 }
 
@@ -74,10 +74,10 @@ ContextMenu::Entry::Entry(const char *szText, Icons icoIcon, MenuHandler *pMenuH
 		rcBounds.Wdt = 40;
 		rcBounds.Hgt = GetRes()->TextFont.GetLineHeight();
 	}
-	// regard icon
-	rcBounds.Wdt += GetIconIndent();
+	rcBounds.Wdt += GetIconIndent() + 2 * MenuDesign::FieldPadding;
+	rcBounds.Hgt = std::max<int32_t>(rcBounds.Hgt, C4GUI_ContextEntryHgt);
 	// submenu arrow
-	if (pSubmenuHandler) rcBounds.Wdt += GetRes()->fctSubmenu.Wdt + 2;
+	if (pSubmenuHandler) rcBounds.Wdt += 14;
 }
 
 // ContextMenu
@@ -175,25 +175,14 @@ void ContextMenu::Abort(bool fByUser)
 
 void ContextMenu::DrawElement(C4FacetEx &cgo)
 {
-	// draw context menu bg
-	lpDDraw->DrawBoxDw(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY,
-		rcBounds.x + rcBounds.Wdt + cgo.TargetX - 1, rcBounds.y + rcBounds.Hgt + cgo.TargetY - 1,
-		C4GUI_ContextBGColor);
+	MenuDesign::BeginLayer();
+	MenuDesign::DrawGlass(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::PanelStrong, MenuDesign::Stroke, 14.0f);
 	// context bg: mark selected item
 	if (pSelectedItem)
 	{
-		// get marked item bounds
-		C4Rect rcSelArea = pSelectedItem->GetBounds();
-		// do indent
-		rcSelArea.x += GetClientRect().x;
-		rcSelArea.y += GetClientRect().y;
-		// draw
-		lpDDraw->DrawBoxDw(cgo.Surface, rcSelArea.x + cgo.TargetX, rcSelArea.y + cgo.TargetY,
-			rcSelArea.x + rcSelArea.Wdt + cgo.TargetX - 1, rcSelArea.y + rcSelArea.Hgt + cgo.TargetY - 1,
-			C4GUI_ContextSelColor);
+		const C4Rect &rcSelArea = pSelectedItem->GetBounds();
+		MenuDesign::DrawInset(cgo.Surface, rcSelArea.x + GetClientRect().x + cgo.TargetX, rcSelArea.y + GetClientRect().y + cgo.TargetY, rcSelArea.Wdt, rcSelArea.Hgt, MenuDesign::Selection, 0, 9.0f);
 	}
-	// draw frame
-	Draw3DFrame(cgo);
 }
 
 void ContextMenu::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam)
@@ -325,9 +314,17 @@ bool ContextMenu::KeyHotkey(C4KeyCodeEx key)
 
 void ContextMenu::UpdateElementPositions()
 {
-	// first item at zero offset
 	Element *pCurr = GetFirst();
 	if (!pCurr) return;
+	// long menus get narrower lines, so that they fit on the screen
+	if (Screen *const screen = Screen::GetScreenS())
+	{
+		int32_t count = 0;
+		for (Element *entry = pCurr; entry; entry = entry->GetNext()) ++count;
+		const int32_t lineHgt = std::clamp<int32_t>((screen->GetBounds().Hgt - GetMarginTop() - GetMarginBottom()) / count, GetRes()->TextFont.GetLineHeight(), C4GUI_ContextEntryHgt);
+		for (Element *entry = pCurr; entry; entry = entry->GetNext()) entry->GetBounds().Hgt = lineHgt;
+	}
+	// first item at zero offset
 	pCurr->GetBounds().y = 0;
 	int32_t iMinWdt = std::max<int32_t>(20, pCurr->GetBounds().Wdt);
 	int32_t iOverallHgt = pCurr->GetBounds().Hgt;

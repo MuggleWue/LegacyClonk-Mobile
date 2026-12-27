@@ -38,8 +38,8 @@ public:
 
 		Sheet(const char *szTitle, const C4Rect &rcBounds, int32_t icoTitle = Ico_None, bool fHasCloseButton = false, bool fTitleMarkup = true); // expands hotkey markup in title
 
-		void DrawCaption(C4FacetEx &cgo, int32_t x, int32_t y, int32_t iMaxWdt, bool fLarge, bool fActive, bool fFocus, C4FacetEx *pfctClip, C4FacetEx *pfctIcon, CStdFont *pUseFont);
-		void GetCaptionSize(int32_t *piWdt, int32_t *piHgt, bool fLarge, bool fActive, C4FacetEx *pfctClip, C4FacetEx *pfctIcon, CStdFont *pUseFont);
+		void DrawCaption(C4FacetEx &cgo, int32_t x, int32_t y, bool fLarge, bool fActive);
+		void GetCaptionSize(int32_t *piWdt, int32_t *piHgt, bool fLarge);
 		virtual void OnShown(bool fByUser) {} // calklback from tabular after sheet has been made visible
 		void SetCloseButtonHighlight(bool fToVal) { fCloseButtonHighlighted = fToVal; }
 		bool IsPosOnCloseButton(int32_t x, int32_t y, int32_t iCaptWdt, int32_t iCaptHgt, bool fLarge);
@@ -74,8 +74,6 @@ private:
 	int iSheetMargin;
 	bool fDrawSelf; // if border and bg shall be drawn
 
-	C4FacetEx *pfctBack, *pfctClip, *pfctIcons; // set for tabulars that have custom gfx
-	CStdFont *pSheetCaptionFont; // font to be used for caption drawing; nullptr if default GUI font is to be used
 
 	C4KeyBinding *pKeySelUp, *pKeySelDown, *pKeySelUp2, *pKeySelDown2, *pKeyCloseTab; // key bindings
 
@@ -85,7 +83,6 @@ private:
 	void DoCaptionScroll(int32_t iDir);
 
 private:
-	bool HasGfx() { return pfctBack && pfctClip && pfctIcons; } // whether the control uses custom graphics
 
 protected:
 	bool KeySelUp(); // keyboard callback: Select previous sheet
@@ -101,14 +98,16 @@ protected:
 	virtual Control *IsFocusElement() override { return eTabPos ? this : nullptr; } // this control can gain focus only if tabs are enabled only
 	virtual bool IsFocusOnClick() override { return false; } // but never get focus on single mouse click, because this would de-focus any contained controls!
 
-	int32_t GetTopSize() { return (eTabPos == tbTop) ? 20 : 0; } // vertical size of tab selection bar
-	int32_t GetLeftSize() { return (eTabPos == tbLeft) ? (HasGfx() ? GetLeftClipSize(pfctClip) : 20 + iMaxTabWidth) : 0; } // horizontal size of tab selection bar
+	int32_t GetTopSize() { return (eTabPos == tbTop) ? 44 + TabBarSpacing : 0; } // vertical size of tab selection bar
+	int32_t GetLeftSize() { return (eTabPos == tbLeft) ? 20 + iMaxTabWidth + TabBarSpacing : 0; } // horizontal size of tab selection bar
+	static constexpr int32_t TabBarSpacing{8}; // between tabs and sheet
+	int32_t GetTabHeight() { return MenuDesign::TouchTargetHeight(44); }
 	bool HasLargeCaptions() { return eTabPos == tbLeft; }
 
-	virtual int32_t GetMarginTop() override    { return iSheetMargin + GetTopSize()  + (HasGfx() ? (rcBounds.Hgt - GetTopSize())  * 30 / 483 : 0); }
-	virtual int32_t GetMarginLeft() override   { return iSheetMargin + GetLeftSize() + (HasGfx() ? (rcBounds.Wdt - GetLeftSize()) * 13 / 628 : 0); }
-	virtual int32_t GetMarginRight() override  { return iSheetMargin + (HasGfx() ? (rcBounds.Wdt - GetLeftSize()) * 30 / 628 : 0); }
-	virtual int32_t GetMarginBottom() override { return iSheetMargin + (HasGfx() ? (rcBounds.Hgt - GetTopSize())  * 32 / 483 : 0); }
+	virtual int32_t GetMarginTop() override    { return iSheetMargin + GetTopSize()  ; }
+	virtual int32_t GetMarginLeft() override   { return iSheetMargin + GetLeftSize() ; }
+	virtual int32_t GetMarginRight() override  { return iSheetMargin ; }
+	virtual int32_t GetMarginBottom() override { return iSheetMargin ; }
 
 	virtual void UpdateSize() override;
 
@@ -131,8 +130,6 @@ public:
 	int32_t GetSheetCount() { return GetElementCount(); }
 	int32_t GetTabButtonWidth() const; // return iMaxTabWidth; useful when tabs are positioned left
 
-	void SetGfx(C4FacetEx *pafctBack, C4FacetEx *pafctClip, C4FacetEx *pafctIcons, CStdFont *paSheetCaptionFont, bool fResizeByAspect);
-	static int32_t GetLeftClipSize(C4FacetEx *pfctForClip) { return pfctForClip->Wdt * 95 / 120; } // left clip area size by gfx
 	void SetSheetMargin(int32_t iMargin) { iSheetMargin = iMargin; UpdateOwnPos(); }
 	void SetDrawDecoration(bool fToVal) { fDrawSelf = fToVal; }
 

@@ -454,26 +454,26 @@ void ScrollBar::DrawElement(C4FacetEx &cgo)
 	{
 		if (iScrollPos < GetMaxScroll()) { ++iScrollPos; OnPosChanged(); }
 	}
-	// draw bar
-	ScrollBarFacets &rUseGfx = pCustomGfx ? *pCustomGfx : GetRes()->sfctScroll;
-	DynBarFacet bar = rUseGfx.barScroll;
-	if (fTopDown) bar.fctBegin = rUseGfx.fctScrollDTop;
-	if (fBottomDown) bar.fctEnd = rUseGfx.fctScrollDBottom;
+	// a thin capsule on the glass; the ends still scroll when pressed, but need no symbol
+	if (!fScrolling || !HasPin()) return;
+	const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+	constexpr float Track = 6.0f;
+	const float length = (fHorizontal ? rcBounds.Wdt : rcBounds.Hgt) - 8.0f;
+	const float position = static_cast<float>(iScrollPos) / std::max<int32_t>(GetMaxScroll(), 1);
 	if (fHorizontal)
-		DrawHBarByVGfx(cgo, bar);
-	else
-		DrawVBar(cgo, bar);
-	// draw scroll pin
-	if (fScrolling && HasPin())
 	{
-		if (fHorizontal)
-		{
-			rUseGfx.fctScrollPin.Draw(cgo.Surface, cgo.TargetX + rcBounds.x + C4GUI_ScrollArrowWdt + iScrollPos, cgo.TargetY + rcBounds.y);
-		}
-		else
-		{
-			rUseGfx.fctScrollPin.Draw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y + C4GUI_ScrollArrowHgt + iScrollPos);
-		}
+		// slider: filled up to a dot at the position
+		const float cy = y0 + rcBounds.Hgt / 2.0f, dotX = x0 + 4 + length * position;
+		MenuDesign::DrawInset(cgo.Surface, x0 + 4, cy - Track / 2, length, Track, MenuDesign::Button, 0, Track / 2);
+		MenuDesign::DrawInset(cgo.Surface, x0 + 4, cy - Track / 2, dotX - x0 - 4, Track, MenuDesign::Accent, 0, Track / 2);
+		const float radius = std::min(9.0f, rcBounds.Hgt / 2.0f);
+		MenuDesign::DrawDot(cgo.Surface, std::clamp(dotX, x0 + radius, x0 + rcBounds.Wdt - radius), cy, radius, 0xffffffff);
+	}
+	else
+	{
+		const float x = x0 + (rcBounds.Wdt - Track) / 2, thumb = std::min(length, std::max<float>(iScrollThumbSize, 28.0f));
+		MenuDesign::DrawInset(cgo.Surface, x, y0 + 4, Track, length, MenuDesign::ButtonSecondary, 0, Track / 2);
+		MenuDesign::DrawInset(cgo.Surface, x, y0 + 4 + position * (length - thumb), Track, thumb, 0xd0ffffff, 0, Track / 2);
 	}
 }
 
@@ -637,48 +637,12 @@ CStdFont *GroupBox::GetTitleFont() const
 
 void GroupBox::DrawElement(C4FacetEx &cgo)
 {
-	// draw background
-	if (dwBackClr != 0xffffffff)
-	{
-		lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1, cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1, dwBackClr);
-	}
-	// draw title label
-	int32_t iBorderYOff = 0;
-	int32_t iTitleGapX = 0;
-	int32_t iTitleGapWdt = 0;
+	const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+	MenuDesign::DrawInset(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
 	if (HasTitle())
 	{
-		CStdFont *pTitleFont = GetTitleFont();
-		iBorderYOff = pTitleFont->GetLineHeight() / 2;
-		pTitleFont->GetTextExtent(sTitle.getData(), iTitleGapWdt, iTitleGapX, true);
-		iTitleGapX = 7; iTitleGapWdt += 4;
-		lpDDraw->TextOut(sTitle.getData(), *pTitleFont, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.x + iTitleGapX + 2, cgo.TargetY + rcBounds.y, dwTitleClr);
+		lpDDraw->TextOut(sTitle.getData(), *GetTitleFont(), 1.0f, cgo.Surface, static_cast<int>(x0) + 12, static_cast<int>(y0) + 6, MenuDesign::TextColor(dwTitleClr));
 	}
-	// draw frame
-	if (dwFrameClr)
-	{
-		int32_t x1 = cgo.TargetX + rcBounds.x, y1 = cgo.TargetY + rcBounds.y + iBorderYOff, x2 = x1 + rcBounds.Wdt, y2 = y1 + rcBounds.Hgt - iBorderYOff;
-		if (iTitleGapWdt)
-		{
-			for (int i = 0; i < 2; ++i)
-			{
-				lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x1 + i), static_cast<float>(y1), static_cast<float>(x1 + i), static_cast<float>(y2 - 1), dwFrameClr); // left
-				lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x1 + 2), static_cast<float>(y1 + i), static_cast<float>(x1 + iTitleGapX), static_cast<float>(y1 + i), dwFrameClr); // top - left side
-				lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x1 + iTitleGapX + iTitleGapWdt), static_cast<float>(y1 + i), static_cast<float>(x2 - 3), static_cast<float>(y1 + i), dwFrameClr); // top - right side
-				lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x2 - 1 - i), static_cast<float>(y1), static_cast<float>(x2 - 1 - i), static_cast<float>(y2 - 1), dwFrameClr); // right
-				lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(x1 + 2), static_cast<float>(y2 - 1 - i), static_cast<float>(x2 - 3), static_cast<float>(y2 - 1 - i), dwFrameClr); // bottom
-			}
-		}
-		else
-		{
-			lpDDraw->DrawFrameDw(cgo.Surface, x1, y1, x2, (y2 - 1), dwFrameClr);
-			lpDDraw->DrawFrameDw(cgo.Surface, (x1 + 1), (y1 + 1), (x2 - 1), (y2 - 2), dwFrameClr);
-		}
-	}
-	else
-		// default frame color
-		// 2do: Make this work with titled group boxes
-		Draw3DFrame(cgo);
 }
 
 // Control
