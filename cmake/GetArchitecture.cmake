@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.25)
 
 enable_language(C)
 
+if (CMAKE_CROSSCOMPILING)
+	# The program below cannot run here
+	set(TARGET_ARCHITECTURE "${CMAKE_SYSTEM_PROCESSOR}")
+	set(TARGET_ARCHITECTURE_KNOWN TRUE)
+	return()
+endif ()
+
 try_run(GET_ARCHITECTURE_RUN_RESULT GET_ARCHITECTURE_COMPILE_RESULT
 	SOURCES "${CMAKE_CURRENT_LIST_DIR}/GetArchitecture.c"
 	LOG_DESCRIPTION "Getting target architecture"

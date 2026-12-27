@@ -45,6 +45,7 @@
 #include <cassert>
 #include <format>
 #include <ranges>
+#include <utility>
 
 // *** C4Network2Status
 
@@ -479,6 +480,15 @@ C4Network2::InitResult C4Network2::InitClient(const std::vector<class C4Network2
 	// deactivate exclusive connection mode
 	NetIO.SetExclusiveConnMode(false);
 	return IR_Success;
+}
+
+void C4Network2::RebuildLobby()
+{
+	if (!isLobbyActive() || !pLobby || !pLobby->IsShown()) return;
+	auto *const newLobby = new C4GameLobby::MainDlg{isHost()};
+	newLobby->TakeState(*pLobby);
+	delete std::exchange(pLobby, newLobby);
+	pLobby->Show(Game.pGUI, true);
 }
 
 bool C4Network2::DoLobby()

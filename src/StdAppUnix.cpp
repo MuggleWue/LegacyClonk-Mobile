@@ -69,6 +69,10 @@ void CStdApp::Init(const int argc, char **const argv)
 	szCmdLine = s.c_str();
 
 #if defined(USE_SDL_MAINLOOP)
+	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+	SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+	// The strip for the way to the home screen gets less visible, and needs two swipes
+	SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
 	try
 	{
 		sdlVideoSubSys.emplace(SDL_INIT_VIDEO);

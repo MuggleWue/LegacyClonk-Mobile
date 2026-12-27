@@ -56,6 +56,12 @@ list(APPEND CMAKE_PREFIX_PATH ${EXTRA_DEPS_DIR})
 # Add cmake directory to module path
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
+# Set by android/app/build.gradle.kts. The toolchain looks for libraries only there and in the system.
+if (LC_ANDROID_PREFIX)
+	list(PREPEND CMAKE_PREFIX_PATH "${LC_ANDROID_PREFIX}/${ANDROID_ABI}")
+	list(PREPEND CMAKE_FIND_ROOT_PATH "${LC_ANDROID_PREFIX}/${ANDROID_ABI}")
+endif ()
+
 # Define options
 
 option(DEBUGREC "Write additional debug control to records" OFF)
@@ -79,6 +85,11 @@ else ()
 	set(USE_SDL_MAINLOOP ON)
 endif ()
 # USE_MINIUPNPC
+if (ANDROID OR IOS OR LC_SAILFISH)
+	set(LC_MOBILE ON)
+	# Like OpenClonk Mobile: games over the internet are reached with the netpuncher
+	set(USE_MINIUPNPC OFF)
+endif ()
 option(USE_MINIUPNPC "Use miniupnpc for UPnP support" ON)
 # USE_SYSTEM_SPDLOG
 option(USE_SYSTEM_SPDLOG "Use system spdlog instead of local checkout" OFF)
@@ -108,7 +119,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 
 	# Fused multiply-add rounds differently, so it could desynchronize network games between devices
 	add_compile_options(-ffp-contract=off)
-elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$")
 	add_compile_options(-Wall -Wextra)
 
 	add_compile_options(
@@ -128,6 +139,10 @@ elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 	# Fused multiply-add rounds differently, so it could desynchronize network games between devices
 	add_compile_options(-ffp-contract=off)
 endif ()
+
+# char has no sign on ARM with Linux and Android. The engine and its scripts were written for one that has, and all
+# devices have to calculate the same.
+add_compile_options(-fsigned-char)
 
 # Adds the lines of file LIST_FILE to variable TARGET_LIST
 function(append_filelist TARGET_LIST LIST_FILE)
@@ -215,6 +230,10 @@ endif ()
 if (USE_CONSOLE)
 	add_executable(clonk ${CLONK_SOURCES})
 	target_compile_definitions(clonk PRIVATE USE_CONSOLE=1)
+elseif (ANDROID)
+	# SDLActivity loads libmain.so
+	add_library(clonk SHARED ${CLONK_SOURCES})
+	set_target_properties(clonk PROPERTIES OUTPUT_NAME main)
 else ()
 	add_executable(clonk ${CLONK_SOURCES})
 endif ()
@@ -254,11 +273,13 @@ target_sources(clonk PUBLIC ${RES_STR_TABLE_OUTPUT_CPP} ${RES_STR_TABLE_OUTPUT_H
 
 # Add c4group target
 
-append_filelist(C4GROUP_SOURCES C4Group)
+if (NOT LC_MOBILE)
+	append_filelist(C4GROUP_SOURCES C4Group)
 
-add_executable(c4group ${C4GROUP_SOURCES})
-target_link_libraries(c4group standard)
-target_compile_definitions(c4group PRIVATE USE_CONSOLE)
+	add_executable(c4group ${C4GROUP_SOURCES})
+	target_link_libraries(c4group standard)
+	target_compile_definitions(c4group PRIVATE USE_CONSOLE)
+endif ()
 
 # Add libstandard target
 
@@ -348,13 +369,14 @@ if (USE_SDL_MAINLOOP OR USE_SDL_MIXER)
 	if (SDL2_FOUND AND USE_SDL_MAINLOOP)
 		set(USE_SDL_FOR_GAMEPAD ON)
 	endif ()
-	target_link_libraries(clonk SDL2::SDL2)
+	# (The iOS app contains the static library)
+	target_link_libraries(clonk $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>)
 endif ()
 
 # Link SDL2_mixer
 if (USE_SDL_MIXER)
 	find_package(SDL2_mixer REQUIRED)
-	target_link_libraries(clonk SDL2_mixer::SDL2_mixer)
+	target_link_libraries(clonk $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>)
 endif ()
 
 # Link spdlog
@@ -494,6 +516,9 @@ endfunction()
 
 if (USE_PCH)
 	foreach(TARGET c4group clonk standard)
+		if (NOT TARGET ${TARGET})
+			continue()
+		endif ()
 		set_up_pch(${TARGET})
 	endforeach()
 endif ()

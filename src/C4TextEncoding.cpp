@@ -16,18 +16,11 @@
 #include "C4TextEncoding.h"
 
 #ifdef HAVE_ICONV
-#include <langinfo.h>
-#endif
-
-#ifdef HAVE_ICONV
 
 void C4TextEncodingConverter::CreateConverters(const char *const charsetCodeName)
 {
-	const char *systemCodeSet{nl_langinfo(CODESET)};
-	if (!systemCodeSet)
-	{
-		systemCodeSet = "ASCII";
-	}
+	// SDL and the mobile systems use nothing else, even where the C library has no language set
+	const char *const systemCodeSet{"UTF-8"};
 
 	const std::lock_guard lock{iconvMutex};
 	clonkToSystem = {iconv_open(systemCodeSet, charsetCodeName)};

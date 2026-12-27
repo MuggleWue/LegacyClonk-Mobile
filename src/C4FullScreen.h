@@ -44,6 +44,7 @@ public:
 	bool Init(CStdApp *app);
 #if   USE_SDL_MAINLOOP
 	virtual void HandleMessage(SDL_Event &e) override;
+	void UpdateResolution(); // asks for the size of the display
 #endif
 
 private:

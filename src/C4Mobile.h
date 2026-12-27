@@ -37,8 +37,15 @@ bool IsTouchSimulated();
 void SetTouchInput(bool touch);
 // For recording the scenes of the help: only the landscape is drawn, see tools/help/record_gestures.py
 bool IsDisplayHidden();
+// The game writes into a folder of its own, which is made the working directory. Links to the game data, which may be
+// read-only, are put there. Does nothing in builds for tests on a computer.
+bool PrepareFolders();
 // Pixels per density-independent point, as set by the system for the display
 float GetDisplayScale();
+// Asks the system again. Returns whether it has changed, e.g. because the device has been unfolded.
+bool UpdateDisplayScale();
+// Code of the SDL_USEREVENT that tells the game to ask for the insets again
+inline constexpr std::int32_t DisplayChanged{1};
 // In logical units, like all positions in the menus
 const C4SafeInsets &GetSafeInsets();
 // The display may have changed, e.g. by turning or unfolding the device. Scale is pixels per logical unit.

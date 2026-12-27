@@ -140,6 +140,13 @@ namespace
 	}
 }
 
+void C4FullScreen::UpdateResolution()
+{
+	int width, height;
+	SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
+	Application.SetResolution(width, height);
+}
+
 void C4FullScreen::HandleMessage(SDL_Event &e)
 {
 	switch (e.type)
@@ -206,6 +213,9 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		Game.GraphicsSystem.MouseMove(button, e.button.x * scale, e.button.y * scale, Application.GetModifiers(), nullptr);
 		break;
 	}
+	case SDL_USEREVENT:
+		if (e.user.code == C4Mobile::DisplayChanged) UpdateResolution();
+		break;
 	case SDL_JOYAXISMOTION:
 	case SDL_JOYHATMOTION:
 	case SDL_JOYBALLMOTION:
@@ -217,9 +227,7 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		switch (e.window.event)
 		{
 		case SDL_WINDOWEVENT_RESIZED:
-			int width, height;
-			SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
-			Application.SetResolution(width, height);
+			UpdateResolution();
 			break;
 		case SDL_WINDOWEVENT_MINIMIZED:
 		case SDL_WINDOWEVENT_HIDDEN:

@@ -1332,6 +1332,14 @@ public:
 		if (pClientWindow) pClientWindow->ScrollToBottom();
 	}
 
+	void CopyText(const TextWindow &from)
+	{
+		if (!pLogBuffer || !from.pLogBuffer) return;
+		pLogBuffer->Lines.CopyLines(from.pLogBuffer->Lines);
+		pLogBuffer->UpdateHeight();
+		ScrollToBottom();
+	}
+
 	void ClearText(bool fDoUpdate)
 	{
 		if (pLogBuffer) pLogBuffer->Clear(fDoUpdate);
@@ -1800,6 +1808,7 @@ public:
 	int32_t GetLastContextMenuIndex() { return ContextMenu::GetLastMenuIndex(); } // get last opened context-menu (lowest level)
 	bool HasContext() { return !!pContext; }
 
+	bool HasDialogAboveScreen(); // true if a dialog lies on the screen that fills the display
 	bool HasFullscreenDialog(bool fIncludeFading); // true if on fullscreen dialog is visible
 	Dialog *GetFullscreenDialog(bool fIncludeFading); // return dlg pointer to first found fullscreen dialog
 

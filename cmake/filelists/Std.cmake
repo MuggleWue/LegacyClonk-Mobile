@@ -22,5 +22,7 @@ src/StdFile.h
 src/StdGzCompressedFile.cpp
 src/StdGzCompressedFile.h
 src/StdHelpers.h
+src/StdIconv.cpp
+src/StdIconv.h
 src/StdSha1.h
 )

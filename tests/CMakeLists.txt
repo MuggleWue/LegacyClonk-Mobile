@@ -35,6 +35,9 @@ add_test_target(WordFilter
 target_compile_definitions(test_WordFilter PRIVATE "LC_TEST_TEXT_PATH=\"${CMAKE_SOURCE_DIR}/planet\"")
 
 add_test_target(DamagedFiles
-	SOURCES src/C4Config.cpp src/C4Group.cpp src/C4InputValidation.cpp src/C4Update.cpp
+	SOURCES src/C4Config.cpp src/C4Group.cpp src/C4InputValidation.cpp src/StdBitmap.cpp
 	LIBRARIES standard)
 target_compile_definitions(test_DamagedFiles PRIVATE USE_CONSOLE)
+
+add_test_target(Iconv
+	LIBRARIES standard Iconv::Iconv)

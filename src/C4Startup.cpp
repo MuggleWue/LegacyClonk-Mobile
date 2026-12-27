@@ -33,6 +33,7 @@
 #include <C4Game.h>
 #include <C4Application.h>
 #include <C4Log.h>
+#include <utility>
 
 bool C4StartupGraphics::LoadFile(C4FacetExID &rToFct, const char *szFilename)
 {
@@ -216,6 +217,18 @@ C4Startup::DialogID C4Startup::GetSection()
 	return eLastDlgID == SDID_ScenSelNetwork ? SDID_NetJoin : eLastDlgID;
 }
 
+bool C4Startup::RebuildDialog()
+{
+	if (!pCurrDlg || !pCurrDlg->CanLeave()) return false;
+	const bool backToMain{fBackToMain};
+	const std::int32_t page{pCurrDlg->GetPage()};
+	C4StartupDlg *const dlg{SwitchDialog(eCurrDlgID, false)};
+	if (!dlg) return false;
+	dlg->SetPage(page);
+	fBackToMain = backToMain;
+	return true;
+}
+
 void C4Startup::Navigate(const DialogID eToDlg)
 {
 	if (pCurrDlg && !pCurrDlg->CanLeave()) return;
@@ -261,6 +274,7 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade)
 	};
 	assert(pToDlg);
 	if (!pToDlg) return nullptr;
+	ePrevDlgID = std::exchange(eCurrDlgID, eToDlg == SDID_Back ? ePrevDlgID : eToDlg);
 	if (pToDlg != pLastDlg)
 	{
 		// remember current position

@@ -297,3 +297,30 @@ void C4LogBuffer::SetLBWidth(int iToWidth)
 {
 	iLineBreakWidth = iToWidth;
 }
+
+void C4LogBuffer::CopyLines(const C4LogBuffer &from)
+{
+	Clear();
+	std::string paragraph;
+	CStdFont *font{nullptr};
+	std::uint32_t color{0};
+	for (std::size_t i{0}; i < from.iLineCount; ++i)
+	{
+		CStdFont *lineFont;
+		std::uint32_t lineColor;
+		bool newParagraph;
+		const char *const line{from.GetLine(static_cast<int>(i), &lineFont, &lineColor, &newParagraph)};
+		if (!line) break;
+		// Lines may have been wrapped for the width of the other buffer
+		if (!newParagraph && !paragraph.empty())
+		{
+			paragraph.append(" ").append(line);
+			continue;
+		}
+		if (!paragraph.empty()) AppendLines(paragraph.c_str(), font, color);
+		paragraph = line;
+		font = lineFont;
+		color = lineColor;
+	}
+	if (!paragraph.empty()) AppendLines(paragraph.c_str(), font, color);
+}

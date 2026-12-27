@@ -265,6 +265,7 @@ public:
 	bool isJoinAllowed()      const { return fAllowJoin; }
 
 	class C4GameLobby::MainDlg *GetLobby() const { return pLobby; } // lobby publication
+	void RebuildLobby(); // for a new size of the display
 	const char *GetPassword()              const { return sPassword.getData(); } // Oh noez, now the password is public!
 	bool isPassworded()                    const { return !sPassword.isNull(); }
 

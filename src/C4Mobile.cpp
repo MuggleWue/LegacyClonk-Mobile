@@ -23,6 +23,10 @@
 #ifdef LC_PLATFORM_ANDROID
 #include <SDL_system.h>
 #include <jni.h>
+#elif defined(LC_PLATFORM_IOS)
+#include "C4MobileIOS.h"
+#elif defined(LC_PLATFORM_SAILFISH)
+#include "C4Sailfish.h"
 #endif
 
 #include "StdFile.h"
@@ -31,19 +35,87 @@
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <string_view>
+#include <utility>
 
 namespace
 {
 C4SafeInsets SafeInsets;
+float DisplayScale{0.0f};
 bool TouchInput{true};
 const void *TextInputOwner{nullptr};
+
+#ifdef LC_PLATFORM_ANDROID
+// Calls call(env, activity, class) for the activity of the app
+template<typename Function>
+void CallActivity(const Function &call)
+{
+	auto *const env = static_cast<JNIEnv *>(SDL_AndroidGetJNIEnv());
+	const auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
+	if (!env || !activity) return;
+	const jclass clazz{env->GetObjectClass(activity)};
+	call(*env, activity, clazz);
+	if (env->ExceptionCheck()) env->ExceptionClear();
+	env->DeleteLocalRef(clazz);
+	env->DeleteLocalRef(activity);
+}
+
+float GetSystemDisplayScale()
+{
+	float result{0.0f};
+	CallActivity([&result](JNIEnv &env, const jobject activity, const jclass clazz)
+	{
+		if (const jmethodID method{env.GetMethodID(clazz, "getDisplayScale", "()F")})
+			result = env.CallFloatMethod(activity, method);
+	});
+	return result;
+}
+
+C4SafeInsets GetSystemInsets()
+{
+	C4SafeInsets result;
+	CallActivity([&result](JNIEnv &env, const jobject activity, const jclass clazz)
+	{
+		const jmethodID method{env.GetMethodID(clazz, "getSafeInsets", "()[I")};
+		if (!method) return;
+		const auto insets = static_cast<jintArray>(env.CallObjectMethod(activity, method));
+		if (!insets || env.ExceptionCheck()) return;
+		std::array<jint, 4> values{};
+		if (env.GetArrayLength(insets) == values.size())
+		{
+			env.GetIntArrayRegion(insets, 0, values.size(), values.data());
+			result = {values[0], values[1], values[2], values[3]};
+		}
+		env.DeleteLocalRef(insets);
+	});
+	return result;
+}
+
+// See GameData.kt
+std::string GetDataFolder() { return std::string{SDL_AndroidGetInternalStoragePath()} + "/game"; }
+std::string GetUserFolder() { return std::string{SDL_AndroidGetInternalStoragePath()} + "/user"; }
+#elif defined(LC_PLATFORM_IOS)
+using C4MobileIOS::GetSystemDisplayScale;
+using C4MobileIOS::GetSystemInsets;
+using C4MobileIOS::GetDataFolder;
+using C4MobileIOS::GetUserFolder;
+#elif defined(LC_PLATFORM_SAILFISH)
+float GetSystemDisplayScale() { return C4Sailfish::GetDisplayScale(); }
+C4SafeInsets GetSystemInsets() { return C4Sailfish::GetSafeInsets(); }
+std::string GetDataFolder() { return C4Sailfish::GetDataFolder(); }
+std::string GetUserFolder() { return C4Sailfish::GetUserFolder(); }
+#else
+float GetSystemDisplayScale() { return 1.0f; }
+C4SafeInsets GetSystemInsets() { return {}; }
+#endif
 
 // For tests on a computer: LEGACYCLONK_SAFE_INSETS=left,top,right,bottom in pixels
 C4SafeInsets GetPixelInsets()
 {
+	const char *const setting{std::getenv("LEGACYCLONK_SAFE_INSETS")};
+	if (!setting) return GetSystemInsets();
 	std::array<std::int32_t, 4> values{};
-	if (const char *const setting{std::getenv("LEGACYCLONK_SAFE_INSETS")})
 	{
 		const std::string_view text{setting};
 		const char *pos{text.data()}, *const end{text.data() + text.size()};
@@ -60,11 +132,53 @@ C4SafeInsets GetPixelInsets()
 
 float C4Mobile::GetDisplayScale()
 {
+	if (DisplayScale == 0.0f) UpdateDisplayScale();
+	return DisplayScale;
+}
+
+bool C4Mobile::UpdateDisplayScale()
+{
+	float scale{0.0f};
 	if (const char *const setting{std::getenv("LEGACYCLONK_DISPLAY_SCALE")})
+		scale = std::strtof(setting, nullptr);
+	else
+		scale = GetSystemDisplayScale();
+	if (!(scale > 0.0f)) scale = DisplayScale > 0.0f ? DisplayScale : 1.0f;
+	return std::exchange(DisplayScale, scale) != scale;
+}
+
+bool C4Mobile::PrepareFolders()
+{
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+	namespace fs = std::filesystem;
+	try
 	{
-		if (const float scale{std::strtof(setting, nullptr)}; scale > 0.0f) return scale;
+		const fs::path data{GetDataFolder()}, user{GetUserFolder()};
+		fs::create_directories(user);
+		// Whatever is left here from the last time is of no use
+		fs::remove_all(user / "Temp");
+		fs::create_directories(user / "Temp");
+		// Links to files that a former version of the app contained, or to its former place
+		for (const auto &entry : fs::directory_iterator{user})
+		{
+			if (entry.is_symlink()) fs::remove(entry.path());
+		}
+		for (const auto &entry : fs::directory_iterator{data})
+		{
+			const fs::path link{user / entry.path().filename()};
+			fs::remove_all(link);
+			fs::create_symlink(entry.path(), link);
+		}
+		fs::current_path(user);
+		setenv("HOME", user.c_str(), 1);
 	}
-	return 1.0f;
+	catch (const fs::filesystem_error &e)
+	{
+		SDL_LogCritical(SDL_LOG_CATEGORY_APPLICATION, "Cannot prepare the folders: %s", e.what());
+		return false;
+	}
+#endif
+	return true;
 }
 
 const C4SafeInsets &C4Mobile::GetSafeInsets()
@@ -119,33 +233,23 @@ void C4Mobile::SetTouchInput(const bool touch)
 }
 
 #ifdef LC_PLATFORM_ANDROID
-namespace
+extern "C" JNIEXPORT void JNICALL Java_io_github_mugglewue_legacyclonk_MainActivity_onDisplayChanged(JNIEnv *, jobject)
 {
-// Calls a method of the activity that takes a path
-template<typename Function>
-void CallActivity(const char *const name, const char *const signature, const std::string &path, const Function &call)
-{
-	auto *const env = static_cast<JNIEnv *>(SDL_AndroidGetJNIEnv());
-	const auto activity = static_cast<jobject>(SDL_AndroidGetActivity());
-	if (!env || !activity) return;
-	const jclass clazz{env->GetObjectClass(activity)};
-	if (const jmethodID method{env->GetMethodID(clazz, name, signature)})
-	{
-		const jstring argument{env->NewStringUTF(path.c_str())};
-		call(*env, activity, method, argument);
-		env->DeleteLocalRef(argument);
-	}
-	if (env->ExceptionCheck()) env->ExceptionClear();
-	env->DeleteLocalRef(clazz);
-	env->DeleteLocalRef(activity);
-}
+	SDL_Event event{};
+	event.type = SDL_USEREVENT;
+	event.user.code = C4Mobile::DisplayChanged;
+	SDL_PushEvent(&event);
 }
 
 void C4Mobile::SetActiveLogPath(const std::string &path)
 {
-	CallActivity("setActiveLogPath", "(Ljava/lang/String;)V", path, [](JNIEnv &env, const jobject activity, const jmethodID method, const jstring argument)
+	CallActivity([&path](JNIEnv &env, const jobject activity, const jclass clazz)
 	{
+		const jmethodID method{env.GetMethodID(clazz, "setActiveLogPath", "(Ljava/lang/String;)V")};
+		if (!method) return;
+		const jstring argument{env.NewStringUTF(path.c_str())};
 		env.CallVoidMethod(activity, method, argument);
+		env.DeleteLocalRef(argument);
 	});
 }
 
@@ -153,9 +257,13 @@ bool C4Mobile::ExportFile(const std::string &source, std::string &target)
 {
 	target.clear();
 	bool result{false};
-	CallActivity("exportLogFile", "(Ljava/lang/String;)Z", source, [&result](JNIEnv &env, const jobject activity, const jmethodID method, const jstring argument)
+	CallActivity([&](JNIEnv &env, const jobject activity, const jclass clazz)
 	{
+		const jmethodID method{env.GetMethodID(clazz, "exportLogFile", "(Ljava/lang/String;)Z")};
+		if (!method) return;
+		const jstring argument{env.NewStringUTF(source.c_str())};
 		result = env.CallBooleanMethod(activity, method, argument) && !env.ExceptionCheck();
+		env.DeleteLocalRef(argument);
 	});
 	return result;
 }

@@ -861,6 +861,16 @@ void C4StartupOptionsDlg::OnAdvancedConfigBtn(C4GUI::Control *)
 	}
 }
 
+std::int32_t C4StartupOptionsDlg::GetPage()
+{
+	return pOptionsTabular->GetActiveSheetIndex();
+}
+
+void C4StartupOptionsDlg::SetPage(const std::int32_t page)
+{
+	pOptionsTabular->SelectSheet(page, false);
+}
+
 void C4StartupOptionsDlg::OnScaleSliderChanged(int32_t val)
 {
 	iNewScale = val + minScale;

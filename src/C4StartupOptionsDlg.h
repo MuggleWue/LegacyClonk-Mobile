@@ -31,6 +31,9 @@ public:
 	C4StartupOptionsDlg();
 	~C4StartupOptionsDlg();
 
+	std::int32_t GetPage() override;
+	void SetPage(std::int32_t page) override;
+
 private:
 	class C4KeyBinding *pKeyBack;
 	bool fConfigSaved; // set when config has been saved because dlg is closed; prevents double save

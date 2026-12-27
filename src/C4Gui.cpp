@@ -1069,6 +1069,15 @@ void Screen::DrawToolTip(const char *szTip, C4FacetEx &cgo, int32_t x, int32_t y
 	}
 }
 
+bool Screen::HasDialogAboveScreen()
+{
+	for (Element *element{GetFirst()}; element; element = element->GetNext())
+	{
+		if (Dialog *const dlg{element->GetDlg()}; dlg && !dlg->IsFullscreenDialog()) return true;
+	}
+	return false;
+}
+
 bool Screen::HasFullscreenDialog(bool fIncludeFading)
 {
 	return !!GetFullscreenDialog(fIncludeFading);

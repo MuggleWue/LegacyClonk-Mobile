@@ -151,7 +151,7 @@ void C4TouchGestures::Tap(const int com, const std::uint32_t delay)
 
 void C4TouchGestures::RunDelayed()
 {
-	const std::uint32_t now{timeGetTime()};
+	const std::uint32_t now{static_cast<std::uint32_t>(timeGetTime())};
 	while (!delayed.empty())
 	{
 		const auto next = std::min_element(delayed.begin(), delayed.end(), [](const auto &a, const auto &b) { return a.time < b.time; });

@@ -252,7 +252,7 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 
 	// Game running: the latest messages float below the time and fade out.
 	if (iMode == 2 && !C4ChatInputDialog::IsShown()) return;
-	const uint32_t now{timeGetTime()};
+	const uint32_t now{static_cast<uint32_t>(timeGetTime())};
 	std::erase_if(recentMessages, [now](const RecentMessage &message) { return now - message.Time > MessageTime; });
 	const std::size_t maxLines{static_cast<std::size_t>(iMode == 1 ? std::clamp(iLines, 2, 5) : 3)};
 	while (recentMessages.size() > maxLines) recentMessages.pop_front();
@@ -297,7 +297,7 @@ void C4MessageBoard::AddLog(const char *szMessage, const bool alwaysShown)
 	text.Append(szMessage);
 
 	// The log only appears during the game if the player wants to see it.
-	if (!Startup && (alwaysShown || Config.Graphics.ShowLog)) recentMessages.push_back({text.getData(), timeGetTime()});
+	if (!Startup && (alwaysShown || Config.Graphics.ShowLog)) recentMessages.push_back({text.getData(), static_cast<uint32_t>(timeGetTime())});
 
 	// register message in standard messageboard font
 	LogBuffer.AppendLines(text.getData(), &Game.GraphicsResource.FontRegular, 0, nullptr);

@@ -67,7 +67,12 @@ bool CStdWindow::Init(CStdApp *const app, const char *const title, const C4Rect 
 	SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
 
-	sdlWindow = SDL_CreateWindow(title, bounds.x, bounds.y, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+	std::uint32_t flags{SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI};
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+	flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+	displayMode = DisplayMode::Fullscreen;
+#endif
+	sdlWindow = SDL_CreateWindow(title, bounds.x, bounds.y, width, height, flags);
 	ThrowIfFailed("SDL_CreateWindow", !sdlWindow);
 
 	return true;

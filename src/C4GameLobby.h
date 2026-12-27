@@ -152,6 +152,8 @@ public:
 	MainDlg(bool fHost);
 	~MainDlg();
 
+	void TakeState(MainDlg &from); // continue where another lobby dialog has been replaced
+
 	// callback by network system
 	void OnClientJoin(C4Client *pNewClient); // called when a new client joined (connection not necessarily ready)
 	void OnClientConnect(C4Client *pClient, C4Network2IOConnection *pConn); // called when new clinet connection is established (notice of lobby status)

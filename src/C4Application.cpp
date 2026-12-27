@@ -109,8 +109,20 @@ void C4Application::DoInit()
 	// While the event is added, because the system may suspend the app right afterwards
 	SDL_AddEventWatch([](void *, SDL_Event *const event)
 	{
-		if (event->type == SDL_APP_DIDENTERBACKGROUND) spdlog::info(LogAppPaused);
-		else if (event->type == SDL_APP_DIDENTERFOREGROUND) spdlog::info(LogAppResumed);
+		switch (event->type)
+		{
+		case SDL_APP_WILLENTERBACKGROUND:
+			// iOS ends apps that draw in the background
+			Application.Active = false;
+			break;
+		case SDL_APP_DIDENTERBACKGROUND:
+			spdlog::info(LogAppPaused);
+			break;
+		case SDL_APP_DIDENTERFOREGROUND:
+			Application.Active = true;
+			spdlog::info(LogAppResumed);
+			break;
+		}
 		return 0;
 	}, nullptr);
 #endif
@@ -157,8 +169,15 @@ void C4Application::DoInit()
 		Clear(); return;
 	}
 	pWindow = &FullScreen;
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+	// The window always covers the whole display
+	C4Rect display;
+	pWindow->GetSize(display);
+	SetResolution(display.Wdt, display.Hgt);
+#else
 	pWindow->SetSize(static_cast<int32_t>(Config.Graphics.ResX * GetScale()), static_cast<int32_t>(Config.Graphics.ResY * GetScale()));
 	SetDisplayMode(Config.Graphics.UseDisplayMode);
+#endif
 
 	// init timers (needs window)
 	if (!InitTimer())
@@ -333,6 +352,7 @@ void C4Application::Execute()
 	// Recursive execution check
 	static int32_t iRecursionCount = 0;
 	++iRecursionCount;
+	UpdateLayout();
 	// Exec depending on game state
 	switch (AppState)
 	{
@@ -449,23 +469,49 @@ void C4Application::SetGameTickDelay(int iDelay)
 	}
 }
 
+void C4Application::UpdateLayout()
+{
+#ifndef USE_CONSOLE
+	// Screens are built for one size. A dialog on top may still use the screen below it.
+	if (!layoutChanged || !Game.pGUI || Game.pGUI->HasDialogAboveScreen()) return;
+	if (C4Startup::IsOpen())
+	{
+		layoutChanged = !C4Startup::Get()->RebuildDialog();
+	}
+	else
+	{
+		Game.Network.RebuildLobby();
+		layoutChanged = false;
+	}
+#endif
+}
+
 bool C4Application::SetResolution(int32_t iNewResX, int32_t iNewResY)
 {
+	const C4SafeInsets oldInsets{C4Mobile::GetSafeInsets()};
+	const bool scaleChanged{C4Mobile::UpdateDisplayScale()};
 	const auto scale = GetScale();
 	C4Mobile::UpdateDisplay(scale);
 	iNewResX = static_cast<int32_t>(ceilf(iNewResX / scale));
 	iNewResY = static_cast<int32_t>(ceilf(iNewResY / scale));
 
-	if (iNewResX != Config.Graphics.ResX || iNewResY != Config.Graphics.ResY)
+	if (iNewResX != Config.Graphics.ResX || iNewResY != Config.Graphics.ResY || C4Mobile::GetSafeInsets() != oldInsets)
 	{
+#ifndef USE_CONSOLE
+		// The fingers are somewhere else on the new screen
+		TouchGestures.CancelAll();
+#endif
+		layoutChanged = AppState != C4AS_None;
 		Config.Graphics.ResX = iNewResX;
 		Config.Graphics.ResY = iNewResY;
 
 		// ask graphics system to change it
 		if (lpDDraw) lpDDraw->OnResolutionChanged();
-		// notify game
-		Game.OnResolutionChanged();
+		// notify game, unless this is the first size of the display
+		if (AppState != C4AS_None) Game.OnResolutionChanged();
 	}
+	// Letters are drawn for a certain number of pixels
+	if (scaleChanged && lpDDraw) SetGameFont(Config.General.RXFontName, Config.General.RXFontSize);
 	return true;
 }
 

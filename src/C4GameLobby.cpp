@@ -323,6 +323,21 @@ MainDlg::~MainDlg()
 	delete pKeyHistoryDown;
 }
 
+void MainDlg::TakeState(MainDlg &from)
+{
+	pChatBox->CopyText(*from.pChatBox);
+	pEdt->SetText(from.pEdt->GetText(), false);
+	checkReady->SetChecked(from.checkReady->GetChecked());
+	eCountdownState = from.eCountdownState;
+	if (eCountdownState && btnRun) btnRun->SetText(LoadResStr(C4ResStrTableKey::IDS_DLG_CANCEL));
+	pGameOptionButtons->SetCountdown(IsCountdown());
+	pPlayerList->SetMode(from.pPlayerList->GetMode());
+	pRightTab->SelectSheet(from.pRightTab->GetActiveSheetIndex(), false);
+	UpdateRightTab();
+	resourcesLoaded = from.resourcesLoaded;
+	if (resourcesLoaded) UpdatePreloadingGUIState(true);
+}
+
 void MainDlg::OnExitBtn(C4GUI::Control *btn)
 {
 	// abort dlg

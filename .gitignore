@@ -1,0 +1,16 @@
+/build/
+/build-*/
+*.pyc
+__pycache__/
+.DS_Store
+
+# Android
+/android/.gradle/
+/android/.kotlin/
+/android/.idea/
+/android/build/
+/android/local.properties
+/android/app/build/
+/android/app/.cxx/
+/android/app/src/main/assets/
+/android/app/src/main/jniLibs/

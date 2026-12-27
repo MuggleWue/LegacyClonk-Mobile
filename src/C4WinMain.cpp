@@ -32,9 +32,19 @@ C4Config Config;
 #include <fcntl.h>
 #include <signal.h>
 
-#include <execinfo.h>
+#ifdef LC_PLATFORM_MOBILE
+#include "C4Mobile.h"
+#endif
 
+#if defined(USE_SDL_MAINLOOP)
+// The system starts the app on Android and iOS
+#include <SDL_main.h>
+#endif
+
+#if !defined(__ANDROID__) || __ANDROID_API__ >= 33
+#include <execinfo.h>
 #define HAVE_EXECINFO_H
+#endif
 
 static void crash_handler(int signo)
 {
@@ -58,6 +68,7 @@ static void crash_handler(int signo)
 		else break;
 		if (logfd < 0) break;
 	}
+#ifdef HAVE_EXECINFO_H
 	// Get the backtrace
 	void *stack[100];
 	int count = backtrace(stack, 100);
@@ -66,6 +77,7 @@ static void crash_handler(int signo)
 	// Also to the log file
 	if (logfd >= 0)
 		backtrace_symbols_fd(stack, count, logfd);
+#endif
 
 	signal(signo, SIG_DFL);
 	raise(signo);
@@ -88,7 +100,6 @@ int main(int argc, char *argv[])
 		printf("Do not run %s as root!\n", argc ? argv[0] : "this program");
 		return C4XRV_Failure;
 	}
-#ifdef HAVE_EXECINFO_H
 	// Set up debugging facilities
 	signal(SIGBUS,  crash_handler);
 	signal(SIGILL,  crash_handler);
@@ -97,6 +108,8 @@ int main(int argc, char *argv[])
 	signal(SIGINT,  crash_handler);
 	signal(SIGQUIT, crash_handler);
 	signal(SIGFPE,  crash_handler);
+#ifndef USE_CONSOLE
+	if (!C4Mobile::PrepareFolders()) return C4XRV_Failure;
 #endif
 
 	// Init application

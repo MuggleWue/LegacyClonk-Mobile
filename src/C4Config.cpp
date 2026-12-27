@@ -77,7 +77,7 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(s(LogPath),         "LogPath",        "",  false, true));
 	pComp->Value(mkNamingAdapt(s(PlayerPath),      "PlayerPath",     "",  false, true));
 	pComp->Value(mkNamingAdapt(s(DefinitionPath),  "DefinitionPath", "",  false, true));
-#if defined(__linux__)
+#if defined(__linux__) || defined(LC_PLATFORM_IOS)
 	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "$HOME/.legacyclonk",                            false, true));
 #elif defined(__APPLE__)
 	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "$HOME/Library/Application Support/LegacyClonk", false, true));
@@ -445,7 +445,7 @@ bool C4Config::Load(bool forceWorkingDirectory, const char *szConfigFile)
 				StdStrBuf home(getenv("HOME"), false);
 				if (home) { home += "/"; }
 				filename.Copy(home);
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(LC_PLATFORM_IOS)
 				filename += "Library/Preferences/legacyclonk.config";
 #else
 				filename += ".legacyclonk/config";
@@ -459,7 +459,7 @@ bool C4Config::Load(bool forceWorkingDirectory, const char *szConfigFile)
 			if (buf.isNull())
 			{
 				// Config file not present?
-#ifdef __linux__
+#if defined(__linux__) || defined(LC_PLATFORM_IOS)
 				if (!szConfigFile)
 				{
 					StdStrBuf filename(getenv("HOME"), false);
@@ -547,7 +547,7 @@ bool C4Config::Save()
 			{
 				filename.Copy(getenv("HOME"));
 				if (filename) { filename += "/"; }
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(LC_PLATFORM_IOS)
 				filename += "Library/Preferences/legacyclonk.config";
 #else
 				filename += ".legacyclonk/config";
@@ -573,7 +573,13 @@ bool C4Config::Save()
 
 void C4ConfigGeneral::DeterminePaths(bool forceWorkingDirectory)
 {
-#if defined(__linux__)
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+	// See C4Mobile::PrepareFolders
+	SCopy(GetWorkingDirectory(), ExePath);
+	AppendBackslash(ExePath);
+	SCopy(ExePath, TempPath, sizeof(TempPath) - 6);
+	SAppend("Temp/", TempPath);
+#elif defined(__linux__)
 #ifdef C4ENGINE
 	GetParentPath(Application.Location, ExePath);
 #else

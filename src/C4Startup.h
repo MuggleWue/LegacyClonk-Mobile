@@ -94,6 +94,9 @@ public:
 	C4StartupDlg(const char *szTitle);
 
 	virtual bool CanLeave() { return true; } // whether the navigation rail may switch to another screen now
+	// Which part of the screen is shown, so that it can be built again
+	virtual std::int32_t GetPage() { return 0; }
+	virtual void SetPage(std::int32_t page) {}
 
 protected:
 	void DrawElement(C4FacetEx &cgo) override;
@@ -120,6 +123,7 @@ private:
 	static C4Startup *pInstance; // singleton instance
 	static DialogID eLastDlgID;
 
+	DialogID eCurrDlgID{SDID_Main}, ePrevDlgID{SDID_Main}; // of pCurrDlg and pLastDlg
 	C4StartupDlg *pLastDlg, *pCurrDlg; // startup dlg that is currently shown, and dialog that was last shown
 
 protected:
@@ -150,7 +154,9 @@ public:
 
 	static DialogID GetCurrentID() { return eLastDlgID; }
 	static DialogID GetSection(); // entry of the navigation rail the current screen belongs to
+	bool RebuildDialog(); // for a new size of the display. Returns false if that is not possible now.
 	void Navigate(DialogID eToDlg); // switch to one of the main screens; going back leads to the home screen then
 
+	static bool IsOpen() { return pInstance && pInstance->fInStartup; }
 	static C4Startup *Get() { assert(pInstance); return pInstance; }
 };

@@ -91,6 +91,7 @@ public:
 	bool UseStartupDialog;
 	// Flag for restarting the engine at the end
 	bool restartAtEnd;
+	bool layoutChanged{false}; // the screens still have the layout for the former size of the display
 	// main System.c4g in working folder
 	C4Group SystemGroup;
 	std::optional<C4ResStrTable> ResStrTable;
@@ -118,6 +119,7 @@ public:
 	void DoSec1Timers();
 	void SetGameTickDelay(int iDelay);
 	bool SetResolution(int32_t iNewResX, int32_t iNewResY);
+	void UpdateLayout(); // builds the current screen again after the size of the display has changed
 	bool SetGameFont(const char *szFontFace, int32_t iFontSize);
 
 protected:

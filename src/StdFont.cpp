@@ -38,7 +38,7 @@
 #endif // HAVE_FREETYPE
 
 #ifdef HAVE_ICONV
-#include <iconv.h>
+#include "StdIconv.h"
 #endif // HAVE_ICONV
 
 /* Initialization */
