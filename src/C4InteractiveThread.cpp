@@ -82,21 +82,7 @@ bool C4InteractiveThread::PushEvent(C4InteractiveEventType eEvent, std::any data
 	pLastEvent->Next = pEvent;
 	pLastEvent = pEvent;
 	PushLock.Clear();
-#ifdef _WIN32
-	// post message to main thread
-	try
-	{
-		Application.NetworkEvent.Set();
-	}
-	catch (const std::runtime_error &)
-	{
-		LogFatalNTr("Network: could not post message to main thread!");
-	}
-
-	return true;
-#else
 	return Application.SignalNetworkEvent();
-#endif
 }
 
 #ifndef NDEBUG

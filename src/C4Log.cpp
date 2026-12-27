@@ -18,15 +18,10 @@
 
 #include <C4Log.h>
 
-#include <C4Console.h>
 #include <C4GameLobby.h>
 #include <C4LogBuf.h>
 #include "C4TextEncoding.h"
 #include "StdMarkup.h"
-
-#ifdef _WIN32
-#include <share.h>
-#endif
 
 #include <ranges>
 
@@ -34,10 +29,6 @@
 #include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/ringbuffer_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
-
-#ifdef _WIN32
-#include <spdlog/sinks/msvc_sink.h>
-#endif
 
 namespace
 {
@@ -81,7 +72,6 @@ public:
 		return std::make_unique<LogLevelPrefixFormatterFlag>();
 	}
 };
-
 
 class LoggerNameIfExistsFormatterFlag : public spdlog::custom_flag_formatter
 {
@@ -141,17 +131,10 @@ C4LogSystem::LogSink::LogSink(std::unique_ptr<spdlog::formatter> formatter)
 	std::string logFileName{C4CFN_Log};
 	// open
 	int iLog = 2;
-#ifdef _WIN32
-	while (!(file = _fsopen(logFileName.c_str(), "wb", _SH_DENYWR)))
-#else
 	while (!(file = fopen(logFileName.c_str(), "wb")))
-#endif
 	{
 		if (errno == EACCES)
 		{
-#ifdef _WIN32
-			if (GetLastError() != ERROR_SHARING_VIOLATION)
-#endif
 				throw CStdApp::StartupException{"Cannot create log file (Permission denied).\nPlease ensure that LegacyClonk is allowed to write in its installation directory."};
 		}
 
@@ -231,8 +214,6 @@ void C4LogSystem::GuiSink::DoLog(const std::string &message)
 		lobby->OnLog(message.c_str());
 	}
 
-	Console.Out(message);
-
 	if (Game.GraphicsSystem.MessageBoard.Active)
 	{
 		Game.GraphicsSystem.MessageBoard.AddLog(message.c_str());
@@ -304,14 +285,7 @@ C4LogSystem::C4LogSystem()
 
 	loggerSilentGuiSink = std::make_shared<GuiSink>(spdlog::level::warn, true);
 
-#ifdef _WIN32
-	debugSink = std::make_shared<spdlog::sinks::msvc_sink_mt>();
-	debugSink->set_formatter(defaultPatternFormatter->clone());
-
-	loggerSilent = std::make_shared<spdlog::logger>("", std::initializer_list<spdlog::sink_ptr>{loggerSilentGuiSink, debugSink});
-#else
 	loggerSilent = std::make_shared<spdlog::logger>("", loggerSilentGuiSink);
-#endif
 
 	loggerSilent->set_level(spdlog::level::trace);
 	loggerSilent->flush_on(spdlog::level::trace);
@@ -321,11 +295,7 @@ C4LogSystem::C4LogSystem()
 
 	logger = loggerSilent;
 
-#ifdef _WIN32
-	loggerDebug = std::make_shared<spdlog::logger>("DebugLog", debugSink);
-#else
 	loggerDebug = std::make_shared<spdlog::logger>("DebugLog");
-#endif
 	loggerDebug->set_level(spdlog::level::trace);
 	loggerDebug->flush_on(spdlog::level::trace);
 
@@ -335,10 +305,6 @@ C4LogSystem::C4LogSystem()
 
 void C4LogSystem::OpenLog(const bool verbose)
 {
-#ifdef _WIN32
-	SetConsoleOutputCP(CP_UTF8);
-#endif
-
 	this->verbose = verbose;
 
 	if (verbose)
@@ -426,15 +392,6 @@ void C4LogSystem::ClearRingbuffer()
 	ringbufferSink->Clear();
 }
 
-#ifdef _WIN32
-
-void C4LogSystem::SetConsoleInputCharset(const std::int32_t charset)
-{
-	SetConsoleCP(charset);
-}
-
-#endif
-
 spdlog::level::level_enum C4LogSystem::AdjustLevelIfVerbose(const spdlog::level::level_enum level) const noexcept
 {
 	return verbose ? spdlog::level::trace : level;
@@ -461,10 +418,6 @@ std::shared_ptr<spdlog::logger> C4LogSystem::CreateLogger(std::string name, cons
 	}
 
 	newLogger->sinks().emplace_back(std::make_shared<GuiSink>(guiLogLevel, config.ShowLoggerNameInGui));
-
-#ifdef _WIN32
-	newLogger->sinks().emplace_back(debugSink);
-#endif
 
 	newLogger->sinks().emplace_back(clonkToUtf8Sink);
 

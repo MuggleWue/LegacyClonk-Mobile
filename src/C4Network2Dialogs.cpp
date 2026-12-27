@@ -30,11 +30,9 @@
 
 #include <format>
 
-#ifndef _WIN32
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 // C4Network2ClientDlg
 

@@ -18,7 +18,6 @@
 
 #include <C4ScriptHost.h>
 
-#include <C4Console.h>
 #include <C4ObjectCom.h>
 #include <C4Object.h>
 #include <C4Wrappers.h>
@@ -87,8 +86,6 @@ void C4ScriptHost::Close()
 	C4ComponentHost::Close();
 	// Make executable script
 	MakeScript();
-	// Update console
-	Console.UpdateInputCtrl();
 }
 
 int32_t C4ScriptHost::GetControlMethod(int32_t com, int32_t first, int32_t second)

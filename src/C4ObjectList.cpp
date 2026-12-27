@@ -655,19 +655,16 @@ void C4ObjectList::InsertLinkBefore(C4ObjectLink *pLnk, C4ObjectLink *pBefore)
 void C4NotifyingObjectList::InsertLinkBefore(C4ObjectLink *pLink, C4ObjectLink *pBefore)
 {
 	C4ObjectList::InsertLinkBefore(pLink, pBefore);
-	ObjectListChangeListener.OnObjectAdded(this, pLink);
 }
 
 void C4NotifyingObjectList::InsertLink(C4ObjectLink *pLink, C4ObjectLink *pAfter)
 {
 	C4ObjectList::InsertLink(pLink, pAfter);
-	ObjectListChangeListener.OnObjectAdded(this, pLink);
 }
 
 void C4NotifyingObjectList::RemoveLink(C4ObjectLink *pLnk)
 {
 	C4ObjectList::RemoveLink(pLnk);
-	ObjectListChangeListener.OnObjectRemove(this, pLnk);
 }
 
 void C4ObjectList::SyncClearance()

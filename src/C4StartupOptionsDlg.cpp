@@ -1021,13 +1021,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		pLeagueServerCfg->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_NET_MASTERSRV_DESC));
 		pSheetNetwork->AddElement(pLeagueServerCfg);
 	}
-	if (C4ConfigNetwork::OnlineUpdates)
-	{
-		pCheck = new BoolConfig(caSheetNetwork.GetFromTop(pUseFont->GetLineHeight()), LoadResStr(C4ResStrTableKey::IDS_CTL_AUTOMATICUPDATES), &Config.Network.AutomaticUpdate, false);
-		pCheck->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_AUTOMATICUPDATES));
-		pCheck->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-		pSheetNetwork->AddElement(pCheck);
-	}
 	// UPnP
 	if (C4ConfigNetwork::InternetGames)
 	{

@@ -29,7 +29,6 @@
 #include <memory>
 #include <vector>
 
-
 #include <cstring>
 #include <vector>
 
@@ -207,11 +206,7 @@ public:
 	virtual bool SetBroadcast(const addr_t &addr, bool fSet = true) override;
 
 	virtual void UnBlock();
-#ifdef _WIN32
-	virtual HANDLE GetEvent() override;
-#else
 	virtual void GetFDs(std::vector<pollfd> &fds) override;
-#endif
 
 	// statistics
 	virtual bool GetStatistic(int *pBroadcastRate) override;
@@ -316,13 +311,8 @@ protected:
 	uint16_t iListenPort;
 	SOCKET lsock{INVALID_SOCKET};
 
-#ifdef _WIN32
-	// event indicating network activity
-	HANDLE Event;
-#else
 	// Pipe used for cancelling select
 	int Pipe[2];
-#endif
 
 	// *** implementation
 
@@ -369,11 +359,7 @@ public:
 	virtual bool Broadcast(const C4NetIOPacket &rPacket) override;
 
 	virtual void UnBlock();
-#ifdef _WIN32
-	virtual HANDLE GetEvent() override;
-#else
 	virtual void GetFDs(std::vector<pollfd> &fds) override;
-#endif
 
 	// not implemented
 	virtual bool Connect(const addr_t &addr) override { assert(false); return false; }
@@ -398,11 +384,7 @@ private:
 
 	// the socket and the associated event
 	SOCKET sock{INVALID_SOCKET};
-#ifdef _WIN32
-	HANDLE hEvent;
-#else
 	int Pipe[2];
-#endif
 
 	// multicast
 	addr_t MCAddr; ipv6_mreq MCGrpInfo;
@@ -789,8 +771,3 @@ private:
 
 	void OnAddAddress(const addr_t &FromAddr, const AddAddrPacket &Packet);
 };
-
-#ifdef _WIN32
-bool AcquireWinSock();
-void ReleaseWinSock();
-#endif

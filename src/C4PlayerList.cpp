@@ -20,7 +20,6 @@
 
 #include <C4Components.h>
 #include <C4FullScreen.h>
-#include <C4Console.h>
 #include <C4Log.h>
 #include <C4Player.h>
 #include <C4Object.h>
@@ -263,7 +262,6 @@ bool C4PlayerList::Remove(C4Player *pPlr, bool fDisconnect, bool fNoCalls)
 	Game.Objects.ValidateOwners();
 
 	// Update console
-	Console.UpdateMenus();
 	return true;
 }
 

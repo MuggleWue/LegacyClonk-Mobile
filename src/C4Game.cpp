@@ -20,7 +20,6 @@
 #include <C4Game.h>
 #include <C4Version.h>
 #include <C4Network2Reference.h>
-#include <C4FileMonitor.h>
 
 #include <C4GameSave.h>
 #include <C4Record.h>
@@ -38,7 +37,6 @@
 #include <C4PlayerInfo.h>
 #include <C4LoaderScreen.h>
 #include <C4Network2Dialogs.h>
-#include <C4Console.h>
 #include <C4Network2Stats.h>
 #include <C4Log.h>
 #include <C4Wrappers.h>
@@ -267,12 +265,6 @@ bool C4Game::OpenScenario()
 		LogFatal(C4ResStrTableKey::IDS_ERR_LOAD_RUNTIMEDATA); return false;
 	}
 
-	// If scenario is a directory: Watch for changes
-	if (!ScenarioFile.IsPacked())
-	{
-		AddDirectoryForMonitoring(ScenarioFile.GetFullName().getData());
-	}
-
 	PreloadStatus = PreloadLevel::Scenario;
 
 	return true;
@@ -308,11 +300,8 @@ bool C4Game::PreInit()
 	}
 
 	// Startup message board
-	if (Application.isFullScreen)
-	{
-		C4Facet cgo; cgo.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, Config.Graphics.ResY);
-		GraphicsSystem.MessageBoard.Init(cgo, true);
-	}
+	C4Facet cgo; cgo.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, Config.Graphics.ResY);
+	GraphicsSystem.MessageBoard.Init(cgo, true);
 
 	LogNTr(FANPROJECTTEXT);
 	LogNTr(TRADEMARKTEXT);
@@ -373,7 +362,7 @@ bool C4Game::Init()
 			Extra.Init();
 
 			// init loader
-			if (Application.isFullScreen && !GraphicsSystem.InitLoaderScreen(C4S.Head.Loader))
+			if (!GraphicsSystem.InitLoaderScreen(C4S.Head.Loader))
 			{
 				LogFatal(C4ResStrTableKey::IDS_PRC_ERRLOADER); return false;
 			}
@@ -397,12 +386,6 @@ bool C4Game::Init()
 				return false;
 		}
 
-		// check wether console mode is allowed
-		if (!Application.isFullScreen && !Parameters.AllowDebug)
-		{
-			LogFatal(C4ResStrTableKey::IDS_TEXT_JOININCONSOLEMODENOTALLOW); return false;
-		}
-
 		// do lobby (if desired)
 		if (Network.isLobbyActive())
 			if (!Network.DoLobby())
@@ -412,12 +395,6 @@ bool C4Game::Init()
 	// Local game or host?
 	else
 	{
-		// check whether console mode is allowed
-		if (!Application.isFullScreen && (NetworkActive && Config.Network.IsLeagueGame()))
-		{
-			LogFatalNTr("[!] League games in developer mode not allowed!"); return false;
-		}
-
 		// Open scenario
 		if (!OpenScenario())
 		{
@@ -429,7 +406,7 @@ bool C4Game::Init()
 		Extra.Init();
 
 		// init loader
-		if (Application.isFullScreen && !GraphicsSystem.InitLoaderScreen(C4S.Head.Loader))
+		if (!GraphicsSystem.InitLoaderScreen(C4S.Head.Loader))
 		{
 			LogFatal(C4ResStrTableKey::IDS_PRC_ERRLOADER); return false;
 		}
@@ -444,9 +421,7 @@ bool C4Game::Init()
 	C4Startup::Unload();
 
 	// Init debugmode
-	DebugMode = !Application.isFullScreen;
-	if (Config.General.AlwaysDebug)
-		DebugMode = true;
+	DebugMode = Config.General.AlwaysDebug;
 	if (!Parameters.AllowDebug)
 		DebugMode = false;
 
@@ -483,15 +458,12 @@ bool C4Game::Init()
 	SetInitProgress(99);
 
 	// Color palette
-	if (Application.isFullScreen) Application.DDraw->WipeSurface(Application.DDraw->lpPrimary);
+	Application.DDraw->WipeSurface(Application.DDraw->lpPrimary);
 	GraphicsSystem.SetPalette();
 	GraphicsSystem.ApplyGamma();
 
 	// Message board and upper board
-	if (Application.isFullScreen)
-	{
-		InitFullscreenComponents(true);
-	}
+	InitFullscreenComponents(true);
 
 	// Default fullscreen menu, in case any old surfaces are left (extra safety)
 	FullScreen.CloseMenu();
@@ -546,8 +518,6 @@ void C4Game::Clear()
 	{
 		PreloadThread.join();
 	}
-
-	FileMonitor.reset();
 
 	if (Application.MusicSystem)
 	{
@@ -1001,7 +971,6 @@ void C4Game::ClearPointers(C4Object *pObj)
 	Players.ClearPointers(pObj);
 	GraphicsSystem.ClearPointers(pObj);
 	MessageInput.ClearPointers(pObj);
-	Console.ClearPointers(pObj);
 	MouseControl.ClearPointers(pObj);
 	TransferZones.ClearPointers(pObj);
 	if (pGlobalEffects)
@@ -1038,7 +1007,6 @@ bool C4Game::Pause()
 		// pause game directly
 		HaltCount = true;
 	}
-	Console.UpdateHaltCtrls(IsPaused());
 	return true;
 }
 
@@ -1064,7 +1032,6 @@ bool C4Game::Unpause()
 		// unpause game directly
 		HaltCount = false;
 	}
-	Console.UpdateHaltCtrls(IsPaused());
 	return true;
 }
 
@@ -1605,53 +1572,6 @@ bool C4Game::CreateViewport(int32_t iPlayer, bool fSilent)
 	return GraphicsSystem.CreateViewport(iPlayer, fSilent);
 }
 
-C4ID DefFileGetID(const char *szFilename)
-{
-	C4Group hDef;
-	C4DefCore DefCore;
-	if (!hDef.Open(szFilename)) return C4ID_None;
-	if (!DefCore.Load(hDef)) { hDef.Close(); return C4ID_None; }
-	hDef.Close();
-	return DefCore.id;
-}
-
-bool C4Game::DropFile(const char *szFilename, int32_t iX, int32_t iY)
-{
-	C4ID c_id; C4Def *cdef;
-	// Drop def to create object
-	if (SEqualNoCase(GetExtension(szFilename), "c4d"))
-	{
-		// Get id from file
-		if ((c_id = DefFileGetID(szFilename)))
-			// Get loaded def or try to load def from file
-			if ((cdef = C4Id2Def(c_id))
-				|| (Defs.Load(szFilename, C4D_Load_RX, Config.General.LanguageEx, &*Application.SoundSystem) && (cdef = C4Id2Def(c_id))))
-			{
-				return DropDef(c_id, iX, iY);
-			}
-		// Failure
-		Console.Out(LoadResStr(C4ResStrTableKey::IDS_CNS_DROPNODEF, GetFilename(szFilename)).c_str());
-		return false;
-	}
-	return false;
-}
-
-bool C4Game::DropDef(C4ID id, int32_t iX, int32_t iY)
-{
-	// def exists?
-	if (C4Id2Def(id))
-	{
-		Control.DoInput(CID_EMDropDef, new C4ControlEMDropDef(id, iX, iY), CDT_Decide);
-		return true;
-	}
-	else
-	{
-		// Failure
-		Console.Out(LoadResStr(C4ResStrTableKey::IDS_CNS_DROPNODEF, C4IdText(id)).c_str());
-	}
-	return false;
-}
-
 bool C4Game::EnumerateMaterials()
 {
 	// Check material number
@@ -2089,7 +2009,7 @@ bool C4Game::SaveGameTitle(C4Group &hGroup)
 	}
 
 	// Fullscreen screenshot
-	else if (Application.isFullScreen && Application.Active)
+	else if (Application.Active)
 	{
 		const auto screenshot = Application.DDraw->lpBack->CloneToBitmap(false, !Config.Graphics.Shader, false, Application.GetScale());
 		if (!screenshot)
@@ -2126,19 +2046,6 @@ bool C4Game::SaveGameTitle(C4Group &hGroup)
 
 bool C4Game::DoKeyboardInput(C4KeyCode vk_code, C4KeyEventType eEventType, bool fAlt, bool fCtrl, bool fShift, bool fRepeated, class C4GUI::Dialog *pForDialog, bool fPlrCtrlOnly)
 {
-#ifdef USE_X11
-	static std::map<C4KeyCode, bool> PressedKeys;
-	// Keyrepeats are send as down, down, ..., down, up, where all downs are not distinguishable from the first.
-	if (eEventType == KEYEV_Down)
-	{
-		if (PressedKeys[vk_code]) fRepeated = true;
-		else PressedKeys[vk_code] = true;
-	}
-	else if (eEventType == KEYEV_Up)
-	{
-		PressedKeys[vk_code] = false;
-	}
-#endif
 	// compose key
 	C4KeyCodeEx Key(vk_code, C4KeyShiftState(fAlt * KEYS_Alt + fCtrl * KEYS_Control + fShift * KEYS_Shift), fRepeated);
 	// compose keyboard scope
@@ -2152,7 +2059,7 @@ bool C4Game::DoKeyboardInput(C4KeyCode vk_code, C4KeyEventType eEventType, bool 
 		if (pGUI && (pGUI->HasKeyboardFocus() || pForDialog))
 		{
 			InScope |= KEYSCOPE_Gui;
-			// control to console mode dialog: Make current keyboard target the active dlg,
+			// control to dialog: Make current keyboard target the active dlg,
 			// so it can process input
 			if (pForDialog) pGUI->ActivateDialog(pForDialog);
 			// any keystroke in GUI resets tooltip times
@@ -2160,31 +2067,24 @@ bool C4Game::DoKeyboardInput(C4KeyCode vk_code, C4KeyEventType eEventType, bool 
 		}
 		else
 		{
-			if (Application.isFullScreen)
-			{
-				if (FullScreen.pMenu && FullScreen.pMenu->IsActive()) // fullscreen menu
-					InScope |= KEYSCOPE_FullSMenu;
-				else if (C4S.Head.Replay && C4S.Head.Film) // film view only
-					InScope |= KEYSCOPE_FilmView;
-				else if (GraphicsSystem.GetViewport(NO_OWNER)) // NO_OWNER-viewport-controls
-					InScope |= KEYSCOPE_FreeView;
-				else
-				{
-					// regular player viewport controls
-					InScope |= KEYSCOPE_FullSView;
-					// player controls disabled during round over dlg
-					if (!C4GameOverDlg::IsShown()) InScope |= KEYSCOPE_Control;
-				}
-			}
+			if (FullScreen.pMenu && FullScreen.pMenu->IsActive()) // fullscreen menu
+				InScope |= KEYSCOPE_FullSMenu;
+			else if (C4S.Head.Replay && C4S.Head.Film) // film view only
+				InScope |= KEYSCOPE_FilmView;
+			else if (GraphicsSystem.GetViewport(NO_OWNER)) // NO_OWNER-viewport-controls
+				InScope |= KEYSCOPE_FreeView;
 			else
+			{
 				// regular player viewport controls
-				InScope |= KEYSCOPE_Control;
+				InScope |= KEYSCOPE_FullSView;
+				// player controls disabled during round over dlg
+				if (!C4GameOverDlg::IsShown()) InScope |= KEYSCOPE_Control;
+			}
 		}
 		// fullscreen/console (in running game)
 		if (IsRunning)
 		{
 			if (FullScreen.Active) InScope |= KEYSCOPE_Fullscreen;
-			if (Console.Active) InScope |= KEYSCOPE_Console;
 		}
 	}
 	// okay; do input
@@ -2277,22 +2177,6 @@ bool LandscapeFree(int32_t x, int32_t y)
 	return !DensitySolid(GBackDensity(x, y));
 }
 
-void C4Game::ReloadFile(const char *const path)
-{
-	if (Network.isEnabled()) return;
-
-	const char *const relativePath{Config.AtExeRelativePath(path)};
-
-	if (C4Def *const def{Defs.GetByPath(relativePath)}; def)
-	{
-		ReloadDef(def->id);
-	}
-	else
-	{
-		ScriptEngine.ReloadScript(relativePath, &Defs);
-	}
-}
-
 bool C4Game::ReloadDef(C4ID id, uint32_t reloadWhat)
 {
 	bool fSucc;
@@ -2381,19 +2265,6 @@ bool C4Game::InitGame(C4Group &hGroup, C4ScenarioSection *section, bool fLoadSky
 				if (!info->IsRemoved() && !info->IsInvisible())
 				{
 					RestartRestoreInfos.Players.emplace(std::string{info->GetName()}, C4NetworkRestartInfos::Player{std::string{info->GetName()}, info->GetType(), info->GetColor(), info->GetTeam()});
-				}
-			}
-
-			// file monitor
-			if (Config.Developer.AutoFileReload && !Application.isFullScreen && !FileMonitor)
-			{
-				try
-				{
-					FileMonitor = std::make_unique<C4FileMonitor>(std::bind(&C4Game::ReloadFile, this, std::placeholders::_1));
-				}
-				catch (const std::runtime_error &e)
-				{
-					Log(C4ResStrTableKey::IDS_ERR_FILEMONITOR, e.what());
 				}
 			}
 
@@ -2732,20 +2603,12 @@ bool C4Game::InitGameFinal()
 			CreateViewport(pPlr->Number);
 	// Check fullscreen viewports
 	FullScreen.ViewportCheck();
-	// update halt state
-	Console.UpdateHaltCtrls(!!HaltCount);
 
 	// Host: players without connected clients: remove via control queue
 	if (Network.isEnabled() && Network.isHost())
 		for (int32_t cnt = 0; cnt < Players.GetCount(); cnt++)
 			if (Players.GetByIndex(cnt)->AtClient < 0)
 				Players.Remove(Players.GetByIndex(cnt), true, false);
-
-	// It should be safe now to reload stuff
-	if (FileMonitor)
-	{
-		FileMonitor->StartMonitoring();
-	}
 	return true;
 }
 
@@ -2858,7 +2721,7 @@ bool C4Game::InitPlayers()
 #ifndef USE_CONSOLE
 		// No players in fullscreen
 		if (iPlrCnt == 0)
-			if (Application.isFullScreen && !Control.NoInput())
+			if (!Control.NoInput())
 			{
 				LogFatal(C4ResStrTableKey::IDS_CNS_NOFULLSCREENPLRS);
 				return false;
@@ -2867,22 +2730,10 @@ bool C4Game::InitPlayers()
 		// Too many players
 		if (iPlrCnt > Parameters.MaxPlayers)
 		{
-			if (Application.isFullScreen)
-			{
-				LogFatal(C4ResStrTableKey::IDS_PRC_TOOMANYPLRS, Parameters.MaxPlayers);
-				return false;
-			}
-			else
-			{
-				Console.Message(LoadResStr(C4ResStrTableKey::IDS_PRC_TOOMANYPLRS, Parameters.MaxPlayers).c_str());
-			}
+			LogFatal(C4ResStrTableKey::IDS_PRC_TOOMANYPLRS, Parameters.MaxPlayers);
+			return false;
 		}
 	}
-	// Console and no real players: halt
-	if (Console.Active)
-		if (!fLobby)
-			if (!(PlayerInfos.GetActivePlayerCount(false) - PlayerInfos.GetActiveScriptPlayerCount(true, false)))
-				++HaltCount;
 	return true;
 }
 
@@ -3151,12 +3002,6 @@ void C4Game::ParseCommandLine(const char *szCmdLine)
 			DefinitionFilenames.push_back(szParameter);
 			continue;
 		}
-		// Update file
-		if (SEqualNoCase(GetExtension(szParameter), "c4u"))
-		{
-			Application.IncomingUpdate.Copy(szParameter);
-			continue;
-		}
 		// record stream
 		if (SEqualNoCase(GetExtension(szParameter), "c4r"))
 		{
@@ -3220,9 +3065,6 @@ void C4Game::ParseCommandLine(const char *szCmdLine)
 		// Disable runtime join
 		if (SEqualNoCase(szParameter, "/noruntimejoin"))
 			Config.Network.NoRuntimeJoin = true;
-		// Check for update
-		if (SEqualNoCase(szParameter, "/update"))
-			Application.CheckForUpdates = true;
 		// Direct join
 		if (SEqual2NoCase(szParameter, "/join:"))
 		{
@@ -3236,13 +3078,6 @@ void C4Game::ParseCommandLine(const char *szCmdLine)
 			// Store address
 			SCopy(szParameter + 6, DirectJoinAddress, _MAX_PATH);
 			SClearFrontBack(DirectJoinAddress, '/');
-			// Special case: if the target address is "update" then this is used for update initiation by url
-			if (SEqualNoCase(DirectJoinAddress, "update"))
-			{
-				Application.CheckForUpdates = true;
-				DirectJoinAddress[0] = 0;
-				continue;
-			}
 			// Self-enable network
 			NetworkActive = true;
 			continue;
@@ -3279,12 +3114,8 @@ void C4Game::ParseCommandLine(const char *szCmdLine)
 #endif
 	}
 
-	// Check for fullscreen switch in command line
-	if (SSearchNoCase(szCmdLine, "/console"))
-		Application.isFullScreen = false;
-
 	// startup dialog required?
-	Application.UseStartupDialog = Application.isFullScreen && !*DirectJoinAddress && !*ScenarioFilename && !RecordStream.getSize();
+	Application.UseStartupDialog = !*DirectJoinAddress && !*ScenarioFilename && !RecordStream.getSize();
 }
 
 bool C4Game::LoadScenarioComponents()
@@ -3340,11 +3171,6 @@ void C4Game::LoadScenarioScripts()
 			C4ScriptHost *scr = new C4ScriptHost();
 			scr->Reg2List(&ScriptEngine, &ScriptEngine);
 			scr->Load(nullptr, SysGroup, fn, Config.General.LanguageEx, nullptr, &ScenarioSysLangStringTable);
-		}
-		// if it's a physical group: watch out for changes
-		if (!SysGroup.IsPacked())
-		{
-			AddDirectoryForMonitoring(SysGroup.GetFullName().getData());
 		}
 		SysGroup.Close();
 	}
@@ -3415,17 +3241,6 @@ bool C4Game::InitKeyboard()
 	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_TAB),    "ScoreboardToggle",      KEYSCOPE_Generic,    new C4KeyCB  <C4Scoreboard>             (Scoreboard,                     &C4Scoreboard::KeyUserShow)));
 	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_ESCAPE), "GameAbort",             KEYSCOPE_Fullscreen, new C4KeyCB  <C4FullScreen>             (FullScreen,                     &C4FullScreen::ShowAbortDlg)));
 	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_PAUSE),  "FullscreenPauseToggle", KEYSCOPE_Fullscreen, new C4KeyCB  <C4Game>                   (Game,                           &C4Game::TogglePause)));
-
-	// console keys
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_PAUSE),             "ConsolePauseToggle",   KEYSCOPE_Console, new C4KeyCB  <C4Console>          (Console,              &C4Console::TogglePause)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_SPACE),             "EditCursorModeToggle", KEYSCOPE_Console, new C4KeyCB  <C4EditCursor>       (Console.EditCursor,   &C4EditCursor::ToggleMode)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_ADD),               "ToolsDlgGradeUp",      KEYSCOPE_Console, new C4KeyCBEx<C4ToolsDlg, int32_t>(Console.ToolsDlg, +5, &C4ToolsDlg::ChangeGrade)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_SUBTRACT),          "ToolsDlgGradeDown",    KEYSCOPE_Console, new C4KeyCBEx<C4ToolsDlg, int32_t>(Console.ToolsDlg, -5, &C4ToolsDlg::ChangeGrade)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(KEY_M, KEYS_Control), "ToolsDlgPopMaterial",  KEYSCOPE_Console, new C4KeyCB  <C4ToolsDlg>         (Console.ToolsDlg,     &C4ToolsDlg::PopMaterial)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(KEY_T, KEYS_Control), "ToolsDlgPopTextures",  KEYSCOPE_Console, new C4KeyCB  <C4ToolsDlg>         (Console.ToolsDlg,     &C4ToolsDlg::PopTextures)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(KEY_I, KEYS_Control), "ToolsDlgIFTToggle",    KEYSCOPE_Console, new C4KeyCB  <C4ToolsDlg>         (Console.ToolsDlg,     &C4ToolsDlg::ToggleIFT)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(KEY_W, KEYS_Control), "ToolsDlgToolToggle",   KEYSCOPE_Console, new C4KeyCB  <C4ToolsDlg>         (Console.ToolsDlg,     &C4ToolsDlg::ToggleTool)));
-	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(K_DELETE),            "EditCursorDelete",     KEYSCOPE_Console, new C4KeyCB  <C4EditCursor>       (Console.EditCursor,   &C4EditCursor::Delete)));
 
 	// no default keys assigned
 	KeyboardInput.RegisterKey(new C4CustomKey(C4KeyCodeEx(KEY_Default), "ChartToggle", C4KeyScope(KEYSCOPE_Generic | KEYSCOPE_Gui), new C4KeyCB  <C4Game>                (*this,          &C4Game::ToggleChart)));
@@ -3527,8 +3342,6 @@ C4Player *C4Game::JoinPlayer(const char *szFilename, int32_t iAtClient, const ch
 	if (pPlr->LocalControl) CreateViewport(pPlr->Number);
 	// Check fullscreen viewports
 	FullScreen.ViewportCheck();
-	// Update menus
-	Console.UpdateMenus();
 	// Append player name to list of session player names (no duplicates)
 	if (!SIsModule(PlayerNames.getData(), pPlr->GetName()))
 	{
@@ -3677,7 +3490,7 @@ void C4Game::ShowGameOverDlg()
 	// console engine quits here directly
 	Application.QuitGame();
 #else
-	if (pGUI && Application.isFullScreen)
+	if (pGUI)
 	{
 		C4GameOverDlg *pDlg = new C4GameOverDlg();
 		pDlg->SetDelOnClose();
@@ -3816,7 +3629,7 @@ bool C4Game::InitNetworkFromAddress(const char *szAddress)
 	LogNTr(message);
 	// Set up wait dialog
 	C4GUI::MessageDialog *pDlg = nullptr;
-	if (pGUI && !Console.Active)
+	if (pGUI)
 	{
 		// create & show
 		pDlg = new C4GUI::MessageDialog(message.c_str(), LoadResStr(C4ResStrTableKey::IDS_NET_REFQUERY_QUERYTITLE),
@@ -4414,14 +4227,6 @@ bool C4Game::ToggleSound()
 {
 	Application.SoundSystem->ToggleOnOff();
 	return true;
-}
-
-void C4Game::AddDirectoryForMonitoring(const char *const directory)
-{
-	if (FileMonitor)
-	{
-		FileMonitor->AddDirectory(directory);
-	}
 }
 
 bool C4Game::ToggleChat()

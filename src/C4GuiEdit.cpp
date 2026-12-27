@@ -520,10 +520,8 @@ void Edit::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, u
 		iSelectionStart = iSelectionEnd = GetCharPos(iX);
 		// set cursor pos here, too
 		iCursorPos = iSelectionStart;
-#ifndef _WIN32
 		// Insert primary selection
 		InsertText(Application.Paste(false).c_str(), true);
-#endif
 		break;
 	};
 	// scroll cursor in view
@@ -651,11 +649,7 @@ ContextMenu *Edit::OnContext(C4GUI::Element *pListItem, int32_t iX, int32_t iY)
 		pCtx->AddItem(LoadResStr(C4ResStrTableKey::IDS_DLG_CUT), LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CUT), Ico_None, new CBMenuHandler<Edit>(this, &Edit::OnCtxCut));
 		pCtx->AddItem(LoadResStr(C4ResStrTableKey::IDS_DLG_COPY), LoadResStr(C4ResStrTableKey::IDS_DLGTIP_COPY), Ico_None, new CBMenuHandler<Edit>(this, &Edit::OnCtxCopy));
 	}
-#ifdef _WIN32
-	if (IsClipboardFormatAvailable(CF_TEXT))
-#else
 	if (Application.IsClipboardFull())
-#endif
 		pCtx->AddItem(LoadResStr(C4ResStrTableKey::IDS_DLG_PASTE), LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PASTE), Ico_None, new CBMenuHandler<Edit>(this, &Edit::OnCtxPaste));
 
 	if (fAnythingSelected)

@@ -25,7 +25,6 @@
 #pragma once
 
 #define ConsoleDlgClassName "C4GUIdlg"
-#define ConsoleDlgWindowStyle (WS_VISIBLE | WS_POPUP | WS_SYSMENU | WS_CAPTION | WS_MINIMIZEBOX)
 
 #include "C4FacetEx.h"
 #include "C4ForwardDeclarations.h"

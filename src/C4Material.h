@@ -18,6 +18,8 @@
 
 #pragma once
 
+#define C4TLS_MatSky "Sky"
+
 #include "C4ForwardDeclarations.h"
 #include <C4Id.h>
 #include <C4Shape.h>

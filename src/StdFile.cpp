@@ -23,12 +23,7 @@
 #include <StdBuf.h>
 
 #include <stdio.h>
-#ifdef _WIN32
-#include <direct.h>
-#endif
-#ifndef _WIN32
 #include <unistd.h>
-#endif
 #include <errno.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -113,9 +108,6 @@ const char *GetExtension(const char *szFilename)
 
 void RealPath(const char *szFilename, char *pFullFilename)
 {
-#ifdef _WIN32
-	_fullpath(pFullFilename, szFilename, _MAX_PATH);
-#else
 	char *pSuffix = nullptr;
 	char szCopy[_MAX_PATH + 1];
 	for (;;)
@@ -149,7 +141,6 @@ void RealPath(const char *szFilename, char *pFullFilename)
 		*pSuffix = '/';
 		SAppend(pSuffix, pFullFilename, _MAX_PATH);
 	}
-#endif
 }
 
 // Copy (extended) parent path (without backslash) to target buffer.
@@ -159,11 +150,7 @@ bool GetParentPath(const char *szFilename, char *szBuffer)
 	// Prepare filename
 	SCopy(szFilename, szBuffer, _MAX_PATH);
 	// Extend relative single filenames
-#ifdef _WIN32
-	if (!SCharCount(DirectorySeparator, szFilename)) _fullpath(szBuffer, szFilename, _MAX_PATH);
-#else
 	if (!SCharCount(DirectorySeparator, szFilename)) RealPath(szFilename, szBuffer);
-#endif
 	// Truncate path
 	return TruncatePath(szBuffer);
 }
@@ -189,11 +176,7 @@ bool GetRelativePath(const char *strPath, const char *strRelativeTo, char *strBu
 const char *GetRelativePathS(const char *strPath, const char *strRelativeTo)
 {
 	// Specified path is relative to base path
-#ifdef _WIN32
-	if (SEqual2NoCase(strPath, strRelativeTo))
-#else
 	if (SEqual2(strPath, strRelativeTo))
-#endif
 	{
 		// return relative section
 		return strPath + SLen(strRelativeTo) + ((strPath[SLen(strRelativeTo)] == DirectorySeparator) ? +1 : 0);
@@ -204,10 +187,6 @@ const char *GetRelativePathS(const char *strPath, const char *strRelativeTo)
 
 bool IsGlobalPath(const char *szPath)
 {
-#ifdef _WIN32
-	// C:\...
-	if (*szPath && szPath[1] == ':') return true;
-#endif
 	// /usr/bin, \Temp\, ...
 	if (*szPath == DirectorySeparator) return true;
 	return false;
@@ -220,11 +199,9 @@ bool TruncatePath(char *szPath)
 	if (!szPath) return false;
 	int iBSPos;
 	iBSPos = SCharLastPos(DirectorySeparator, szPath);
-#ifndef _WIN32
 	int iBSPos2;
 	iBSPos2 = SCharLastPos('\\', szPath);
 	if (iBSPos2 > iBSPos) fprintf(stderr, "Warning: TruncatePath with a \\ (%s)\n", szPath);
-#endif
 	if (iBSPos < 0) return false;
 	szPath[iBSPos] = 0;
 	return true;
@@ -424,9 +401,6 @@ time_t FileTime(const char *szFilename)
 
 bool EraseFile(const char *szFilename)
 {
-#ifdef _WIN32
-	SetFileAttributesA(szFilename, FILE_ATTRIBUTE_NORMAL);
-#endif
 	// either unlink or remove could be used. Well, stick to ANSI C where possible.
 	if (remove(szFilename))
 	{
@@ -441,9 +415,6 @@ bool EraseFile(const char *szFilename)
 	return true;
 }
 
-#ifdef _WIN32
-#define CopyFileTo CopyFileA
-#else
 bool CopyFileTo(const char *szSource, const char *szTarget, bool FailIfExists)
 {
 	int fds = open(szSource, O_RDONLY);
@@ -462,7 +433,6 @@ bool CopyFileTo(const char *szSource, const char *szTarget, bool FailIfExists)
 	// On error, return false
 	return l != -1;
 }
-#endif
 
 bool RenameFile(const char *szFilename, const char *szNewFilename)
 {
@@ -481,26 +451,12 @@ bool MakeOriginalFilename(char *szFilename)
 {
 	// safety
 	if (!szFilename) return false;
-#ifdef _WIN32
-	// root-directory?
-	if (Inside<size_t>(SLen(szFilename), 2, 3)) if (szFilename[1] == ':')
-	{
-		szFilename[2] = '\\'; szFilename[3] = 0;
-		if (GetDriveTypeA(szFilename) == DRIVE_NO_ROOT_DIR) return false;
-		return true;
-	}
-	struct _finddata_t fdt; intptr_t shnd;
-	if ((shnd = _findfirst((char *)szFilename, &fdt)) < 0) return false;
-	_findclose(shnd);
-	SCopy(GetFilename(fdt.name), GetFilename(szFilename), _MAX_FNAME);
-#else
 	if (SCharPos('*', szFilename) != -1)
 	{
 		fputs("Warning: MakeOriginalFilename with \"", stderr);
 		fputs(szFilename, stderr);
 		fputs("\"!\n", stderr);
 	}
-#endif
 	return true;
 }
 
@@ -514,21 +470,15 @@ const char *GetWorkingDirectory()
 
 bool SetWorkingDirectory(const char *path)
 {
-#ifdef _WIN32
-	return SetCurrentDirectoryA(path) != 0;
-#else
 	return (chdir(path) == 0);
-#endif
 }
 
-#ifndef _WIN32
 // MakeDirectory: true on success
 bool MakeDirectory(const char *pathname, void *)
 {
 	// mkdir: false on success
 	return !mkdir(pathname, S_IREAD | S_IWRITE | S_IEXEC);
 }
-#endif
 
 bool DirectoryExists(const char *szFilename)
 {
@@ -542,16 +492,9 @@ bool DirectoryExists(const char *szFilename)
 			szFilename = bufFilename;
 		}
 	// Check file attributes
-#ifdef _WIN32
-	struct _finddata_t fdt; intptr_t shnd;
-	if ((shnd = _findfirst(szFilename, &fdt)) < 0) return false;
-	_findclose(shnd);
-	if (fdt.attrib & _A_SUBDIR) return true;
-#else
 	struct stat stStats;
 	if (stat(szFilename, &stStats) != 0) return 0;
 	return (S_ISDIR(stStats.st_mode));
-#endif
 	return false;
 }
 
@@ -568,25 +511,6 @@ bool CopyDirectory(const char *szSource, const char *szTarget, bool fResetAttrib
 	if (!EraseItem(szTarget)) return false;
 	// Create target directory
 	bool status = true;
-#ifdef _WIN32
-	if (_mkdir(szTarget) != 0) return false;
-	// Copy contents to target directory
-	char contents[_MAX_PATH + 1];
-	SCopy(szSource, contents); AppendBackslash(contents);
-	SAppend("*", contents);
-	_finddata_t fdt; intptr_t hfdt;
-	if ((hfdt = _findfirst(contents, &fdt)) > -1)
-	{
-		do
-		{
-			char itemsource[_MAX_PATH + 1], itemtarget[_MAX_PATH + 1];
-			SCopy(szSource, itemsource); AppendBackslash(itemsource); SAppend(fdt.name, itemsource);
-			SCopy(szTarget, itemtarget); AppendBackslash(itemtarget); SAppend(fdt.name, itemtarget);
-			if (!CopyItem(itemsource, itemtarget, fResetAttributes)) status = false;
-		} while (_findnext(hfdt, &fdt) == 0);
-		_findclose(hfdt);
-	}
-#else
 	if (mkdir(szTarget, 0777) != 0) return false;
 	DIR *d = opendir(szSource);
 	dirent *ent;
@@ -598,7 +522,6 @@ bool CopyDirectory(const char *szSource, const char *szTarget, bool fResetAttrib
 		if (!CopyItem(itemsource, itemtarget, fResetAttributes)) status = false;
 	}
 	closedir(d);
-#endif
 	return status;
 }
 
@@ -609,12 +532,6 @@ bool EraseDirectory(const char *szDirName)
 		|| SEqual(GetFilename(szDirName), ".."))
 		return true;
 	char path[_MAX_PATH + 1];
-#ifdef _WIN32
-	// Get path to directory contents
-	SCopy(szDirName, path); SAppend("\\*.*", path);
-	// Erase subdirectories and files
-	ForEachFile(path, &EraseItem);
-#else
 	DIR *d = opendir(szDirName);
 	dirent *ent;
 	while ((ent = readdir(d)))
@@ -623,7 +540,6 @@ bool EraseDirectory(const char *szDirName)
 		if (!EraseItem(path)) return false;
 	}
 	closedir(d);
-#endif
 	// Check working directory
 	if (SEqual(szDirName, GetWorkingDirectory()))
 	{
@@ -636,11 +552,7 @@ bool EraseDirectory(const char *szDirName)
 		}
 	}
 	// Remove directory
-#ifdef _WIN32
-	return !!RemoveDirectoryA(szDirName);
-#else
 	return (rmdir(szDirName) == 0 || errno == ENOENT);
-#endif
 }
 
 /* Items */
@@ -679,11 +591,7 @@ bool CopyItem(const char *szSource, const char *szTarget, bool fResetAttributes)
 	// Copy file
 	if (!CopyFileTo(szSource, szTarget, false)) return false;
 	// Reset any attributes if desired
-#ifdef _WIN32
-	if (fResetAttributes) if (!SetFileAttributesA(szTarget, FILE_ATTRIBUTE_NORMAL)) return false;
-#else
 	if (fResetAttributes) if (chmod(szTarget, S_IRWXU)) return false;
-#endif
 	return true;
 }
 
@@ -697,95 +605,11 @@ bool ItemIdentical(const char *szFilename1, const char *szFilename2)
 {
 	char szFullFile1[_MAX_PATH + 1], szFullFile2[_MAX_PATH + 1];
 	RealPath(szFilename1, szFullFile1); RealPath(szFilename2, szFullFile2);
-#ifdef _WIN32
-	if (SEqualNoCase(szFullFile1, szFullFile2)) return true;
-#else
 	if (SEqual(szFullFile1, szFullFile2)) return true;
-#endif
 	return false;
 }
 
 // Multi File Processing
-
-#ifdef _WIN32
-
-DirectoryIterator::DirectoryIterator() : fdthnd(0) { *filename = 0; }
-
-void DirectoryIterator::Reset()
-{
-	if (fdthnd)
-	{
-		_findclose(fdthnd);
-		fdthnd = 0;
-	}
-	filename[0] = 0;
-}
-
-void DirectoryIterator::Reset(const char *dirname)
-{
-	if (fdthnd)
-	{
-		_findclose(fdthnd);
-	}
-	if (!dirname[0]) dirname = ".";
-	SCopy(dirname, filename);
-	AppendBackslash(filename);
-	SAppend("*", filename, _MAX_PATH);
-	if ((fdthnd = _findfirst(filename, &fdt)) < 0)
-	{
-		filename[0] = 0;
-	}
-	else
-	{
-		if (fdt.name[0] == '.' && (fdt.name[1] == '.' || fdt.name[1] == 0))
-		{
-			operator++(); return;
-		}
-		SCopy(fdt.name, GetFilename(filename));
-	}
-}
-
-DirectoryIterator::DirectoryIterator(const char *dirname)
-{
-	if (!dirname[0]) dirname = ".";
-	SCopy(dirname, filename);
-	AppendBackslash(filename);
-	SAppend("*", filename, _MAX_PATH);
-	if ((fdthnd = _findfirst(filename, &fdt)) < 0)
-	{
-		filename[0] = 0;
-	}
-	else
-	{
-		if (fdt.name[0] == '.' && (fdt.name[1] == '.' || fdt.name[1] == 0))
-		{
-			operator++(); return;
-		}
-		SCopy(fdt.name, GetFilename(filename));
-	}
-}
-
-DirectoryIterator &DirectoryIterator::operator++()
-{
-	if (_findnext(fdthnd, &fdt) == 0)
-	{
-		if (fdt.name[0] == '.' && (fdt.name[1] == '.' || fdt.name[1] == 0))
-			return operator++();
-		SCopy(fdt.name, GetFilename(filename));
-	}
-	else
-	{
-		filename[0] = 0;
-	}
-	return *this;
-}
-
-DirectoryIterator::~DirectoryIterator()
-{
-	if (fdthnd) _findclose(fdthnd);
-}
-
-#else
 
 DirectoryIterator::DirectoryIterator() : d{} { filename[0] = 0; }
 
@@ -841,8 +665,6 @@ DirectoryIterator::~DirectoryIterator()
 	if (d) closedir(d);
 }
 
-#endif
-
 const char *DirectoryIterator::operator*() const { return filename[0] ? filename : nullptr; }
 void DirectoryIterator::operator++(int) { operator++(); }
 
@@ -856,21 +678,6 @@ int ForEachFile(const char *szDirName, bool(*fnCallback)(const char *))
 	if (!fHasWildcard) // parameter without wildcard: Append "/*.*" or "\*.*"
 		AppendBackslash(szFilename);
 	int iFileCount = 0;
-#ifdef _WIN32
-	struct _finddata_t fdt; intptr_t fdthnd;
-	if (!fHasWildcard) // parameter without wildcard: Append "/*.*" or "\*.*"
-		SAppend("*", szFilename, _MAX_PATH);
-	if ((fdthnd = _findfirst((char *)szFilename, &fdt)) < 0)
-		return 0;
-	do
-	{
-		if (SEqual(fdt.name, ".") || SEqual(fdt.name, "..")) continue;
-		SCopy(fdt.name, GetFilename(szFilename));
-		if ((*fnCallback)(szFilename))
-			iFileCount++;
-	} while (_findnext(fdthnd, &fdt) == 0);
-	_findclose(fdthnd);
-#else
 	if (fHasWildcard) fprintf(stderr, "Warning: ForEachFile with * (%s)\n", szDirName);
 	DIR *d = opendir(szDirName);
 	dirent *ent;
@@ -881,7 +688,6 @@ int ForEachFile(const char *szDirName, bool(*fnCallback)(const char *))
 			iFileCount++;
 	}
 	closedir(d);
-#endif
 	return iFileCount;
 }
 

@@ -659,20 +659,18 @@ void Screen::ElementPosChanged(Element *pOfElement)
 void Screen::ShowDialog(Dialog *pDlg, bool fFade)
 {
 	assert(pDlg);
-	// do place console mode dialogs
-	if (Application.isFullScreen || pDlg->IsViewportDialog())
-		// exclusive or free dlg: center pos
-		// evaluate own placement proc first
-		if (!pDlg->DoPlacement(this, PreferredDlgRect))
-		{
-			if (pDlg->IsFreePlaceDialog())
-				pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2 + pDlg->IsBottomPlacementDialog() * GetHeight() / 3);
-			else if (IsExclusive())
-				pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2);
-			else
-				// non-exclusive mode at preferred viewport pos
-				pDlg->SetPos(PreferredDlgRect.x + 30, PreferredDlgRect.y + 30);
-		}
+	// exclusive or free dlg: center pos
+	// evaluate own placement proc first
+	if (!pDlg->DoPlacement(this, PreferredDlgRect))
+	{
+		if (pDlg->IsFreePlaceDialog())
+			pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2 + pDlg->IsBottomPlacementDialog() * GetHeight() / 3);
+		else if (IsExclusive())
+			pDlg->SetPos((GetWidth() - pDlg->GetWidth()) / 2, (GetHeight() - pDlg->GetHeight()) / 2);
+		else
+			// non-exclusive mode at preferred viewport pos
+			pDlg->SetPos(PreferredDlgRect.x + 30, PreferredDlgRect.y + 30);
+	}
 	// add to local component list at correct ordering
 	int32_t iNewZ = pDlg->GetZOrdering(); Element *pEl; Dialog *pOtherDlg;
 	for (pEl = GetFirst(); pEl; pEl = pEl->GetNext())
@@ -791,7 +789,7 @@ void Screen::Draw(C4FacetEx &cgo, bool fDoBG)
 		if (pContext) pContext->Draw(cgo);
 	}
 	// draw mouse cursor
-	if (Application.isFullScreen) RenderMouse(cgo);
+	RenderMouse(cgo);
 }
 
 bool Screen::KeyAny()

@@ -27,18 +27,12 @@
 #include <C4LoaderScreen.h>
 #include <C4Application.h>
 #include <C4Viewport.h>
-#include <C4Console.h>
 #include <C4Def.h>
 #include <C4Wrappers.h>
 
 #include <StdGL.h>
 
 #include <format>
-
-#ifdef _WIN32
-#include "StdRegistry.h"
-#include "res/engine_resource.h"
-#endif
 
 namespace C4GUI
 {
@@ -47,38 +41,6 @@ namespace
 	inline Button *newDlgCloseButton(const C4Rect &bounds) { return new CloseButton{LoadResStr(C4ResStrTableKey::IDS_DLG_CLOSE), bounds, true}; }
 	inline Button *newRetryButton(const C4Rect &bounds) { return new CloseButton{LoadResStr(C4ResStrTableKey::IDS_BTN_RETRY), bounds, true}; }
 }
-
-// EM window class
-class DialogWindow : public CStdWindow
-{
-#ifdef _WIN32
-private:
-	static constexpr auto WindowStyle = WS_VISIBLE | WS_POPUP | WS_SYSMENU | WS_CAPTION | WS_MINIMIZEBOX;
-#endif
-public:
-#ifdef _WIN32
-	DialogWindow(Dialog &dialog) : dialog{dialog} {}
-#else
-	DialogWindow(Dialog &) {}
-#endif
-
-	virtual void Close() override;
-
-#ifdef _WIN32
-	bool Init(CStdApp *app, const char *title, const class C4Rect &bounds, CStdWindow *parent = nullptr) override;
-
-	std::pair<DWORD, DWORD> GetWindowStyle() const override { return {WindowStyle, 0}; }
-	WNDCLASSEX GetWindowClass(HINSTANCE instance) const override;
-	bool GetPositionData(std::string &id, std::string &subKey, bool &storeSize) const override;
-#endif
-
-private:
-#ifdef _WIN32
-	Dialog &dialog;
-
-	friend LRESULT APIENTRY DialogWinProc(HWND, UINT, WPARAM, LPARAM);
-#endif
-};
 
 // FrameDecoration
 
@@ -201,138 +163,8 @@ void FrameDecoration::Draw(C4FacetEx &cgo, C4Rect &rcBounds)
 	fctBottomRight.Draw(cgo.Surface, ox + rcBounds.Wdt - iBorderRight + fctBottomRight.TargetX, oy + rcBounds.Hgt - iBorderBottom + fctBottomRight.TargetY);
 }
 
-// DialogWindow
-
-#ifdef _WIN32
-
-bool DialogWindow::Init(CStdApp *const app, const char *const title, const C4Rect &bounds, CStdWindow *const parent)
-{
-	// calculate required size
-	RECT size{0, 0, bounds.Wdt, bounds.Hgt};
-	if (!AdjustWindowRectEx(&size, WindowStyle, false, 0))
-	{
-		return false;
-	}
-
-	return CStdWindow::Init(app, title, {bounds.x, bounds.y, size.right - size.left, size.bottom - size.top}, parent);
-}
-
-// Dialog
-
-LRESULT APIENTRY DialogWinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
-{
-	if (uMsg != WM_NCCREATE)
-	{
-		Dialog *const dialog{&reinterpret_cast<DialogWindow *>(GetWindowLongPtr(hwnd, GWLP_USERDATA))->dialog};
-		// Process message
-		switch (uMsg)
-		{
-		case WM_KEYDOWN:
-			if (Game.DoKeyboardInput(wParam, KEYEV_Down, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), !!(lParam & 0x40000000), dialog)) return 0;
-			break;
-
-		case WM_KEYUP:
-			if (Game.DoKeyboardInput(wParam, KEYEV_Up, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), false, dialog)) return 0;
-			break;
-
-		case WM_SYSKEYDOWN:
-			if (wParam == 18) break;
-			if (Game.DoKeyboardInput(wParam, KEYEV_Down, !!(lParam & 0x20000000), Application.IsControlDown(), Application.IsShiftDown(), !!(lParam & 0x40000000), dialog)) return 0;
-			break;
-
-		case WM_CLOSE:
-			dialog->Close(false);
-			break;
-
-		case WM_PAINT:
-			// 2do: only draw specific dlg?
-			break;
-			return 0;
-
-		case WM_LBUTTONDOWN:   Game.pGUI->MouseInput(C4MC_Button_LeftDown,    LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr); break;
-		case WM_LBUTTONUP:     Game.pGUI->MouseInput(C4MC_Button_LeftUp,      LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr); break;
-		case WM_RBUTTONDOWN:   Game.pGUI->MouseInput(C4MC_Button_RightDown,   LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr); break;
-		case WM_RBUTTONUP:     Game.pGUI->MouseInput(C4MC_Button_RightUp,     LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr); break;
-		case WM_LBUTTONDBLCLK: Game.pGUI->MouseInput(C4MC_Button_LeftDouble,  LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr); break;
-		case WM_RBUTTONDBLCLK: Game.pGUI->MouseInput(C4MC_Button_RightDouble, LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr); break;
-
-		case WM_MOUSEMOVE:
-			Game.pGUI->MouseInput(C4MC_Button_None, LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr);
-			break;
-
-		case WM_MOUSEWHEEL:
-			Game.pGUI->MouseInput(C4MC_Button_Wheel, LOWORD(lParam), HIWORD(lParam), wParam, dialog, nullptr);
-			break;
-		}
-	}
-
-	return CStdWindow::DefaultWindowProc(hwnd, uMsg, wParam, lParam);
-}
-
-WNDCLASSEX DialogWindow::GetWindowClass(const HINSTANCE instance) const
-{
-	return {
-		.cbSize = sizeof(WNDCLASSEX),
-		.style = CS_DBLCLKS | CS_BYTEALIGNCLIENT,
-		.lpfnWndProc = &DialogWinProc,
-		.cbClsExtra = 0,
-		.cbWndExtra = 0,
-		.hInstance = instance,
-		.hIcon = LoadIcon(instance, MAKEINTRESOURCE(IDI_00_C4X)),
-		.hCursor = LoadCursor(nullptr, IDC_ARROW),
-		.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BACKGROUND),
-		.lpszMenuName = nullptr,
-		.lpszClassName = L"C4GUIdlg", // keep for backwards compatibility
-		.hIconSm = LoadIcon(instance, MAKEINTRESOURCE(IDI_00_C4X))
-	};
-}
-
-bool DialogWindow::GetPositionData(std::string &id, std::string &subKey, bool &storeSize) const
-{
-	if (const char *const dialogID{dialog.GetID()}; dialogID && *dialogID)
-	{
-		id = std::string{"ConsoleGUI_"} + dialogID;
-		subKey = Config.GetSubkeyPath("Console");
-		storeSize = true;
-		return true;
-	}
-
-	return false;
-}
-
-#endif // _WIN32
-
-void DialogWindow::Close()
-{
-	// FIXME: Close the dialog of this window
-}
-
-bool Dialog::CreateConsoleWindow()
-{
-	// already created?
-	if (pWindow) return true;
-	// create it!
-	pWindow = new DialogWindow(*this);
-	if (!pWindow->Init(&Application, TitleString.isNull() ? "???" : TitleString.getData(), rcBounds, &Console))
-	{
-		delete pWindow;
-		pWindow = nullptr;
-		return false;
-	}
-	// create rendering context
-	if (lpDDraw) pCtx = lpDDraw->CreateContext(pWindow, &Application);
-	return true;
-}
-
-void Dialog::DestroyConsoleWindow()
-{
-	if (pWindow) pWindow->Clear();
-	delete pWindow; pWindow = nullptr;
-	delete pCtx;    pCtx    = nullptr;
-}
-
 Dialog::Dialog(int32_t iWdt, int32_t iHgt, const char *szTitle, bool fViewportDlg) :
-	Window(), pTitle(nullptr), pCloseBtn(nullptr), fDelOnClose(false), fViewportDlg(fViewportDlg), pWindow(nullptr), pCtx(nullptr), pFrameDeco(nullptr)
+	Window(), pTitle(nullptr), pCloseBtn(nullptr), fDelOnClose(false), fViewportDlg(fViewportDlg), pFrameDeco(nullptr)
 {
 	// zero fields
 	pActiveCtrl = nullptr;
@@ -392,12 +224,6 @@ void Dialog::SetTitle(const char *szTitle, bool fShowCloseButton)
 {
 	// always keep local copy of title
 	TitleString.Copy(szTitle);
-	// console mode dialogs: Use window bar
-	if (!Application.isFullScreen && !IsViewportDialog())
-	{
-		if (pWindow) pWindow->SetTitle(szTitle ? szTitle : "");
-		return;
-	}
 	// set new
 	if (szTitle && *szTitle)
 	{
@@ -442,8 +268,6 @@ Dialog::~Dialog()
 	delete pKeyEscape;
 	delete pKeyEnter;
 	delete pKeyFocusDefControl;
-	// clear window
-	DestroyConsoleWindow();
 	// avoid endless delete/close-recursion
 	fDelOnClose = false;
 	// free deco
@@ -461,20 +285,6 @@ void Dialog::UpdateSize()
 	}
 	// inherited
 	Window::UpdateSize();
-	// update assigned window
-	if (pWindow)
-	{
-		auto wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
-#ifdef _WIN32
-		RECT rect{0, 0, wdt, hgt};
-		if (::AdjustWindowRectEx(&rect, ConsoleDlgWindowStyle, false, 0))
-		{
-			wdt = rect.right - rect.left;
-			hgt = rect.bottom - rect.top;
-		}
-#endif
-		pWindow->SetSize(wdt, hgt);
-	}
 }
 
 void Dialog::RemoveElement(Element *pChild)
@@ -487,10 +297,6 @@ void Dialog::RemoveElement(Element *pChild)
 
 void Dialog::Draw(C4FacetEx &cgo)
 {
-#ifndef USE_CONSOLE
-	// select rendering context
-	if (pCtx) if (!pCtx->Select()) return;
-#endif
 	Screen *pScreen;
 	// evaluate fading
 	switch (eFade)
@@ -525,20 +331,11 @@ void Dialog::Draw(C4FacetEx &cgo)
 		if (iFade <= 0) return;
 		lpDDraw->ActivateBlitModulation(((100 - iFade) * 255 / 100) << 24 | 0xffffff);
 	}
-	// separate window: Clear background
-	if (pWindow)
-		lpDDraw->DrawBoxDw(cgo.Surface, rcBounds.x, rcBounds.y, rcBounds.Wdt - 1, rcBounds.Hgt - 1, C4GUI_StandardBGColor & 0xffffff);
 	MenuDesign::BeginLayer();
 	// draw window + contents (evaluates IsVisible)
 	Window::Draw(cgo);
 	// reset blit modulation
 	if (iFade < 100) lpDDraw->DeactivateBlitModulation();
-	// blit output to own window
-	if (pWindow) Application.DDraw->PageFlip();
-#ifndef USE_CONSOLE
-	// switch back to original context
-	if (pCtx) pGL->GetMainCtx().Select();
-#endif
 }
 
 void Dialog::DrawElement(C4FacetEx &cgo)
@@ -568,7 +365,7 @@ bool Dialog::KeyHotkey(C4KeyCodeEx key)
 	// do hotkey procs for standard alphanumerics only
 	if (key.IsStandardAlphaNumeric())
 	{
-		return OnHotkey(static_cast<char>(TOUPPERIFX11(static_cast<unsigned char>(key.Key))));
+		return OnHotkey(static_cast<char>(C4Strings::ToUpper(static_cast<unsigned char>(key.Key))));
 	}
 
 	return false;
@@ -650,9 +447,6 @@ bool Dialog::Show(Screen *pOnScreen, bool fCB)
 	// show there
 	pOnScreen->ShowDialog(this, false);
 	fVisible = true;
-	// developer mode: Create window
-	if (!Application.isFullScreen && !IsViewportDialog())
-		if (!CreateConsoleWindow()) return false;
 	// CB
 	if (fCB) OnShown();
 	return true;
@@ -667,16 +461,12 @@ void Dialog::Close(bool fOK)
 	// get screen
 	Screen *pScreen = GetScreen();
 	if (pScreen) pScreen->CloseDialog(this, false); else fShow = false;
-	// developer mode: Remove window
-	if (pWindow) DestroyConsoleWindow();
 	// do callback - last call, because it might do perilous things
 	OnClosed(fOK);
 }
 
 void Dialog::OnClosed(bool fOK)
 {
-	// developer mode: Remove window
-	if (pWindow) DestroyConsoleWindow();
 	// delete when closing?
 	if (fDelOnClose)
 	{

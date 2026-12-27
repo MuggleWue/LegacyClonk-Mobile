@@ -22,7 +22,6 @@
 #include <C4Application.h>
 #include <C4LoaderScreen.h>
 #include <C4Gui.h>
-#include <C4Console.h>
 #include <C4Network2Dialogs.h>
 #include <C4Player.h>
 
