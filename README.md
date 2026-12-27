@@ -29,6 +29,7 @@ These builds are not published. The CI (`.github/workflows/ci.yml`) builds them 
 
 Devices in the same Wi-Fi or local network can play together, also without internet: one player chooses Network > Wi-Fi game, the others see the game under Network and join it.
 Android, iPhone, iPad and Sailfish OS can play together. All devices need the same engine version (the one with four numbers); games of other versions are listed, but cannot be joined.
+LegacyClonk on a computer can take part, too, if its engine version is the same.
 
 If no game is found, check that the devices are not in a guest network and that a firewall does not block UDP port 11114 (search) and the ports 11111 to 11113 (game). The ports can be changed in Options > Network.
 iPhone and iPad ask once whether the app may find devices on the local network. This can be changed later in the settings of the system under Privacy & Security > Local Network.

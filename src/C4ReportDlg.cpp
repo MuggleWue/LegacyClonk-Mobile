@@ -19,6 +19,7 @@
 #include "C4Client.h"
 #include "C4Config.h"
 #include "C4Game.h"
+#include "C4GuiResource.h"
 #include "C4Network2Reference.h"
 #include "C4OpenURL.h"
 #include "C4ResStrTable.h"

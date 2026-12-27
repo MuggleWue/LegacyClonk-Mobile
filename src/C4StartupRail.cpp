@@ -18,6 +18,7 @@
 
 #include "C4Application.h"
 #include "C4GuiDesign.h"
+#include "C4GuiResource.h"
 #include "C4ResStrTable.h"
 #include "StdDDraw2.h"
 

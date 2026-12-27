@@ -18,6 +18,7 @@
 
 #include "C4Glass.h"
 #include "C4Gui.h"
+#include "C4GuiResource.h"
 
 #ifndef USE_CONSOLE
 #include "StdGL.h"
