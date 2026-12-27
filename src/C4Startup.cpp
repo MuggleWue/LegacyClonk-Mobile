@@ -156,6 +156,13 @@ C4StartupDlg::C4StartupDlg(const char *const szTitle) : C4GUI::FullscreenDialog(
 		rcBounds.Hgt - top - std::max(RailMargin, SafeInsets.Bottom))));
 }
 
+void C4StartupDlg::DrawElement(C4FacetEx &cgo)
+{
+	// The picture behind the menu stays the same on all screens. It is darker here than on the
+	// home screen, because there is more to read.
+	C4GUI::MenuDesign::DrawBox(cgo.Surface, cgo.TargetX, cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt, 0x90101820);
+}
+
 int32_t C4StartupDlg::GetMarginLeft() { return std::max(RailMargin, SafeInsets.Left) + C4StartupRail::GetWidth() + std::max<int32_t>(iDlgMarginX, 12); }
 int32_t C4StartupDlg::GetMarginRight() { return std::max<int32_t>({iDlgMarginX, 12, SafeInsets.Right}); }
 int32_t C4StartupDlg::GetMarginBottom() { return std::max<int32_t>(C4GUI::MenuDesign::IsCompact() ? 8 : std::max<int32_t>(iDlgMarginY, 12), SafeInsets.Bottom); }

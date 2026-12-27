@@ -844,7 +844,7 @@ C4StartupNetDlg::~C4StartupNetDlg()
 void C4StartupNetDlg::DrawElement(C4FacetEx &cgo)
 {
 	// draw background
-	DrawBackground(cgo, C4Startup::Get()->Graphics.fctNetBG);
+	C4StartupDlg::DrawElement(cgo);
 }
 
 bool C4StartupNetDlg::IsOpen(C4StartupNetDlg *const instance)

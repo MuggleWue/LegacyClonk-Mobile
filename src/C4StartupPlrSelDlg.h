@@ -220,7 +220,6 @@ protected:
 protected:
 	virtual int32_t GetMarginTop() override { return (rcBounds.Hgt / 7); }
 	virtual bool HasBackground() override { return true; }
-	virtual void DrawElement(C4FacetEx &cgo) override;
 
 	virtual bool OnEnter() override { return false; } // Enter ignored
 	virtual bool OnEscape() override { DoBack(); return true; }

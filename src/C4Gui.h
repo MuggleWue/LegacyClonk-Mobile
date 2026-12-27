@@ -124,6 +124,7 @@ class C4Sec1TimerCallback;
 #define C4GUI_DefButton2HSpace  10 // horzontal space between two def dlg buttons
 
 #define C4GUI_CheckBoxSize        28 // size of the checkbox square
+#define C4GUI_ListRowHgt          44 // height of entries in lists to choose from
 #define C4GUI_FieldHgt            36 // height of edit fields and combo boxes
 #define C4GUI_ContextEntryHgt     40 // height of entries in context menus
 #define C4GUI_CheckBoxLabelSpacing 4 // pixels between checkbox box and label

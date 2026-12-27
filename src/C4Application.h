@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include "C4Mobile.h"
+
 #include "C4Application.h"
 #include <C4AudioSystem.h>
 #include <C4Config.h>
@@ -108,7 +110,7 @@ public:
 	class CStdDDraw *DDraw;
 	virtual int32_t &ScreenWidth() override { return Config.Graphics.ResX; }
 	virtual int32_t &ScreenHeight() override { return Config.Graphics.ResY; }
-	virtual float GetScale() override { return Config.Graphics.Scale / 100.0f; }
+	virtual float GetScale() override { return C4Mobile::GetDisplayScale() * Config.Graphics.Scale / 100.0f; } // pixels per logical unit
 	void Clear() override;
 	void Execute() override;
 	// System.c4g helper funcs

@@ -1,6 +1,16 @@
+IDS_CTL_DISPLAYSIZE=Anzeigegröße
+IDS_CTL_GLASSEFFECTS=Glaseffekte
+IDS_CTL_TOUCHBUTTONS=Knöpfe für Sprung und Sonderaktionen zeigen
+IDS_CTL_TOUCHMIRRORED=Für Linkshänder spiegeln
+IDS_DESC_DISPLAYSIZE=Größe von Schrift, Knöpfen und Spielwelt
+IDS_DESC_GLASSEFFECTS=Menüs lassen den Hintergrund unscharf durchscheinen. Ohne diese Effekte läuft das Spiel auf älteren Geräten flüssiger.
+IDS_DESC_TOUCHBUTTONS=Ohne die Knöpfe springt der Clonk, wenn du links nach oben wischst.
+IDS_DESC_TOUCHMIRRORED=Laufen mit der rechten Hand, Aktionen mit der linken
 IDS_DLGTIP_HELP=Zeigt Tiere, Gebäude und Gegenstände mit ihren Beschreibungen und erklärt, wie das Spiel funktioniert.
 IDS_DLG_HELP=Hilfe
 IDS_DLG_RELEASENOTES=Was ist neu?
+IDS_DLG_TOUCH=Touch
+IDS_MSG_RELEASENOTES=Version 1.0.0
 IDS_NAV_ABOUT=Info
 IDS_NAV_HELP_DESC=Bedienung, Tiere, Gebäude und Gegenstände nachschlagen.
 IDS_NAV_HOME=Start

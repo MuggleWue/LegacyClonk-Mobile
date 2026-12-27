@@ -351,7 +351,7 @@ void C4StartupAboutDlg::DoBack()
 
 void C4StartupAboutDlg::DrawElement(C4FacetEx &cgo)
 {
-	DrawBackground(cgo, C4Startup::Get()->Graphics.fctAboutBG);
+	C4StartupDlg::DrawElement(cgo);
 }
 
 void C4StartupAboutDlg::SwitchPage(uint32_t number)

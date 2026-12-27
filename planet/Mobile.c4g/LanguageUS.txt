@@ -1,6 +1,16 @@
+IDS_CTL_DISPLAYSIZE=Display size
+IDS_CTL_GLASSEFFECTS=Glass effects
+IDS_CTL_TOUCHBUTTONS=Show buttons for jumping and special actions
+IDS_CTL_TOUCHMIRRORED=Mirror for left-handed players
+IDS_DESC_DISPLAYSIZE=Size of texts, buttons and the game world
+IDS_DESC_GLASSEFFECTS=Menus show a blurred background. The game runs smoother on older devices without these effects.
+IDS_DESC_TOUCHBUTTONS=Without the buttons, swipe up on the left to jump.
+IDS_DESC_TOUCHMIRRORED=Walk with the right hand, act with the left one
 IDS_DLGTIP_HELP=Shows animals, structures and items with their descriptions and explains how the game works.
 IDS_DLG_HELP=Help
 IDS_DLG_RELEASENOTES=What's new
+IDS_DLG_TOUCH=Touch
+IDS_MSG_RELEASENOTES=Version 1.0.0
 IDS_NAV_ABOUT=About
 IDS_NAV_HELP_DESC=Look up controls, animals, structures and items.
 IDS_NAV_HOME=Home

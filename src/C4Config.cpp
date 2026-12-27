@@ -365,6 +365,8 @@ void C4ConfigControls::CompileFunc(StdCompiler *pComp, bool fKeysOnly)
 
 	pComp->Value(mkNamingAdapt(MouseAScroll,      "MouseAutoScroll",   0));
 	pComp->Value(mkNamingAdapt(GamepadGuiControl, "GamepadGuiControl", 0, false, true));
+	pComp->Value(mkNamingAdapt(TouchMirrored,     "TouchMirrored",     false));
+	pComp->Value(mkNamingAdapt(TouchButtons,      "TouchButtons",      true));
 
 #undef KEY
 #undef s

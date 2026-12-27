@@ -101,7 +101,7 @@ protected:
 	int32_t GetTopSize() { return (eTabPos == tbTop) ? 44 + TabBarSpacing : 0; } // vertical size of tab selection bar
 	int32_t GetLeftSize() { return (eTabPos == tbLeft) ? 20 + iMaxTabWidth + TabBarSpacing : 0; } // horizontal size of tab selection bar
 	static constexpr int32_t TabBarSpacing{8}; // between tabs and sheet
-	int32_t GetTabHeight() { return MenuDesign::TouchTargetHeight(44); }
+	int32_t GetTabHeight() { return std::min<int32_t>(44, (rcBounds.Hgt - iSheetOff) / std::max<int32_t>(GetSheetCount(), 1) - 2); }
 	bool HasLargeCaptions() { return eTabPos == tbLeft; }
 
 	virtual int32_t GetMarginTop() override    { return iSheetMargin + GetTopSize()  ; }

@@ -93,6 +93,7 @@ public:
 	virtual bool CanLeave() { return true; } // whether the navigation rail may switch to another screen now
 
 protected:
+	void DrawElement(C4FacetEx &cgo) override;
 	// The navigation rail is left of the client area.
 	int32_t GetMarginLeft() override;
 	int32_t GetMarginRight() override;
