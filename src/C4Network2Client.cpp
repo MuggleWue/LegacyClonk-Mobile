@@ -17,8 +17,9 @@
 
 #include <C4Network2Client.h>
 
+#include <C4Application.h>
+#include <C4Game.h>
 #include <C4Log.h>
-#include <C4Console.h>
 #include <C4Network2.h>
 #include <C4Network2IO.h>
 #include <C4Network2Stats.h>

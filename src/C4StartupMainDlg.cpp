@@ -19,7 +19,6 @@
 
 #include "C4GuiResource.h"
 #include <C4StartupMainDlg.h>
-#include <C4UpdateDlg.h>
 #include <C4Version.h>
 
 #include <C4StartupNetDlg.h>
@@ -255,25 +254,6 @@ bool C4StartupMainDlg::KeyEnterUp()
 
 void C4StartupMainDlg::OnShown()
 {
-	// Incoming update
-	if (Application.IncomingUpdate)
-	{
-		C4UpdateDlg::ApplyUpdate(Application.IncomingUpdate.getData(), false, GetScreen());
-		Application.IncomingUpdate.Clear();
-	}
-	// Manual update by command line or url
-	if (Application.CheckForUpdates)
-	{
-		C4UpdateDlg::CheckForUpdates(GetScreen(), false);
-		Application.CheckForUpdates = false;
-	}
-	// Automatic update
-	else
-	{
-		if (Config.Network.AutomaticUpdate)
-			C4UpdateDlg::CheckForUpdates(GetScreen(), true);
-	}
-
 	// first start evaluation
 	if (Config.General.FirstStart)
 	{
@@ -311,14 +291,5 @@ void C4StartupMainDlg::OnShown()
 
 bool C4StartupMainDlg::SwitchToEditor()
 {
-#ifdef _WIN32
-	// No editor executable available
-	if (!FileExists(Config.AtExePath(C4CFN_Editor))) return false;
-	// Flag editor launch
-	Application.launchEditor = true;
-	// Quit
-	C4Startup::Get()->Exit();
-#endif
-
 	return true;
 }

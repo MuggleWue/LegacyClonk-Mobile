@@ -48,7 +48,6 @@ CStdWindow::~CStdWindow()
 }
 
 // Only set title.
-// FIXME: Read from application bundle on the Mac.
 bool CStdWindow::Init(CStdApp *const app, const char *const title, const C4Rect &bounds, CStdWindow *const parent)
 {
 	Active = true;
@@ -91,10 +90,6 @@ void CStdWindow::SetTitle(const char *const Title)
 
 void CStdWindow::FlashWindow()
 {
-#ifdef __APPLE__
-	void requestUserAttention();
-	requestUserAttention();
-#endif
 }
 
 void CStdWindow::SetDisplayMode(const DisplayMode mode)

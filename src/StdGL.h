@@ -23,11 +23,7 @@
 
 #include <GL/glew.h>
 
-#if defined(__APPLE__)
-#include <OpenGL/glu.h>
-#else
 #include <GL/glu.h>
-#endif
 #include <StdDDraw2.h>
 
 #include <concepts>
@@ -217,11 +213,7 @@ public:
 	~CStdGLCtx() { Clear(); }
 
 	void Clear(); // clear objects
-#ifdef _WIN32
-	bool Init(CStdWindow *pWindow, CStdApp *pApp, HWND hWindow = nullptr);
-#else
 	bool Init(CStdWindow *pWindow, CStdApp *pApp);
-#endif
 
 	bool Select(bool verbose = false, bool selectOnly = false); // select this context
 	void Deselect(bool secondary = false); // select this context
@@ -234,14 +226,7 @@ protected:
 	void DoDeselect();
 	// this handles are declared as pointers to structs
 	CStdWindow *pWindow; // window to draw in
-#ifdef _WIN32
-	HGLRC hrc; // rendering context
-	HWND hWindow; // used if pWindow==nullptr
-	HDC hDC; // device context handle
-#elif defined(USE_X11)
-	typedef struct __GLXcontextRec *GLXContext;
-	GLXContext ctx;
-#elif defined(USE_SDL_MAINLOOP)
+#if defined(USE_SDL_MAINLOOP)
 	/*SDL_GLContext*/ void *ctx;
 #endif
 	int cx, cy; // context window size
@@ -286,9 +271,6 @@ public:
 	bool PrepareRendering(C4Surface *sfcToSurface) override; // check if/make rendering possible to given surface
 	CStdGLCtx &GetMainCtx() { return MainCtx; }
 	virtual CStdGLCtx *CreateContext(CStdWindow *pWindow, CStdApp *pApp) override;
-#ifdef _WIN32
-	virtual CStdGLCtx *CreateContext(HWND hWindow, CStdApp *pApp) override;
-#endif
 
 	// Blit
 	void PerformBlt(CBltData &rBltData, C4TexRef *pTex, uint32_t dwModClr, bool fMod2, bool fExact) override;
@@ -312,22 +294,11 @@ public:
 	bool InvalidateDeviceObjects() override; // free device dependent objects
 	void SetTexture() override;
 	void ResetTexture() override;
-#ifdef _WIN32
-	bool DeviceReady() override { return !!MainCtx.hrc; }
-#elif defined(USE_X11)
-	bool DeviceReady() override { return !!MainCtx.ctx; }
-#else
 	bool DeviceReady() override { return true; } // SDL
-#endif
 
 protected:
 	bool CreatePrimarySurfaces() override;
 	bool CreateDirectDraw() override;
-
-#ifdef USE_X11
-	// Size of gamma ramps
-	int gammasize{};
-#endif
 
 private:
 	bool ApplyGammaRampToMonitor(CGammaControl &ramp, bool force);

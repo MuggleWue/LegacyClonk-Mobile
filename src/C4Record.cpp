@@ -19,7 +19,6 @@
 
 #include <C4Record.h>
 
-#include <C4Console.h>
 #include <C4PlayerInfo.h>
 #include <C4GameSave.h>
 #include <C4Log.h>
@@ -855,15 +854,7 @@ void C4Playback::Finish()
 {
 	Clear();
 	// finished playback: end game
-	if (Console.Active)
-	{
-		++Game.HaltCount;
-		Console.UpdateHaltCtrls(!!Game.HaltCount);
-	}
-	else
-	{
-		Game.DoGameOver();
-	}
+	Game.DoGameOver();
 	// finish playback: enable controls
 	Game.Control.ChangeToLocal();
 }

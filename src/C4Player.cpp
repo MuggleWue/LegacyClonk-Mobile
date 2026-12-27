@@ -1897,7 +1897,7 @@ void C4Player::SelectCrew(C4ObjectList &rList)
 void C4Player::ScrollView(int32_t iX, int32_t iY, int32_t ViewWdt, int32_t ViewHgt)
 {
 	SetViewMode(C4PVM_Scrolling);
-	int32_t ViewportScrollBorder = Application.isFullScreen ? C4ViewportScrollBorder : 0;
+	int32_t ViewportScrollBorder = C4ViewportScrollBorder;
 	ViewX = BoundBy<int32_t>(ViewX + iX, ViewWdt / 2 - ViewportScrollBorder, GBackWdt + ViewportScrollBorder - ViewWdt / 2);
 	ViewY = BoundBy<int32_t>(ViewY + iY, ViewHgt / 2 - ViewportScrollBorder, GBackHgt + ViewportScrollBorder - ViewHgt / 2);
 }

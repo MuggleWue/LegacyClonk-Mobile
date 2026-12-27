@@ -26,8 +26,6 @@ src/C4ComponentHost.h
 src/C4Components.h
 src/C4Config.cpp
 src/C4Config.h
-src/C4Console.cpp
-src/C4Console.h
 src/C4Constants.h
 src/C4Control.cpp
 src/C4Control.h
@@ -41,12 +39,6 @@ src/C4DefGraphics.cpp
 src/C4DefGraphics.h
 src/C4DelegatedIterable.h
 src/C4DeletionTrackable.h
-src/C4DevmodeDlg.cpp
-src/C4DevmodeDlg.h
-src/C4DownloadDlg.cpp
-src/C4DownloadDlg.h
-src/C4EditCursor.cpp
-src/C4EditCursor.h
 src/C4Effect.cpp
 src/C4Effects.h
 src/C4EnumeratedObjectPtr.cpp
@@ -57,9 +49,6 @@ src/C4Facet.cpp
 src/C4Facet.h
 src/C4FacetEx.cpp
 src/C4FacetEx.h
-src/C4FileClasses.h
-src/C4FileMonitor.cpp
-src/C4FileMonitor.h
 src/C4FileSelDlg.cpp
 src/C4FileSelDlg.h
 src/C4FindObject.cpp
@@ -209,8 +198,6 @@ src/C4ObjectInfoList.cpp
 src/C4ObjectInfoList.h
 src/C4ObjectList.cpp
 src/C4ObjectList.h
-src/C4ObjectListDlg.cpp
-src/C4ObjectListDlg.h
 src/C4ObjectMenu.cpp
 src/C4ObjectMenu.h
 src/C4OpenURL.h
@@ -232,8 +219,6 @@ src/C4PlayerInfoListBox.cpp
 src/C4PlayerInfoListBox.h
 src/C4PlayerList.cpp
 src/C4PlayerList.h
-src/C4PropertyDlg.cpp
-src/C4PropertyDlg.h
 src/C4PuncherPacket.cpp
 src/C4PuncherPacket.h
 src/C4RTF.cpp
@@ -308,15 +293,10 @@ src/C4ThreadPool.h
 src/C4Toast.cpp
 src/C4Toast.h
 src/C4ToastEventHandler.h
-src/C4ToolsDlg.cpp
-src/C4ToolsDlg.h
 src/C4TransferZone.cpp
 src/C4TransferZone.h
-src/C4UpdateDlg.cpp
-src/C4UpdateDlg.h
 src/C4UpperBoard.cpp
 src/C4UpperBoard.h
-src/C4UserMessages.h
 src/C4Value.cpp
 src/C4Value.h
 src/C4ValueContainer.h

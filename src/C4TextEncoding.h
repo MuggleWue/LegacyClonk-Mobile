@@ -19,9 +19,7 @@
 #include <string>
 #include <string_view>
 
-#ifdef _WIN32
-#include "StdStringEncodingConverter.h"
-#elif defined(HAVE_ICONV)
+#if defined(HAVE_ICONV)
 #include <functional>
 #include <mutex>
 #include <utility>
@@ -33,17 +31,9 @@ enum class C4TextEncoding
 {
 	Ansi,
 	Clonk = Ansi,
-#ifdef _WIN32
-	System = Ansi,
-#endif
 	Utf8,
-#ifdef _WIN32
-	Utf16,
-#else
 	System = Utf8,
-#endif
 };
-
 
 class C4TextEncodingConverter
 {
@@ -115,11 +105,6 @@ private:
 
 		case C4TextEncoding::Utf8:
 			return std::is_same_v<CharType, char> || std::is_same_v<CharType, char8_t>;
-
-#ifdef _WIN32
-		case C4TextEncoding::Utf16:
-			return std::is_same_v<CharType, wchar_t>;
-#endif
 		}
 
 		return false;
@@ -147,22 +132,7 @@ private:
 		}
 	}
 
-#ifdef _WIN32
-	static consteval std::uint32_t ToCodePage(const C4TextEncoding encoding)
-	{
-		switch (encoding)
-		{
-		case C4TextEncoding::Ansi:
-			return CP_ACP;
-
-		case C4TextEncoding::Utf8:
-			return CP_UTF8;
-
-		default:
-			throw "Invalid encoding";
-		}
-	}
-#elif defined(HAVE_ICONV)
+#if defined(HAVE_ICONV)
 	static consteval IconvPtr C4TextEncodingConverter::*GetConverter(const C4TextEncoding from, const C4TextEncoding to)
 	{
 		if (from == C4TextEncoding::Clonk && to == C4TextEncoding::System)
@@ -222,15 +192,7 @@ public:
 			std::conditional_t<
 				To == C4TextEncoding::Utf8,
 				char8_t,
-#ifdef _WIN32
-				std::conditional_t<
-					To == C4TextEncoding::Utf16,
-					wchar_t,
-					char>
-				>,
-#else
 				char>,
-#endif
 			_OutputCharType>;
 
 		using OutputCharTraits = std::conditional_t<
@@ -248,9 +210,7 @@ public:
 
 		using OutputString = std::basic_string<OutputCharType, OutputCharTraits, OutputAlloc>;
 
-#ifndef _WIN32
 		static_assert(!std::is_same_v<InputCharType, wchar_t> && !std::is_same_v<OutputCharType, wchar_t>, "wchar_t is not supported on this platform");
-#endif
 
 		if (input.empty())
 		{
@@ -262,36 +222,7 @@ public:
 			return CopyThrough<OutputString>(input);
 		}
 
-#ifdef _WIN32
-		if constexpr (std::is_same_v<InputCharType, wchar_t>)
-		{
-			OutputString result;
-			result.resize_and_overwrite(StdStringEncodingConverter::WideCharToMultiByte(ToCodePage(To), input, {}), [&input](OutputCharType *const ptr, const std::size_t size)
-			{
-				return StdStringEncodingConverter::WideCharToMultiByte(ToCodePage(To), input, {reinterpret_cast<char *>(ptr), size});
-			});
-
-			return result;
-		}
-		else if constexpr (std::is_same_v<OutputCharType, wchar_t>)
-		{
-			OutputString result;
-			const std::span<const char> inputChar{reinterpret_cast<const char *>(input.data()), input.size()};
-
-			result.resize_and_overwrite(StdStringEncodingConverter::MultiByteToWideChar(ToCodePage(From), inputChar, {}), [&inputChar](OutputCharType *const ptr, const std::size_t size)
-			{
-				return StdStringEncodingConverter::MultiByteToWideChar(ToCodePage(From), inputChar, {ptr, size});
-			});
-
-			return result;
-		}
-		else
-		{
-			using TempAlloc = typename std::allocator_traits<OutputAlloc>::template rebind_alloc<wchar_t>;
-			auto temp = Convert<From, C4TextEncoding::Utf16, wchar_t, void, TempAlloc>(input);
-			return Convert<C4TextEncoding::Utf16, To, OutputCharType, OutputCharTraits, OutputAlloc>(temp);
-		}
-#elif defined(HAVE_ICONV)
+#if defined(HAVE_ICONV)
 		IconvPtr &converterPtr{std::invoke(GetConverter(From, To), this)};
 
 		const std::lock_guard lock{iconvMutex};
@@ -378,7 +309,6 @@ public:
 	{
 		return Convert<C4TextEncoding::System, C4TextEncoding::Clonk>(input);
 	}
-
 
 #ifdef HAVE_ICONV
 	void CreateConverters(const char *charsetCodeName);

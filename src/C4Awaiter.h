@@ -19,11 +19,6 @@
 #include "C4ThreadPool.h"
 #include "StdSync.h"
 
-#ifdef _WIN32
-#include "C4WinRT.h"
-
-#include <chrono>
-#else
 #include <array>
 #include <cstring>
 #include <limits>
@@ -31,7 +26,6 @@
 #include <ranges>
 #include <stdexcept>
 #include <vector>
-#endif
 
 namespace C4Awaiter
 {
@@ -56,7 +50,6 @@ namespace C4Awaiter
 			constexpr void await_resume() const noexcept {}
 		};
 
-#ifndef _WIN32
 		template<bool Single>
 		class ResumeOnSignals : public C4Task::CancellableAwaiter<ResumeOnSignals<Single>>
 		{
@@ -185,7 +178,6 @@ namespace C4Awaiter
 			std::atomic<State> state{State::Idle};
 			std::exception_ptr exception;
 		};
-#endif
 	}
 
 	[[nodiscard]] inline constexpr Awaiter::ResumeInMainThread ResumeInMainThread() noexcept
@@ -198,19 +190,6 @@ namespace C4Awaiter
 		return {};
 	}
 
-#ifdef _WIN32
-	[[nodiscard]] inline auto ResumeOnSignal(const HANDLE handle, const std::uint32_t timeout = StdSync::Infinite)
-	{
-		if (timeout == StdSync::Infinite)
-		{
-			return winrt::resume_on_signal(handle);
-		}
-		else
-		{
-			return winrt::resume_on_signal(handle, std::chrono::duration_cast<winrt::Windows::Foundation::TimeSpan>(std::chrono::milliseconds{timeout}));
-		}
-	}
-#else
 	[[nodiscard]] inline Awaiter::ResumeOnSignals<true> ResumeOnSignal(const pollfd fd, const std::uint32_t timeout = StdSync::Infinite) noexcept
 	{
 		return {fd, timeout};
@@ -221,5 +200,4 @@ namespace C4Awaiter
 	{
 		return {std::forward<T>(fds), timeout};
 	}
-#endif
 }

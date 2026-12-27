@@ -16,21 +16,9 @@
 #include "C4Log.h"
 #include "C4Toast.h"
 
-#ifdef USE_LIBNOTIFY
-#include "C4ToastLibNotify.h"
-#elif defined(USE_WINDOWS_RUNTIME)
-#include "C4ToastWinRT.h"
-#endif
-
 std::unique_ptr<C4ToastSystem> C4ToastSystem::NewInstance()
 {
-#ifdef USE_LIBNOTIFY
-	return std::make_unique<C4ToastSystemLibNotify>();
-#elif defined(USE_WINDOWS_RUNTIME)
-	return std::make_unique<C4ToastSystemWinRT>();
-#else
 	return nullptr;
-#endif
 }
 
 void C4Toast::SetEventHandler(C4ToastEventHandler *const eventHandler)

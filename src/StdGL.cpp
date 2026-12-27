@@ -809,22 +809,6 @@ CStdGLCtx *CStdGL::CreateContext(CStdWindow *const pWindow, CStdApp *const pApp)
 	return pCtx;
 }
 
-#ifdef _WIN32
-CStdGLCtx *CStdGL::CreateContext(const HWND hWindow, CStdApp *const pApp)
-{
-	// safety
-	if (!hWindow) return nullptr;
-	// create it
-	const auto pCtx = new CStdGLCtx();
-	if (!pCtx->Init(nullptr, pApp, hWindow))
-	{
-		delete pCtx; logger->error("Error creating secondary context!"); return nullptr;
-	}
-	// done
-	return pCtx;
-}
-#endif
-
 bool CStdGL::CreatePrimarySurfaces()
 {
 	// create lpPrimary and lpBack (used in first context selection)

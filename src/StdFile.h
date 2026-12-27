@@ -23,11 +23,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef _WIN32
-#include <io.h>
-#define F_OK 0
-#define MakeDirectory CreateDirectoryA
-#else
 #include <dirent.h>
 #include <limits.h>
 #define _O_BINARY 0
@@ -36,17 +31,10 @@
 
 bool MakeDirectory(const char *pathname, void * = nullptr);
 bool CopyFile(const char *szSource, const char *szTarget, bool FailIfExists);
-#endif
 
-#ifdef _WIN32
-#define DirSep "\\"
-#define DirectorySeparator '\\'
-#define AltDirectorySeparator '/'
-#else
 #define DirSep "/"
 #define DirectorySeparator '/'
 #define AltDirectorySeparator '\\'
-#endif
 
 const char *GetWorkingDirectory();
 bool SetWorkingDirectory(const char *szPath);
@@ -115,14 +103,8 @@ public:
 
 protected:
 	char filename[_MAX_PATH + 1];
-#ifdef _WIN32
-	struct _finddata_t fdt; intptr_t fdthnd;
-
-	friend class C4GroupEntry;
-#else
 	DIR *d;
 	dirent *ent;
-#endif
 };
 
 bool ReadFileLine(FILE *fhnd, char *tobuf, int maxlen);

@@ -17,10 +17,6 @@
 
 #include "C4Attributes.h"
 
-#ifdef _WIN32
-#include "C4WinRT.h"
-#endif
-
 #include "StdSync.h"
 
 #include <atomic>
@@ -37,17 +33,9 @@ namespace C4Task
 {
 
 class CancelledException : public std::exception
-#ifdef _WIN32
-	, public winrt::hresult_canceled
-#endif
 {
 public:
 	CancelledException() = default;
-
-#ifdef _WIN32
-	CancelledException(const winrt::hresult_canceled &e) : hresult_canceled{e} {}
-	CancelledException(winrt::hresult_canceled &&e) : hresult_canceled{std::move(e)} {}
-#endif
 
 public:
 	const char *what() const noexcept override { return "Cancelled"; }
@@ -272,9 +260,6 @@ inline PromiseAwaiterMarker GetPromise()
 }
 
 class CancellablePromise
-#ifdef _WIN32
-	: public winrt::cancellable_promise
-#endif
 {
 public:
 	class CancellationToken
@@ -315,20 +300,9 @@ private:
 	};
 
 public:
-#ifdef _WIN32
-	CancellablePromise()
-	{
-		enable_cancellation_propagation(true);
-	}
-#endif
 
 	void Cancel()
 	{
-#ifdef _WIN32
-		cancelled.store(true, std::memory_order_release);
-		cancel();
-#else
-
 		const auto callback = cancellationCallback.exchange(CancelledSentinel, std::memory_order_acq_rel);
 
 		if (callback && callback != CancelledSentinel)
@@ -345,24 +319,16 @@ public:
 
 			callback(cancellationArgument);
 		}
-#endif
 	}
 
 	void SetCancellationCallback(void(*const callback)(void *), void *const argument) noexcept
 	{
-#ifdef _WIN32
-		set_canceller(callback, argument);
-#else
 		cancellationArgument = argument;
 		cancellationCallback.store(callback, std::memory_order_release);
-#endif
 	}
 
 	void ResetCancellationCallback() noexcept
 	{
-#ifdef _WIN32
-		revoke_canceller();
-#else
 		auto callback = cancellationCallback.load(std::memory_order_acquire);
 
 		do
@@ -373,17 +339,12 @@ public:
 			}
 		}
 		while (!cancellationCallback.compare_exchange_weak(callback, nullptr, std::memory_order_release));
-#endif
 	}
 
 	bool IsCancelled() const noexcept
 	{
-#ifdef _WIN32
-		return cancelled.load(std::memory_order_acquire);
-#else
 		const auto callback = cancellationCallback.load(std::memory_order_acquire);
 		return callback == CancelledSentinel;
-#endif
 	}
 
 	CancellationToken await_transform(const CancellationTokenMarker) noexcept
@@ -396,29 +357,20 @@ public:
 		return {*this};
 	}
 
-#ifdef _WIN32
-private:
-	std::atomic_bool cancelled{false};
-#else
 public:
 	static inline const auto CancelledSentinel = std::bit_cast<void(*)(void *)>(reinterpret_cast<void *>(0x02));
 
 protected:
 	std::atomic<void(*)(void *)> cancellationCallback{nullptr};
 	void *cancellationArgument{nullptr};
-#endif
 };
 
 template<typename Class>
 class CancellableAwaiter
-#ifdef _WIN32
-	: public winrt::cancellable_awaiter<Class>
-#endif
 {
 public:
 	CancellableAwaiter() noexcept = default;
 
-#ifndef _WIN32
 	~CancellableAwaiter() noexcept
 	{
 		if (promise)
@@ -426,12 +378,10 @@ public:
 			promise->ResetCancellationCallback();
 		}
 	}
-#endif
 
 	CancellableAwaiter(const CancellableAwaiter &) noexcept = delete;
 	CancellableAwaiter &operator=(const CancellableAwaiter &) noexcept = delete;
 
-#ifndef _WIN32
 	CancellableAwaiter(CancellableAwaiter &&other) noexcept : promise{std::exchange(other.promise, nullptr)} {}
 
 	CancellableAwaiter &operator=(CancellableAwaiter &&other) noexcept
@@ -439,34 +389,20 @@ public:
 		promise = std::exchange(other.promise, nullptr);
 		return *this;
 	}
-#endif
 
 public:
 	template<typename T>
 	void SetCancellablePromise(const std::coroutine_handle<T> handle)
 	{
-#ifdef _WIN32
-		winrt::cancellable_awaiter<Class>::set_cancellable_promise_from_handle(handle);
-#else
 		if constexpr (std::derived_from<T, CancellablePromise>)
 		{
 			promise = &handle.promise();
 			static_cast<Class *>(this)->SetupCancellation(promise);
 		}
-#endif
 	}
-
-#ifdef _WIN32
-	void enable_cancellation(winrt::cancellable_promise *const promise)
-	{
-		static_cast<Class *>(this)->SetupCancellation(static_cast<CancellablePromise *>(promise));
-	}
-#endif
 
 private:
-#ifndef _WIN32
 	CancellablePromise *promise{nullptr};
-#endif
 };
 
 struct PromiseTraitsDefault
@@ -534,10 +470,8 @@ struct Promise : CancellablePromise
 	{
 		std::exception_ptr ptr{std::current_exception()};
 
-#ifndef _WIN32
 		if constexpr (PromiseTraits::TerminateOnException)
 		{
-#endif
 			try
 			{
 				std::rethrow_exception(ptr);
@@ -546,12 +480,6 @@ struct Promise : CancellablePromise
 			{
 				SetException(ptr);
 			}
-#ifdef _WIN32
-			catch (const winrt::hresult_canceled &e)
-			{
-				SetException(std::make_exception_ptr(CancelledException{e}));
-			}
-#endif
 			catch (...)
 			{
 				if constexpr (PromiseTraits::TerminateOnException)
@@ -563,13 +491,11 @@ struct Promise : CancellablePromise
 					SetException(ptr);
 				}
 			}
-#ifndef _WIN32
 		}
 		else
 		{
 			SetException(ptr);
 		}
-#endif
 	}
 
 	template<typename Awaiter>
@@ -843,7 +769,6 @@ public:
 		void unhandled_exception() const noexcept { std::terminate(); }
 	};
 };
-
 }
 
 template<template<typename, typename, typename> typename Task, typename T, typename TaskTraits, typename PromiseTraits, typename... Args> requires std::derived_from<Task<T, TaskTraits, PromiseTraits>, C4Task::Task<T, TaskTraits, PromiseTraits>> && (!std::same_as<T, void>)

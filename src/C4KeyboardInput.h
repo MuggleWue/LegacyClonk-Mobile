@@ -35,8 +35,7 @@ enum C4KeyScope
 	KEYSCOPE_Control    = 1,   // player control (e.g. NUM1 to move left on keypad control)
 	KEYSCOPE_Gui        = 2,   // keys used to manipulate GUI elements (e.g. Tab to cycle through controls)
 	KEYSCOPE_Fullscreen = 4,   // generic fullscreen-only keys (e.g. F9 for screenshot)
-	KEYSCOPE_Console    = 8,   // generic console-mode only keys (e.g. Space to switch edit cursor)
-	KEYSCOPE_Generic    = 16,  // generic keys available in fullscreen and console mode outside GUI (e.g. F1 for music on/off)
+	KEYSCOPE_Generic    = 16,  // generic keys available outside GUI (e.g. F1 for music on/off)
 	KEYSCOPE_FullSMenu  = 32,  // fullscreen menu control. If fullscreen menu is active, this disables viewport controls (e.g. Return to close player join menu)
 	KEYSCOPE_FilmView   = 64,  // ownerless viewport scrolling in film mode, player switching, etc. (e.g. Enter to switch to next player)
 	KEYSCOPE_FreeView   = 128, // ownerless viewport scrolling, player switching, etc. (e.g. arrow left to scroll left in view)
@@ -124,12 +123,6 @@ inline bool Key_IsGamepadAxisHigh(C4KeyCode key)
 {
 	return !!(key & 1);
 }
-
-#ifdef _WIN32
-#define TOUPPERIFX11(key) (key)
-#else
-#define TOUPPERIFX11(key) C4Strings::ToUpper(key)
-#endif
 
 enum C4KeyShiftState
 {
