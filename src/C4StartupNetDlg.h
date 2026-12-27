@@ -154,7 +154,7 @@ private:
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet, *btnRecord; // right side buttons
 	C4GUI::Button *btnJoin, *btnRefresh, *btnReport;
 	C4GUI::Edit *pJoinAddressEdt;
-	class C4ChatControl *pChatCtrl;
+	class C4ChatControl *pChatCtrl{nullptr}; // only if there is a chat
 	C4GUI::WoodenLabel *pChatTitleLabel;
 	C4StartupNetListEntry *pLocalNetwork{nullptr}; // state of the search in the local network
 	C4StartupNetListEntry *pMasterserverClient; // set if masterserver query is enabled: Checks clonk.de for new games

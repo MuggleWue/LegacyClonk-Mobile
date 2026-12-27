@@ -28,7 +28,13 @@ For a bug, these details help me:
 
 ### Somebody insults me or uses an offensive name. What can I do?
 
-Leave the game and write to me at the address above about what happened. A screenshot helps me.
+You can block and report players:
+
+- In the lobby, hold your finger on the name and choose Block or Report.
+- During the game, open the network overview. Next to each name, there is a button for both.
+- To report a game in the list, select it and tap Report.
+
+You can unblock players under Options > Network. You can also write to me directly at the address above.
 
 ### How do I delete my data?
 

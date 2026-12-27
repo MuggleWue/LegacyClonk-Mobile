@@ -23,6 +23,32 @@ The engine can still be built on Linux and macOS, but only to develop and test i
 
 These builds are not published. The CI (`.github/workflows/ci.yml`) builds them for every pull request and starts the server.
 
+## Network games
+
+### Playing in the same Wi-Fi
+
+Devices in the same Wi-Fi or local network can play together, also without internet: one player chooses Network > Wi-Fi game, the others see the game under Network and join it.
+Android, iPhone, iPad and Sailfish OS can play together. All devices need the same engine version (the one with four numbers); games of other versions are listed, but cannot be joined.
+
+If no game is found, check that the devices are not in a guest network and that a firewall does not block UDP port 11114 (search) and the ports 11111 to 11113 (game). The ports can be changed in Options > Network.
+iPhone and iPad ask once whether the app may find devices on the local network. This can be changed later in the settings of the system under Privacy & Security > Local Network.
+
+Games on the internet, the league and the public chat are only available on Android and Sailfish OS. The app for iPhone and iPad plays in the local network only and contacts no servers.
+
+### Safety
+
+The connection is not encrypted: others in the same network can read chat messages and the password of a game. Do not use a password that you also use elsewhere.
+
+Offensive words in the chat, in names and in game titles are replaced by asterisks (German and English word list in `src/C4WordFilter.cpp`).
+Players can be blocked and reported: hold the finger on their name in the lobby, or use the buttons in the network list during the game. Blocked players stay blocked in later games. Their messages and games are hidden, and they cannot join games of the player who has blocked them. Options > Network shows the list.
+To recognize them, each app gives itself a random number that it shows to the other devices.
+A report opens the mail app with a prepared message to the publisher, as there is no server for it.
+Games on the internet are listed and published only after the player has agreed to a few rules. `src/C4Moderation.h` is the place to start in the code.
+
+On iOS and macOS, the checksums come from Apple's CommonCrypto, so that the app contains no encryption of its own.
+
+New texts belong in `planet/Mobile.c4g`. `planet/System.c4g` has to stay the same as in LegacyClonk, because only devices with the same content can play together.
+
 ## Test build
 
 You need CMake, Ninja and **g++ ≥ 15.1** (Linux) or the **open source clang++ ≥ 22.1** (macOS: `brew install llvm@22 ninja`).
