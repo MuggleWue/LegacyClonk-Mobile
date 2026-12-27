@@ -74,6 +74,11 @@ The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.
 
 The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).
 
+## Music and sounds
+
+The apps play music and sounds with SDL2_mixer. On iOS they follow the silent mode and leave the music of other apps alone, on Sailfish OS the volume keys control them, and in the background they pause.
+MIDI music of the game content is replaced by recordings when an app is packed, see [tools/music](tools/music/README.md).
+
 ## Support page and privacy policy
 
 The app stores link to a support page with the imprint and to a privacy policy, both in German and English.
