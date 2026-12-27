@@ -1,0 +1,133 @@
+# Handwritten texts of the help. | starts a new line.
+
+[Category_Basics]
+Name=Basics
+
+[Basics_Controls]
+Name=Controls
+Text=You control a Clonk. It can walk, jump, climb, swim and dig, and it carries things around.||The left side of the screen is the movement side: drag there to move the Clonk. The right side is the action side: dig, throw and use things there. Swap the sides in Options > Touch.||Practise all gestures in the lesson "Practise touch controls" under Learn.
+
+[Basics_Health]
+Name=Health and Breath
+Text=Every Clonk has energy. Falls, attacks, fire, acid and lava cost energy. When it is used up, the Clonk dies.||Food restores energy. In your home base, a Clonk recovers by itself as long as you have gold.||Under water, a Clonk runs out of breath. Come up in time.
+
+[Basics_Digging]
+Name=Digging and Mining
+Text=Clonks dig through soft ground such as earth and sand with their hands. This also uncovers things that are buried.||Hard ground such as rock, ore or gold needs explosives. You can collect the chunks and sell them.
+
+[Basics_Crafting]
+Name=Building
+Text=A construction kit lets you build structures: take it in your hand, tap the action side and choose a structure. Then bring the building material to the site and tap the movement side there to let your Clonk go on building.||The help lists the material needed for every structure. Each round decides which structures you may build.
+
+[Basics_Trade]
+Name=Trade
+Text=A structure with your flag is your home base. There you buy things and hire new Clonks. You sell gold and other finds there, too.||Go inside and tap the tiles at the bottom of the screen to open the menu for buying or selling.
+
+[Basics_Energy]
+Name=Energy
+Text=Many structures need energy. Wind generators, power plants and other structures produce it. Connect producers and consumers with a line kit.||The output of a wind generator depends on the wind. A power plant burns coal, wood or oil.
+
+[Basics_Crew]
+Name=Crew
+Text=You often control several Clonks. The number at the top right shows how many you have. Tap it to switch to the next Clonk.||Clonks gain experience and rise in rank. They stay with your player and become stronger over time.
+
+[Basics_Combat]
+Name=Fighting
+Text=When hostile Clonks meet, they fight by themselves. From afar, attack with flints, bow and arrow or spears. Even a thrown rock hurts.||Armour and shields protect you.
+
+[Basics_Fire]
+Name=Fire and Explosives
+Text=Wood, oil, plants and many structures can burn. Fire spreads to things nearby. Water puts it out, so a burning Clonk should jump into water.||Flints explode on impact, T-flints and bombs after a short time. Keep your distance!
+
+[Basics_Magic]
+Name=Casting Spells
+Text=Mages cast spells. Tap the action side while the mage has nothing in their hands, and choose a spell.||Spells cost magic energy. It recharges at a magic tower, for example.
+
+[Basics_Safety]
+Name=Safety When Playing with Others
+Text=Offensive words in the chat, in names and in titles of games only appear as asterisks.||If somebody bothers you, you can block or report the player. Hold your finger on their name in the lobby. During the game, open "Network" in the menu: next to each name there is a button for blocking and one for reporting.||You no longer see messages and games of blocked players, and they cannot join your games. Unblock them in Options > Network.||A report is sent as an email to the publisher of the app. Report a game in the list with the "Report" button.||Do not share personal data.
+
+[Category_Touch]
+Name=Gestures
+
+[Touch_Walk]
+Name=Walking
+Text=Put your thumb on the movement side and drag it sideways. The Clonk walks in this direction until you let go. Drag the other way to turn round.
+
+[Touch_Jump]
+Name=Jumping
+Text=Drag up on the movement side to jump. Drag diagonally to jump in that direction.||You can also tap the button with the arrow on the action side. This way, you walk with one thumb and jump with the other. Switch the button on and off in Options > Touch.
+
+[Touch_Climb]
+Name=Climbing
+Text=Walk against a steep wall and the Clonk holds on to it. Now drag up or down on the movement side to climb. On ceilings, the Clonk moves along hand over hand.||Drag away from the wall to let go, or down when hanging from a ceiling.
+
+[Touch_Interact]
+Name=Entering and Grabbing
+Text=Tap the movement side to interact with something nearby: enter or leave a structure, grab or let go of a lorry, or go on building at a construction site.||Drag on the movement side to push a lorry that you hold.
+
+[Touch_Use]
+Name=Using
+Text=Tap the action side to use the item in your hand, for example the construction kit or a loaf of bread. With empty hands, the Clonk chops the tree it stands in front of.||In a structure and at a lorry, a tap puts something in or takes something out.||Tap an item at the top left to take it in the hand.
+
+[Touch_Dig]
+Name=Digging
+Text=Hold a finger on the action side. The Clonk digs until you let go.
+
+[Touch_Steer]
+Name=Steering While Digging
+Text=Hold one thumb on the action side to make the Clonk dig. Set the direction with your other thumb on the movement side, just like walking. This way, you dig tunnels that go up or down.
+
+[Touch_Throw]
+Name=Throwing
+Text=Swipe quickly across the action side. The Clonk throws the item in its hand in the direction of the swipe. It does not matter where on the action side you swipe.||Swipe briskly and let go at once. If the finger rests, the Clonk digs instead of throwing. While climbing and swimming, it only drops the item.
+
+[Touch_Drop]
+Name=Putting Down
+Text=Swipe down quickly on the action side. The Clonk puts down the item in its hand instead of throwing it.
+
+[Touch_Commands]
+Name=Tiles at the Bottom
+Text=The tiles show what your Clonk can do right now: enter a structure, buy something, control a vehicle or cast a spell. Tap a tile to do it. Hold it to read what it does.||You can also open the additional menu of the Clonk by tapping with two fingers at the same time.
+
+[Touch_Words]
+Name=Key Names in Game Texts
+Text=Some texts in the game name the keys of the classic controls. This is how to do it with your fingers:||Up, down, left, right: drag in that direction on the movement side. For a double press, drag twice in quick succession.||Throw: swipe quickly across the action side. In a structure and at a vehicle, tap the action side instead.||Dig: hold a finger on the action side.||Double dig: tap the action side. If your Clonk is holding on to a vehicle, tap the matching tile at the bottom.||Special: tap with two fingers at the same time.
+
+[Touch_View]
+Name=View
+Text=Put two fingers down at the same time. Spread them to get closer, and pinch them to see more. Drag both in the same direction to move the view. As soon as you control the Clonk, the view follows it again.
+
+[Touch_Menu]
+Name=Player Menu
+Text=Tap anywhere with three fingers at the same time. The player menu opens. Save, change options and end the round there. The button at the top right opens this menu, too.
+
+[Category_Animals]
+Name=Bestiary
+
+[Category_Structures]
+Name=Structures
+
+[Category_Vehicles]
+Name=Vehicles
+
+[Category_Weapons]
+Name=Weapons
+
+[Category_Items]
+Name=Items
+
+[Category_Materials]
+Name=Materials
+
+[Category_Food]
+Name=Food
+
+[Category_Plants]
+Name=Plants
+
+[Category_Magic]
+Name=Spells
+
+[Category_Rules]
+Name=Goals and Rules

@@ -17,6 +17,7 @@
 
 // Startup screen for non-parameterized engine start (stub)
 
+#include "C4HelpDlg.h"
 #include "C4GuiResource.h"
 #include <C4StartupMainDlg.h>
 #include <C4Version.h>
@@ -68,7 +69,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr) // create w/o title
 		addCard(StartupSymbol::Play, LoadResStr(C4ResStrTableKey::IDS_BTN_LOCALGAME), LoadResStr(C4ResStrTableKey::IDS_NAV_PLAY_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true),
 		addCard(StartupSymbol::Learn, LoadResStr(C4ResStrTableKey::IDS_NAV_LEARN), LoadResStr(C4ResStrTableKey::IDS_NAV_LEARN_DESC), [this] { OnLearnBtn(); }),
 		addCard(StartupSymbol::Network, LoadResStr(C4ResStrTableKey::IDS_BTN_NETWORKGAME), LoadResStrChoice(C4ConfigNetwork::InternetGames, C4ResStrTableKey::IDS_NAV_NETWORK_DESC, C4ResStrTableKey::IDS_NAV_NETWORK_LOCAL_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }),
-		addCard(StartupSymbol::Book, LoadResStr(C4ResStrTableKey::IDS_DLG_HELP), LoadResStr(C4ResStrTableKey::IDS_NAV_HELP_DESC), [] { })
+		addCard(StartupSymbol::Book, LoadResStr(C4ResStrTableKey::IDS_DLG_HELP), LoadResStr(C4ResStrTableKey::IDS_NAV_HELP_DESC), [] { C4HelpDlg::Toggle(); })
 	};
 	pStartButton = cards.front();
 	// titles of the same size, so that the widest one fits
@@ -130,7 +131,7 @@ void C4StartupMainDlg::DrawElement(C4FacetEx &cgo)
 	Base::DrawElement(cgo);
 	Game.GraphicsResource.fctLogo.DrawX(cgo.Surface, cgo.TargetX + rcLogo.x, cgo.TargetY + rcLogo.y, rcLogo.Wdt, rcLogo.Hgt);
 	CStdFont &font{C4GUI::GetRes()->TextFont};
-	lpDDraw->TextOut(LoadResStr(C4ResStrTableKey::IDS_DLG_VERSION, C4VERSION).c_str(), font, 0.85f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
+	lpDDraw->TextOut(LoadResStr(C4ResStrTableKey::IDS_DLG_VERSION, C4RELEASE).c_str(), font, 0.85f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,
 		cgo.TargetY + rcBounds.Hgt - GetMarginBottom() - font.GetLineHeight() - 14, 0xd0ffffff, ALeft, true);
 	CStdFont &trademarkFont{C4GUI::GetRes()->MiniFont};
 	lpDDraw->TextOut(FANPROJECTTEXT "   " TRADEMARKTEXT, trademarkFont, 0.8f, cgo.Surface, cgo.TargetX + GetMarginLeft() + 4,

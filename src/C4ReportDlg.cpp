@@ -30,6 +30,7 @@
 #include <ctime>
 #include <format>
 #include <utility>
+#include "C4GuiDesign.h"
 
 namespace
 {
@@ -75,8 +76,8 @@ namespace
 		{
 			const std::int32_t x{cgo.TargetX + rcBounds.x}, y{cgo.TargetY + rcBounds.y};
 			const bool focused{HasDrawFocus() || fMouseOver};
-			lpDDraw->DrawBoxDw(cgo.Surface, x, y, x + rcBounds.Wdt - 1, y + rcBounds.Hgt - 1, IsHighlighted() || fDown ? 0x40c08000 : 0x80000000);
-			lpDDraw->DrawFrameDw(cgo.Surface, x, y, x + rcBounds.Wdt - 1, y + rcBounds.Hgt - 1, IsHighlighted() || focused ? 0x00ffc040 : 0x80ffffff);
+			const bool highlighted{IsHighlighted() || fDown};
+			C4GUI::MenuDesign::DrawInset(cgo.Surface, x, y, rcBounds.Wdt, rcBounds.Hgt, highlighted ? C4GUI::MenuDesign::Selection : C4GUI::MenuDesign::ButtonSecondary, highlighted || focused ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::Stroke);
 
 			CStdFont &font{C4GUI::GetRes()->TextFont};
 			const auto draw = [&](const char *const text, const float textX, const std::int32_t room, const std::uint32_t color, const int align)

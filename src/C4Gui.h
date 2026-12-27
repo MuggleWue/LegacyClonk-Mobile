@@ -504,6 +504,7 @@ public:
 		if ((pContextHandler = pNewHd)) pNewHd->Ref();
 	}
 
+	void DrawPanel(C4FacetEx &cgo); // background for lists and texts
 	virtual ContextHandler *GetContextHandler(); // get context handler to be used (own or parent)
 
 	friend class Container; friend class TextWindow; friend class ListBox;

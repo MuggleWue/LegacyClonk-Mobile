@@ -638,7 +638,7 @@ CStdFont *GroupBox::GetTitleFont() const
 void GroupBox::DrawElement(C4FacetEx &cgo)
 {
 	const float x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
-	MenuDesign::DrawInset(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
+	DrawPanel(cgo);
 	if (HasTitle())
 	{
 		lpDDraw->TextOut(sTitle.getData(), *GetTitleFont(), 1.0f, cgo.Surface, static_cast<int>(x0) + 12, static_cast<int>(y0) + 6, MenuDesign::TextColor(dwTitleClr));

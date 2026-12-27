@@ -29,6 +29,7 @@
 #include <C4Wrappers.h>
 #include <C4Log.h>
 #include <C4GamePadCon.h>
+#include "C4GuiDesign.h"
 
 namespace C4GUI
 {
@@ -293,6 +294,16 @@ void Element::ClientPos2ScreenPos(int32_t &riX, int32_t &riY)
 	}
 	// apply own offset
 	riX += rcBounds.x; riY += rcBounds.y;
+}
+
+void Element::DrawPanel(C4FacetEx &cgo)
+{
+	const float x{static_cast<float>(cgo.TargetX + rcBounds.x)}, y{static_cast<float>(cgo.TargetY + rcBounds.y)};
+	// Dialogs are glass already, but full screens show a picture that needs to be blurred.
+	if (dynamic_cast<FullscreenDialog *>(GetDlg()))
+		MenuDesign::DrawGlass(cgo.Surface, x, y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::Panel, MenuDesign::Stroke, 12.0f);
+	else
+		MenuDesign::DrawInset(cgo.Surface, x, y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
 }
 
 void Element::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam)

@@ -542,7 +542,7 @@ void TextWindow::UpdateSize()
 void TextWindow::DrawElement(C4FacetEx &cgo)
 {
 	if (fDrawBackground || fDrawFrame)
-		MenuDesign::DrawInset(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
+		DrawPanel(cgo);
 }
 
 void TextWindow::ElementSizeChanged(Element *pOfElement)

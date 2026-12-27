@@ -33,6 +33,7 @@
 #include "C4PlayerInfoListBox.h"
 
 #include <format>
+#include "C4GuiDesign.h"
 
 namespace C4GameLobby
 {
@@ -137,6 +138,9 @@ void ScenDesc::Deactivate()
 
 // MainDlg
 
+// The buttons for the pages at the right
+static constexpr int32_t TabButtonSize{38};
+
 MainDlg::MainDlg(bool fHost)
 	: C4GUI::FullscreenDialog(!Game.Parameters.ScenarioTitle ?
 	LoadResStr(C4ResStrTableKey::IDS_DLG_LOBBY) :
@@ -158,9 +162,9 @@ MainDlg::MainDlg(bool fHost)
 	{
 		// normal dlg
 		iIndentX1 = 10;   // lower button area
-		iIndentX2 = 20;   // center area (chat)
+		iIndentX2 = 10;   // center area (chat)
 		iIndentX3 = 5;    // client/player list
-		iClientListWdt = GetClientRect().Wdt / 3;
+		iClientListWdt = GetClientRect().Wdt * 2 / 5;
 	}
 	else
 	{
@@ -173,8 +177,8 @@ MainDlg::MainDlg(bool fHost)
 	if (GetClientRect().Hgt > 320)
 	{
 		// normal dlg
-		iIndentY1 = 16;    // lower button area
-		iIndentY2 = 20;    // status bar offset
+		iIndentY1 = C4GUI::MenuDesign::IsCompact() ? 4 : 12; // lower button area
+		iIndentY2 = 4;     // status bar offset
 		iIndentY3 = 8;     // center area (chat)
 		iIndentY4 = 8;     // client/player list
 	}
@@ -197,13 +201,13 @@ MainDlg::MainDlg(bool fHost)
 	C4GUI::ComponentAligner caBottom(caMain.GetFromBottom(C4GUI_ButtonHgt + iIndentY1 * 2), iIndentX1, iIndentY1);
 	// add buttons
 	C4GUI::CallbackButton<MainDlg> *btnExit;
-	btnExit = new C4GUI::CallbackButton<MainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), caBottom.GetFromLeft(100), &MainDlg::OnExitBtn);
+	btnExit = new C4GUI::CallbackButton<MainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), caBottom.GetFromLeft(130), &MainDlg::OnExitBtn);
 	if (fHost)
 	{
-		btnRun = new C4GUI::CallbackButton<MainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_GAMEGO), caBottom.GetFromRight(100), &MainDlg::OnRunBtn);
+		btnRun = new C4GUI::CallbackButton<MainDlg>(LoadResStr(C4ResStrTableKey::IDS_DLG_GAMEGO), caBottom.GetFromRight(130), &MainDlg::OnRunBtn);
 	}
 
-	checkReady = new C4GUI::CheckBox(caBottom.GetFromRight(110), LoadResStr(C4ResStrTableKey::IDS_DLG_READY), false);
+	checkReady = new C4GUI::CheckBox(caBottom.GetFromRight(130), LoadResStr(C4ResStrTableKey::IDS_DLG_READY), false);
 	checkReady->SetOnChecked(new C4GUI::CallbackHandler<MainDlg>(this, &MainDlg::OnReadyCheck));
 
 	if (!fHost)
@@ -214,7 +218,7 @@ MainDlg::MainDlg(bool fHost)
 
 	// players / ressources sidebar
 	C4GUI::ComponentAligner caRight(caMain.GetFromRight(iClientListWdt), iIndentX3, iIndentY4);
-	pRightTabLbl = new C4GUI::WoodenLabel("", caRight.GetFromTop(C4GUI::WoodenLabel::GetDefaultHeight(&(C4GUI::GetRes()->TextFont))), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont, ALeft);
+	pRightTabLbl = new C4GUI::WoodenLabel("", caRight.GetFromTop(TabButtonSize + 4), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont, ALeft);
 	caRight.ExpandTop(iIndentY4 * 2 + 1); // undo margin, so client list is located directly under label
 	pRightTab = new C4GUI::Tabular(caRight.GetAll(), C4GUI::Tabular::tbNone);
 	C4GUI::Tabular::Sheet *pPlayerSheet = pRightTab->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYERS, -1, -1).c_str());
@@ -254,13 +258,13 @@ MainDlg::MainDlg(bool fHost)
 	bool fHasChat = C4ChatDlg::IsChatActive();
 	int32_t iBtnNum = 4 + fHasTeams + fHasChat;
 	if (fHasTeams)
-		btnTeams = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Team, pRightTabLbl->GetToprightCornerRect(16, 16, 4, 4, --iBtnNum), pPlayerSheet->GetHotkey(), &MainDlg::OnTabTeams);
-	btnPlayers   = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Player,   pRightTabLbl->GetToprightCornerRect(16, 16, 4, 4, --iBtnNum), pPlayerSheet->GetHotkey(),  &MainDlg::OnTabPlayers);
-	btnResources = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Resource, pRightTabLbl->GetToprightCornerRect(16, 16, 4, 4, --iBtnNum), pResSheet->GetHotkey(),     &MainDlg::OnTabRes);
-	btnOptions   = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Options,  pRightTabLbl->GetToprightCornerRect(16, 16, 4, 4, --iBtnNum), pOptionsSheet->GetHotkey(), &MainDlg::OnTabOptions);
-	btnScenario  = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Gfx,      pRightTabLbl->GetToprightCornerRect(16, 16, 4, 4, --iBtnNum), pOptionsSheet->GetHotkey(), &MainDlg::OnTabScenario);
+		btnTeams = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Team, pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pPlayerSheet->GetHotkey(), &MainDlg::OnTabTeams);
+	btnPlayers   = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Player,   pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pPlayerSheet->GetHotkey(),  &MainDlg::OnTabPlayers);
+	btnResources = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Resource, pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pResSheet->GetHotkey(),     &MainDlg::OnTabRes);
+	btnOptions   = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Options,  pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pOptionsSheet->GetHotkey(), &MainDlg::OnTabOptions);
+	btnScenario  = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Gfx,      pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pOptionsSheet->GetHotkey(), &MainDlg::OnTabScenario);
 	if (fHasChat)
-		btnChat = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, pRightTabLbl->GetToprightCornerRect(16, 16, 4, 4, --iBtnNum), 0 /* 2do*/, &MainDlg::OnBtnChat);
+		btnChat = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Ex_Chat, pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), 0 /* 2do*/, &MainDlg::OnBtnChat);
 
 	// update labels and tooltips for player list
 	UpdateRightTab();
@@ -269,7 +273,7 @@ MainDlg::MainDlg(bool fHost)
 	C4GUI::ComponentAligner caCenter(caMain.GetAll(), iIndentX2, iIndentY3);
 	// chat input box
 	C4GUI::ComponentAligner caChat(caCenter.GetFromBottom(C4GUI::Edit::GetDefaultEditHeight()), 0, 0);
-	pLbl = new C4GUI::WoodenLabel(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT), caChat.GetFromLeft(40), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont);
+	pLbl = new C4GUI::WoodenLabel(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT), caChat.GetFromLeft(C4GUI::GetRes()->TextFont.GetTextWidth(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT)) + 16), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont);
 	pEdt = new C4GUI::CallbackEdit<MainDlg>(caChat.GetAll(), this, &MainDlg::OnChatInput);
 	pEdt->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CHAT)); pLbl->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CHAT));
 	pLbl->SetClickFocusControl(pEdt);

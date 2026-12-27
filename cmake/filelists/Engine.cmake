@@ -158,6 +158,14 @@ src/C4MessageBoard.cpp
 src/C4MessageBoard.h
 src/C4MessageInput.cpp
 src/C4MessageInput.h
+src/C4HelpContent.cpp
+src/C4HelpContent.h
+src/C4HelpDlg.cpp
+src/C4HelpDlg.h
+src/C4HelpScene.cpp
+src/C4HelpScene.h
+src/C4HelpSceneView.cpp
+src/C4HelpSceneView.h
 src/C4Mobile.cpp
 src/C4Mobile.h
 src/C4TouchGestures.cpp

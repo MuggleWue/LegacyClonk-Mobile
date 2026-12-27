@@ -99,7 +99,7 @@ ListBox::~ListBox()
 void ListBox::DrawElement(C4FacetEx &cgo)
 {
 	if (fDrawBackground || fDrawBorder)
-		MenuDesign::DrawInset(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, 12.0f);
+		DrawPanel(cgo);
 	// listbox bg: mark selected item
 	if (!pClientWindow) return;
 	if (pSelectedItem)

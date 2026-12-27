@@ -27,6 +27,7 @@
 #include <C4Object.h>
 
 #include <format>
+#include "C4HelpDlg.h"
 
 // C4MainMenu
 
@@ -695,6 +696,11 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 		if (!Game.Network.isHost())
 			AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_DISCONNECT), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Disconnect), "ActivateMenu:Client", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_TEXT_DISCONNECTTHEGAMEFROMTHES));
 	}
+	// Players of the network game: block, report, state of the connections
+	if (Game.Network.isEnabled())
+		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_DLG_NETWORK), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Client), "ActivateMenu:Network", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_DESC_NETWORKPLAYERS));
+	// Help
+	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_DLG_HELP), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Notify), "ActivateMenu:Help", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_DLGTIP_HELP));
 	// Surrender (player menu only)
 	if (pPlr)
 		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPSURRENDER), C4GUI::Icon::GetIconFacet(C4GUI::Ico_Surrender), "ActivateMenu:Surrender", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPSURRENDERINFO));
@@ -748,6 +754,12 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		if (SEqual(szCommand + 13, "TeamSel")) return pPlr ? pPlr->ActivateMenuTeamSelection(true) : false;
 		if (SEqual(szCommand + 13, "Surrender")) return ActivateSurrender(Player);
 		if (SEqual(szCommand + 13, "Observer")) return ActivateObserver();
+		if (SEqual(szCommand + 13, "Network")) return Game.Network.ToggleClientListDlg();
+		if (SEqual(szCommand + 13, "Help"))
+		{
+			C4HelpDlg::Toggle();
+			return true;
+		}
 	}
 	// JoinPlayer
 	if (SEqual2(szCommand, "JoinPlayer:"))
