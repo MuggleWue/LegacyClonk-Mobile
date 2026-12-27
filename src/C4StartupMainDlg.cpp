@@ -68,7 +68,7 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr) // create w/o title
 	const std::array cards{
 		addCard(StartupSymbol::Play, LoadResStr(C4ResStrTableKey::IDS_BTN_LOCALGAME), LoadResStr(C4ResStrTableKey::IDS_NAV_PLAY_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); }, true),
 		addCard(StartupSymbol::Learn, LoadResStr(C4ResStrTableKey::IDS_NAV_LEARN), LoadResStr(C4ResStrTableKey::IDS_NAV_LEARN_DESC), [this] { OnLearnBtn(); }),
-		addCard(StartupSymbol::Network, LoadResStr(C4ResStrTableKey::IDS_BTN_NETWORKGAME), LoadResStrChoice(C4Mobile::HasInternetGames, C4ResStrTableKey::IDS_NAV_NETWORK_DESC, C4ResStrTableKey::IDS_NAV_NETWORK_LOCAL_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }),
+		addCard(StartupSymbol::Network, LoadResStr(C4ResStrTableKey::IDS_BTN_NETWORKGAME), LoadResStrChoice(C4ConfigNetwork::InternetGames, C4ResStrTableKey::IDS_NAV_NETWORK_DESC, C4ResStrTableKey::IDS_NAV_NETWORK_LOCAL_DESC), [] { C4Startup::Get()->Navigate(C4Startup::SDID_NetJoin); }),
 		addCard(StartupSymbol::Book, LoadResStr(C4ResStrTableKey::IDS_DLG_HELP), LoadResStr(C4ResStrTableKey::IDS_NAV_HELP_DESC), [] { })
 	};
 	pStartButton = cards.front();

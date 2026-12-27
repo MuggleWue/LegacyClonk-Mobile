@@ -95,7 +95,7 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(AlwaysDebug,             "DebugMode",               false,         false, true));
 	pComp->Value(mkNamingAdapt(AllowScriptingInReplays, "AllowScriptingInReplays", false));
 
-	pComp->Value(mkNamingAdapt(s(RXFontName),        "FontName",             "Endeavour", false, true));
+	pComp->Value(mkNamingAdapt(s(RXFontName),        "FontName",             "Inter", false, true));
 	pComp->Value(mkNamingAdapt(RXFontSize,           "FontSize",             14,          false, true));
 	pComp->Value(mkNamingAdapt(GamepadEnabled,       "GamepadEnabled",       true));
 	pComp->Value(mkNamingAdapt(FirstStart,           "FirstStart",           true));

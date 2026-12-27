@@ -29,13 +29,6 @@ struct C4SafeInsets
 
 namespace C4Mobile
 {
-// There are no internet games on iPhone and iPad, only games in the same Wi-Fi.
-#ifdef LC_PLATFORM_IOS
-inline constexpr bool HasInternetGames{false};
-#else
-inline constexpr bool HasInternetGames{true};
-#endif
-
 // Pixels per density-independent point, as set by the system for the display
 float GetDisplayScale();
 // In logical units, like all positions in the menus
