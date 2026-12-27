@@ -25,6 +25,8 @@
 #include <cstdint>
 #include <vector>
 
+class C4Viewport;
+
 namespace C4GUI { class Element; }
 
 class C4TouchGestures

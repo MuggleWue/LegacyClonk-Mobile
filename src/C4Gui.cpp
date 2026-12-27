@@ -19,6 +19,7 @@
 // all generic classes that do not fit into other C4Gui*-files
 
 #include <C4GuiDialogs.h>
+#include "C4GuiListBox.h"
 #include "C4GuiResource.h"
 #include <C4Gui.h>
 
