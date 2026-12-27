@@ -21,8 +21,6 @@
 
 namespace C4GUI
 {
-class DialogWindow;
-
 // a dialog
 class Dialog : public Window
 {
@@ -42,14 +40,9 @@ protected:
 	bool fDelOnClose; // auto-delete when closing
 	StdStrBuf TitleString;
 	bool fViewportDlg; // set in ctor: if true, dlg is not independent, but drawn ad controlled within viewports
-	DialogWindow *pWindow; // window in console mode
-	CStdGLCtx *pCtx; // rendering context for OpenGL
 	FrameDecoration *pFrameDeco;
 
-	bool CreateConsoleWindow();
-	void DestroyConsoleWindow();
-
-	virtual void UpdateSize() override; // called when own size changed - update assigned pWindow
+	virtual void UpdateSize() override; // called when own size changed
 
 public:
 	Dialog(int32_t iWdt, int32_t iHgt, const char *szTitle, bool fViewportDlg);

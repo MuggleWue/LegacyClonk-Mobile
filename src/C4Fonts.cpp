@@ -62,40 +62,7 @@ bool C4VectorFont::Init(const char *szFacename, int32_t iSize, uint32_t dwWeight
 {
 	// name by face
 	Name.Copy(szFacename);
-#if defined(_WIN32) && defined(HAVE_FREETYPE)
-	// Win32 using freetype: Load TrueType-data from WinGDI into Data-buffer to be used by FreeType
-	bool fSuccess = false;
-	HDC hDC = ::CreateCompatibleDC(nullptr);
-	if (hDC)
-	{
-		HFONT hFont = ::CreateFontA(iSize, 0, 0, 0, dwWeight, FALSE,
-			FALSE, FALSE, C4Config::GetCharsetCode(szCharSet), OUT_DEFAULT_PRECIS,
-			CLIP_DEFAULT_PRECIS, 5,
-			VARIABLE_PITCH, szFacename);
-		if (hFont)
-		{
-			SelectObject(hDC, hFont);
-			uint32_t dwTTFSize = ::GetFontData(hDC, 0, 0, nullptr, 0);
-			if (dwTTFSize && dwTTFSize != GDI_ERROR)
-			{
-				Data.SetSize(dwTTFSize);
-				uint32_t dwRealTTFSize = ::GetFontData(hDC, 0, 0, Data.getMData(), dwTTFSize);
-				if (dwRealTTFSize == dwTTFSize)
-				{
-					fSuccess = true;
-				}
-				else
-					Data.Clear();
-			}
-			DeleteObject(hFont);
-		}
-		DeleteDC(hDC);
-	}
-	if (!fSuccess) return false;
-#else
-	// otherwise, just assume that font can be created by face name
-#endif
-	// success
+	// just assume that font can be created by face name
 	return true;
 }
 

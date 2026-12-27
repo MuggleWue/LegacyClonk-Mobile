@@ -18,8 +18,6 @@
 
 #pragma once
 
-#include "C4Windows.h"
-
 #include <atomic>
 #include <array>
 #include <limits>
@@ -27,18 +25,15 @@
 #include <chrono>
 #include <condition_variable>
 
-#ifndef _WIN32
 #include <ranges>
 #include <span>
 
 #include <poll.h>
-#endif
 
 namespace StdSync
 {
 	static inline constexpr auto Infinite = std::numeric_limits<std::uint32_t>::max();
 
-#ifndef _WIN32
 	template<typename T> requires std::ranges::contiguous_range<T> && std::ranges::sized_range<T>
 	int Poll(T &&fds, const std::uint32_t timeout) noexcept
 	{
@@ -56,7 +51,6 @@ namespace StdSync
 			return result;
 		}
 	}
-#endif
 }
 
 class CStdCSec
@@ -78,31 +72,15 @@ public:
 	CStdEvent(bool initialState = false);
 	~CStdEvent();
 
-#ifdef _WIN32
-private:
-	CStdEvent(bool initialState, bool manualReset);
-#endif
-
 public:
 	void Set();
 	void Reset();
 	bool WaitFor(std::uint32_t milliseconds);
 
-#ifdef _WIN32
-	HANDLE GetEvent() const { return event; }
-
-public:
-	static CStdEvent AutoReset(bool initialState = false);
-#else
 	int GetFD() const noexcept { return fd[0].load(std::memory_order_acquire); }
-#endif
 
 private:
-#ifdef _WIN32
-	HANDLE event;
-#else
 	std::array<std::atomic_int, 2> fd;
-#endif
 };
 
 class CStdLock

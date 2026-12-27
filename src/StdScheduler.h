@@ -21,12 +21,9 @@
 #include "Standard.h"
 #include "StdSync.h"
 
-// Events are Windows-specific
-#ifndef _WIN32
 #include <vector>
 
 #include <poll.h>
-#endif
 
 #include <thread>
 #include <unordered_set>
@@ -48,11 +45,7 @@ public:
 	virtual bool Execute(int iTimeout = -1) = 0;
 
 	// Signal for calling Execute()
-#ifdef _WIN32
-	virtual HANDLE GetEvent() { return 0; }
-#else
 	virtual void GetFDs(std::vector<pollfd> &fds) {}
-#endif
 
 	// Call Execute() after this time has elapsed (no garantuees regarding accuracy)
 	// -1 means no timeout (infinity).
@@ -70,17 +63,8 @@ private:
 	// Process list
 	std::unordered_set<StdSchedulerProc *> procs;
 
-
-#ifdef _WIN32
-	CStdEvent unblocker{CStdEvent::AutoReset()};
-
-	// Dummy lists (preserved to reduce allocs)
-	std::vector<HANDLE> eventHandles;
-	std::vector<StdSchedulerProc *> eventProcs;
-#else
 	CStdEvent unblocker;
 	std::vector<pollfd> fds{{.fd = unblocker.GetFD(), .events = POLLIN}};
-#endif
 
 public:
 	std::size_t getProcCnt() const { return procs.size(); }

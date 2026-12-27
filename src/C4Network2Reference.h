@@ -161,11 +161,7 @@ public:
 	bool Execute(int iMaxTime = StdSync::Infinite) override;
 	int GetTimeout() override;
 
-#ifdef _WIN32
-	HANDLE GetEvent() override;
-#else
 	void GetFDs(std::vector<pollfd> &fds) override;
-#endif
 
 protected:
 	void SetError(const char *error);

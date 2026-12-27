@@ -26,7 +26,6 @@
 #include <C4Physics.h>
 #include <C4Random.h>
 #include <C4SurfaceFile.h>
-#include <C4ToolsDlg.h>
 #ifdef DEBUGREC
 #include <C4Record.h>
 #endif

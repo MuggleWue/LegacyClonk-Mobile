@@ -22,14 +22,10 @@
 
 #include <stdarg.h>
 #include <stdio.h>
-#ifdef _WIN32
-#include <io.h>
-#else
 #define O_BINARY 0
 #define O_SEQUENTIAL 0
 #include <unistd.h>
 #include <stdlib.h>
-#endif
 #include <ctype.h>
 #include <fcntl.h>
 #include <sys/stat.h>

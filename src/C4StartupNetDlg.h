@@ -22,7 +22,6 @@
 #include "C4Startup.h"
 #include "C4Network2Discover.h"
 #include "C4Network2Reference.h"
-#include "C4UpdateDlg.h"
 
 const int C4NetMasterServerQueryInterval = 30; // seconds after last and beforenew game query to master server
 const int C4NetRefRequestTimeout = 12; // seconds after which the reference request is interrupted
@@ -197,7 +196,6 @@ protected:
 	void OnBtnInternet(C4GUI::Control *btn);
 	void OnBtnRecord(C4GUI::Control *btn);
 	void OnBtnReport(C4GUI::Control *btn);
-	void OnBtnUpdate(C4GUI::Control *btn) { C4UpdateDlg::CheckForUpdates(GetScreen()); }
 
 	C4GUI::InputResult OnJoinAddressEnter(C4GUI::Edit *edt, bool fPasting, bool fPastingMore)
 	{
@@ -213,7 +211,7 @@ private:
 	void UpdateList(bool fGotReference = false);
 	void UpdateCollapsed();
 	void UpdateSelection(bool fUpdateCollapsed);
-	void UpdateDlgMode(); // update button visibility after switching between game sel list and chat
+	void UpdateDlgMode(); // adjust button visibility after switching between game sel list and chat
 
 	void AddReferenceQuery(const char *szAddress, C4StartupNetListEntry::QueryType eQueryType); // add a ref searcher entry and start searching
 

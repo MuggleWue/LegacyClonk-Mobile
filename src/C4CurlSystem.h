@@ -61,11 +61,7 @@ private:
 
 	using TaskType = C4Task::Task<void, C4Task::TaskTraitsHotWaitOnDestruction, C4Task::PromiseTraitsTerminateOnException>;
 
-#ifdef _WIN32
-	using WaitReturnType = bool;
-#else
 	using WaitReturnType = std::vector<pollfd>;
-#endif
 
 public:
 	using MultiHandle = std::unique_ptr<CURLM, CURLMultiDeleter>;
@@ -198,10 +194,6 @@ private:
 	[[NO_UNIQUE_ADDRESS]] GlobalInit globalInit;
 
 	MultiHandleWithCallbacks multiHandle;
-
-#ifdef _WIN32
-	CStdEvent event;
-#endif
 
 	TaskType multiTask;
 

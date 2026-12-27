@@ -23,10 +23,8 @@
 #include <C4Game.h>
 #include <C4Log.h>
 
-#ifndef _WIN32
 #include <netdb.h>
 #include <sys/socket.h> /* for AF_INET */
-#endif
 
 // C4ClientCore
 

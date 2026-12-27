@@ -267,11 +267,7 @@ public:
 	virtual bool Execute(int maxTime) = 0;
 	virtual int GetTimeout() { return StdSync::Infinite; }
 
-#ifdef _WIN32
-	virtual HANDLE GetEvent() = 0;
-#else
 	virtual void GetFDs(std::vector<pollfd> &fds) = 0;
-#endif
 
 	virtual void SetError(std::string_view error) = 0;
 };
@@ -306,11 +302,7 @@ public:
 
 	bool Execute(int iMaxTime = StdSync::Infinite) override { return true; }
 
-#ifdef _WIN32
-	HANDLE GetEvent() override { return nullptr; }
-#else
 	void GetFDs(std::vector<pollfd> &fds) override {}
-#endif
 
 protected:
 	void SetError(const std::string_view error) override { this->error = error; }
@@ -417,11 +409,7 @@ public:
 	bool Execute(int iMaxTime = StdSync::Infinite) override;
 	int GetTimeout() override;
 
-#ifdef _WIN32
-	HANDLE GetEvent() override { return C4NetIOTCP::GetEvent(); }
-#else
 	void GetFDs(std::vector<pollfd> &fds) override { C4NetIOTCP::GetFDs(fds); }
-#endif
 
 protected:
 	void SetError(const std::string_view error) override { C4NetIO::SetError(error.data()); }
@@ -476,11 +464,7 @@ void C4Network2HTTPClient::SetNotify(C4InteractiveThread *const thread) { impl->
 bool C4Network2HTTPClient::Execute(const int maxTime) { return impl->Execute(maxTime); }
 int C4Network2HTTPClient::GetTimeout() { return impl->GetTimeout(); }
 
-#ifdef _WIN32
-HANDLE C4Network2HTTPClient::GetEvent() { return impl->GetEvent(); }
-#else
 void C4Network2HTTPClient::GetFDs(std::vector<pollfd> &fds) { impl->GetFDs(fds); }
-#endif
 
 void C4Network2HTTPClient::SetError(const char *const error) { impl->SetError(error); }
 

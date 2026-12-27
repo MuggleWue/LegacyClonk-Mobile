@@ -22,15 +22,12 @@
 #include <C4Network2Discover.h>
 #include "C4Network2UPnP.h"
 #include <C4Application.h>
-#include <C4UserMessages.h>
 #include <C4Log.h>
 #include <C4Game.h>
 
-#ifndef _WIN32
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#endif
 
 #include <cassert>
 #include <concepts>

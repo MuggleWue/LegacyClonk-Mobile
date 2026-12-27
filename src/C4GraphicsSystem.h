@@ -61,7 +61,7 @@ public:
 	void FlashMessage(const char *szMessage);
 	void FlashMessageOnOff(const char *strWhat, bool fOn);
 	void DeactivateDebugOutput();
-	void MouseMove(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, class C4Viewport *pVP); // pVP specified for console mode viewports only
+	void MouseMove(int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam, class C4Viewport *pVP);
 	void SetMouseInGUI(bool fInGUI, bool fByMouse);
 	void SortViewportsByPlayerControl();
 	void ClearPointers(C4Object *pObj);

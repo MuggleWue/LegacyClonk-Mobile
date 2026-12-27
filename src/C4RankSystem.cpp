@@ -24,10 +24,6 @@
 #include <C4FacetEx.h>
 #include <C4Game.h>
 
-#ifdef _WIN32
-#include "StdRegistry.h"
-#endif
-
 C4RankSystem::C4RankSystem()
 {
 	Default();
@@ -42,31 +38,6 @@ int C4RankSystem::Init(const char *szRegister,
 	RankBase = iRankBase;
 
 	// Check registry for present rank names and set defaults
-#ifdef _WIN32
-	int crank = 0;
-	char rankname[C4MaxName + 1];
-	std::string keyname;
-	bool Checking = true;
-	while (Checking)
-	{
-		keyname = std::format("Rank{:03}", crank + 1);
-		if (GetRegistryString(Register, keyname.c_str(), rankname, C4MaxName + 1))
-		{
-			// Rank present
-			crank++;
-		}
-		else
-		{
-			// Rank not defined, check for default
-			if (SCopySegment(szDefRanks, crank, rankname, '|', C4MaxName)
-				&& SetRegistryString(Register, keyname.c_str(), rankname))
-				crank++;
-			else
-				Checking = false;
-		}
-	}
-	return crank;
-#else
 	// clear any loaded rank names
 	Clear();
 	if (!szDefRanks) return 0;
@@ -89,7 +60,6 @@ int C4RankSystem::Init(const char *szRegister,
 		p += strlen(p) + 1;
 	}
 	return iRankNum;
-#endif
 }
 
 bool C4RankSystem::Load(C4Group &hGroup, const char *szFilenames, int DefRankBase, const char *szLanguage)
@@ -212,16 +182,6 @@ StdStrBuf C4RankSystem::GetRankName(int iRank, bool fReturnLastIfOver)
 		}
 		return sResult;
 	}
-#ifdef _WIN32
-	// old-style registry fallback
-	while (iRank >= 0)
-	{
-		if (GetRegistryString(Register, std::format("Rank{:03}", iRank + 1).c_str(), RankName, C4MaxName + 1))
-			return StdStrBuf(RankName);
-		if (!fReturnLastIfOver) return StdStrBuf();
-		--iRank;
-	}
-#endif
 	return StdStrBuf();
 }
 

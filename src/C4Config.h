@@ -36,12 +36,6 @@
 #define C4CFG_LeagueServer   "https://" C4CFG_OfficialLeagueServer
 #define C4CFG_FallbackServer C4CFG_LeagueServer
 
-#define C4CFG_UpdateServer "https://update.clonkspot.org/lc/update" // for download files, replace 'update' with the below
-
-#define C4CFG_UpdateEngine  "lc_{}_{}.c4u"
-#define C4CFG_UpdateObjects "lc_{}{}{}{}_{}_{}.c4u"
-#define C4CFG_UpdateMajor   "lc_{}{}{}{}_{}.c4u"
-
 class C4ConfigGeneral
 {
 public:
@@ -85,9 +79,7 @@ public:
 	bool UseWhiteLobbyChat;
 	bool ShowLogTimestamps;
 	bool Preloading;
-#ifndef _WIN32
 	std::uint32_t ThreadPoolThreadCount;
-#endif
 
 public:
 	static int GetLanguageSequence(const char *strSource, char *strTarget);
@@ -114,7 +106,6 @@ public:
 	};
 
 public:
-	bool AutoFileReload;
 	ConsoleScriptStrictnessWrapper ConsoleScriptStrictness;
 
 	void CompileFunc(StdCompiler *pComp);
@@ -149,7 +140,6 @@ public:
 	bool PointFiltering; // don't use linear filtering, because some crappy graphic cards can't handle it...
 	bool NoBoxFades; // map all DrawBoxFade-calls to DrawBoxDw
 	uint32_t AllowedBlitModes; // bit mask for allowed blitting modes
-	bool NoAcceleration; // whether direct rendering is used (X11)
 	bool Shader; // whether to use pixelshaders
 	bool MsgBoard;
 	bool PXSGfx; // show PXS-graphics (instead of sole pixels)
@@ -165,11 +155,6 @@ public:
 	bool AutoFrameSkip; // if true, gfx frames are skipped when they would slow down the game
 	int32_t CacheTexturesInRAM; // -1 for disabled; otherwise after CacheTexturesInRAM times of Locking, Unlock(true) keeps the texture in RAM
 	DisplayMode UseDisplayMode;
-#ifdef _WIN32
-	bool Maximized;
-	int PositionX;
-	int PositionY;
-#endif
 	bool ShowFolderMaps; // if true, folder maps are shown
 	bool UseShaderGamma; // whether to use shader-based gamma correction
 
@@ -211,15 +196,12 @@ public:
 	char LastPassword[CFG_MaxString + 1];
 	char ServerAddress[CFG_MaxString + 1];
 	char AlternateServerAddress[CFG_MaxString + 1];
-	char UpdateServerAddress[CFG_MaxString + 1];
 	char PuncherAddress[CFG_MaxString + 1];
 
 	StdStrBuf LeagueAccount;
 	StdStrBuf LeaguePassword;
 	bool LeagueAutoLogin;
 
-	bool AutomaticUpdate;
-	uint64_t LastUpdateTime;
 	int32_t AsyncMaxWait;
 	bool UseCurl;
 	bool EnableUPnP;
@@ -234,14 +216,6 @@ public:
 	static constexpr bool InternetGames{false};
 #else
 	static constexpr bool InternetGames{true};
-#endif
-
-	// Whether the engine asks for updates and installs them itself. The apps get theirs from the
-	// stores instead, and must not send any requests for that.
-#ifdef LC_PLATFORM_MOBILE
-	static constexpr bool OnlineUpdates{false};
-#else
-	static constexpr bool OnlineUpdates{true};
 #endif
 
 	bool IsInternetSearch() const { return InternetGames && MasterServerSignUp; }
@@ -338,10 +312,6 @@ public:
 	C4LoggerConfig::Config<class C4Network2UPnP> Network2UPnP;
 	C4LoggerConfig::Config<class C4Playback> Playback;
 	C4LoggerConfig::Config<class CPNGFile> PNGFile;
-
-#ifdef WITH_GLIB
-	C4LoggerConfig::Config<struct _GMainLoop> GLib;
-#endif
 
 	void CompileFunc(StdCompiler *comp);
 };

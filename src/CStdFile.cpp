@@ -66,13 +66,8 @@ bool CStdFile::Create(const char *szFilename, bool fCompressed, bool fExecutable
 		if (fExecutable)
 		{
 			// Create an executable file
-#ifdef _WIN32
-			int mode = _S_IREAD | _S_IWRITE;
-			int flags = _O_BINARY | _O_CREAT | _O_WRONLY | _O_TRUNC | (exclusive ? _O_EXCL : 0);
-#else
 			mode_t mode = S_IRUSR | S_IWUSR | S_IXUSR | S_IRGRP | S_IWGRP | S_IXGRP | S_IROTH | S_IWOTH | S_IXOTH;
 			int flags = O_CREAT | O_WRONLY | O_TRUNC | (exclusive ? O_EXCL : 0);
-#endif
 			int fd = open(Name, flags, mode);
 			if (fd == -1) return false;
 			if (!(hFile = fdopen(fd, "wb"))) return false;

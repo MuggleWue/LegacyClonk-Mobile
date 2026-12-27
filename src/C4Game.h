@@ -54,7 +54,6 @@
 #include <C4Network2Reference.h>
 #include <C4RoundResults.h>
 #include <C4NetworkRestartInfos.h>
-#include "C4FileMonitor.h"
 
 class C4Game
 {
@@ -218,10 +217,7 @@ public:
 	void Synchronize(bool fSavePlayerFiles);
 	void SyncClearance();
 	// Editing
-	bool DropFile(const char *szFilename, int32_t iX, int32_t iY);
 	bool CreateViewport(int32_t iPlayer, bool fSilent = false);
-	bool DropDef(C4ID id, int32_t iX, int32_t iY);
-	void ReloadFile(const char *path);
 	bool ReloadDef(C4ID id, uint32_t reloadWhat = C4D_Load_RX);
 	bool ReloadParticle(const char *szName);
 	// Object functions
@@ -346,7 +342,6 @@ public:
 	void SetMusicLevel(int32_t iToLvl); // change game music volume; multiplied by config volume for real volume
 	bool ToggleMusic(); // music on / off
 	bool ToggleSound(); // sound on / off
-	void AddDirectoryForMonitoring(const char *directory);
 
 protected:
 	enum class PreloadLevel
@@ -360,7 +355,6 @@ protected:
 	PreloadLevel PreloadStatus;
 	CStdCSecEx PreloadMutex;
 	bool LandscapeLoaded;
-	std::unique_ptr<C4FileMonitor> FileMonitor;
 };
 
 const int32_t C4RULE_StructuresNeedEnergy      = 1,

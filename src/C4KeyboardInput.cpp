@@ -23,10 +23,6 @@
 #include <C4Game.h>
 #include <C4Wrappers.h>
 
-#ifdef USE_X11
-#include <X11/Xlib.h>
-#endif
-
 #ifdef USE_SDL_MAINLOOP
 #include <SDL.h>
 #endif
@@ -72,224 +68,6 @@ struct C4KeyCodeMapEntry
 	const char *szShortName;
 };
 
-#ifdef _WIN32
-const C4KeyCodeMapEntry KeyCodeMap[] =
-{
-	{ VK_CANCEL, "Cancel", nullptr },
-
-	{ VK_BACK,   "Back",   nullptr },
-	{ VK_TAB,    "Tab",    nullptr },
-	{ VK_CLEAR,  "Clear",  nullptr },
-	{ VK_RETURN, "Return", nullptr },
-
-	{ VK_SHIFT,   "KeyShift",   "Shift" },
-	{ VK_CONTROL, "KeyControl", "Control" },
-	{ VK_MENU,    "Menu",       nullptr },
-	{ VK_PAUSE,   "Pause",      nullptr },
-
-	{ VK_CAPITAL,    "Capital",    nullptr },
-	{ VK_KANA,       "Kana",       nullptr },
-	{ VK_HANGEUL,    "Hangeul",    nullptr },
-	{ VK_HANGUL,     "Hangul",     nullptr },
-	{ VK_JUNJA,      "Junja",      nullptr },
-	{ VK_FINAL,      "Final",      nullptr },
-	{ VK_HANJA,      "Hanja",      nullptr },
-	{ VK_KANJI,      "Kanji",      nullptr },
-	{ VK_ESCAPE,     "Escape",     "Esc" },
-	{ VK_ESCAPE,     "Esc",        nullptr },
-	{ VK_CONVERT,    "Convert",    nullptr },
-	{ VK_NONCONVERT, "Noconvert",  nullptr },
-	{ VK_ACCEPT,     "Accept",     nullptr },
-	{ VK_MODECHANGE, "Modechange", nullptr },
-
-	{ VK_SPACE, "Space", "Sp" },
-
-	{ VK_PRIOR,     "Prior",    nullptr },
-	{ VK_NEXT,      "Next",     nullptr },
-	{ VK_END,       "End",      nullptr },
-	{ VK_HOME,      "Home",     nullptr },
-	{ VK_LEFT,      "Left",     nullptr },
-	{ VK_UP,        "Up",       nullptr },
-	{ VK_RIGHT,     "Right",    nullptr },
-	{ VK_DOWN,      "Down",     nullptr },
-	{ VK_SELECT,    "Select",   nullptr },
-	{ VK_PRINT,     "Print",    nullptr },
-	{ VK_EXECUTE,   "Execute",  nullptr },
-	{ VK_SNAPSHOT,  "Snapshot", nullptr },
-	{ VK_INSERT,    "Insert",   "Ins" },
-	{ VK_DELETE,    "Delete",   "Del" },
-	{ VK_HELP,      "Help",     nullptr },
-
-	{ '0', "0", nullptr },
-	{ '1', "1", nullptr },
-	{ '2', "2", nullptr },
-	{ '3', "3", nullptr },
-	{ '4', "4", nullptr },
-	{ '5', "5", nullptr },
-	{ '6', "6", nullptr },
-	{ '7', "7", nullptr },
-	{ '8', "8", nullptr },
-	{ '9', "9", nullptr },
-
-	{ 'A', "A", nullptr },
-	{ 'B', "B", nullptr },
-	{ 'C', "C", nullptr },
-	{ 'D', "D", nullptr },
-	{ 'E', "E", nullptr },
-	{ 'F', "F", nullptr },
-	{ 'G', "G", nullptr },
-	{ 'H', "H", nullptr },
-	{ 'I', "I", nullptr },
-	{ 'J', "J", nullptr },
-	{ 'K', "K", nullptr },
-	{ 'L', "L", nullptr },
-	{ 'M', "M", nullptr },
-	{ 'N', "N", nullptr },
-	{ 'O', "O", nullptr },
-	{ 'P', "P", nullptr },
-	{ 'Q', "Q", nullptr },
-	{ 'R', "R", nullptr },
-	{ 'S', "S", nullptr },
-	{ 'T', "T", nullptr },
-	{ 'U', "U", nullptr },
-	{ 'V', "V", nullptr },
-	{ 'W', "W", nullptr },
-	{ 'X', "X", nullptr },
-	{ 'Y', "Y", nullptr },
-	{ 'Z', "Z", nullptr },
-
-	{ VK_LWIN, "WinLeft",  nullptr },
-	{ VK_RWIN, "WinRight", nullptr },
-	{ VK_APPS, "Apps",     nullptr },
-
-	{ VK_NUMPAD0,   "Num0",      "N0" },
-	{ VK_NUMPAD1,   "Num1",      "N1" },
-	{ VK_NUMPAD2,   "Num2",      "N2" },
-	{ VK_NUMPAD3,   "Num3",      "N3" },
-	{ VK_NUMPAD4,   "Num4",      "N4" },
-	{ VK_NUMPAD5,   "Num5",      "N5" },
-	{ VK_NUMPAD6,   "Num6",      "N6" },
-	{ VK_NUMPAD7,   "Num7",      "N7" },
-	{ VK_NUMPAD8,   "Num8",      "N8" },
-	{ VK_NUMPAD9,   "Num9",      "N9" },
-	{ VK_MULTIPLY,  "Multiply",  "N*" },
-	{ VK_ADD,       "Add",       "N+" },
-	{ VK_SEPARATOR, "Separator", "NSep" },
-	{ VK_SUBTRACT,  "Subtract",  "N-" },
-	{ VK_DECIMAL,   "Decimal",   "N," },
-	{ VK_DIVIDE,    "Divide",    "N/" },
-	{ VK_F1,        "F1",        nullptr },
-	{ VK_F2,        "F2",        nullptr },
-	{ VK_F3,        "F3",        nullptr },
-	{ VK_F4,        "F4",        nullptr },
-	{ VK_F5,        "F5",        nullptr },
-	{ VK_F6,        "F6",        nullptr },
-	{ VK_F7,        "F7",        nullptr },
-	{ VK_F8,        "F8",        nullptr },
-	{ VK_F9,        "F9",        nullptr },
-	{ VK_F10,       "F10",       nullptr },
-	{ VK_F11,       "F11",       nullptr },
-	{ VK_F12,       "F12",       nullptr },
-	{ VK_F13,       "F13",       nullptr },
-	{ VK_F14,       "F14",       nullptr },
-	{ VK_F15,       "F15",       nullptr },
-	{ VK_F16,       "F16",       nullptr },
-	{ VK_F17,       "F17",       nullptr },
-	{ VK_F18,       "F18",       nullptr },
-	{ VK_F19,       "F19",       nullptr },
-	{ VK_F20,       "F20",       nullptr },
-	{ VK_F21,       "F21",       nullptr },
-	{ VK_F22,       "F22",       nullptr },
-	{ VK_F23,       "F23",       nullptr },
-	{ VK_F24,       "F24",       nullptr },
-	{ VK_NUMLOCK,   "NumLock",   "NLock" },
-	{ K_SCROLL,     "Scroll",    nullptr },
-
-	{ VK_PROCESSKEY, "PROCESSKEY", nullptr },
-
-#if defined(VK_SLEEP) && defined(VK_OEM_NEC_EQUAL)
-	{ VK_SLEEP, "Sleep", nullptr },
-
-	{ VK_OEM_NEC_EQUAL, "OEM_NEC_EQUAL", nullptr },
-
-	{ VK_OEM_FJ_JISHO,   "OEM_FJ_JISHO",   nullptr },
-	{ VK_OEM_FJ_MASSHOU, "OEM_FJ_MASSHOU", nullptr },
-	{ VK_OEM_FJ_TOUROKU, "OEM_FJ_TOUROKU", nullptr },
-	{ VK_OEM_FJ_LOYA,    "OEM_FJ_LOYA",    nullptr },
-	{ VK_OEM_FJ_ROYA,    "OEM_FJ_ROYA",    nullptr },
-
-	{ VK_BROWSER_BACK,      "BROWSER_BACK",      nullptr },
-	{ VK_BROWSER_FORWARD,   "BROWSER_FORWARD",   nullptr },
-	{ VK_BROWSER_REFRESH,   "BROWSER_REFRESH",   nullptr },
-	{ VK_BROWSER_STOP,      "BROWSER_STOP",      nullptr },
-	{ VK_BROWSER_SEARCH,    "BROWSER_SEARCH",    nullptr },
-	{ VK_BROWSER_FAVORITES, "BROWSER_FAVORITES", nullptr },
-	{ VK_BROWSER_HOME,      "BROWSER_HOME",      nullptr },
-
-	{ VK_VOLUME_MUTE,         "VOLUME_MUTE",         nullptr },
-	{ VK_VOLUME_DOWN,         "VOLUME_DOWN",         nullptr },
-	{ VK_VOLUME_UP,           "VOLUME_UP",           nullptr },
-	{ VK_MEDIA_NEXT_TRACK,    "MEDIA_NEXT_TRACK",    nullptr },
-	{ VK_MEDIA_PREV_TRACK,    "MEDIA_PREV_TRACK",    nullptr },
-	{ VK_MEDIA_STOP,          "MEDIA_STOP",          nullptr },
-	{ VK_MEDIA_PLAY_PAUSE,    "MEDIA_PLAY_PAUSE",    nullptr },
-	{ VK_LAUNCH_MAIL,         "LAUNCH_MAIL",         nullptr },
-	{ VK_LAUNCH_MEDIA_SELECT, "LAUNCH_MEDIA_SELECT", nullptr },
-	{ VK_LAUNCH_APP1,         "LAUNCH_APP1",         nullptr },
-	{ VK_LAUNCH_APP2,         "LAUNCH_APP2",         nullptr },
-
-	{ VK_OEM_1,      "OEM \xdc", "\xdc" }, // German hax: Ü
-	{ VK_OEM_PLUS,   "OEM +",    "+" },
-	{ VK_OEM_COMMA,  "OEM ,",    "," },
-	{ VK_OEM_MINUS,  "OEM -",    "-" },
-	{ VK_OEM_PERIOD, "OEM .",    "." },
-	{ VK_OEM_2,      "OEM 2",    "2" },
-	{ VK_OEM_3,      "OEM \xd6", "\xd6" }, // German hax: Ö
-	{ VK_OEM_4,      "OEM 4",    "4" },
-	{ VK_OEM_5,      "OEM 5",    "5" },
-	{ VK_OEM_6,      "OEM 6",    "6" },
-	{ VK_OEM_7,      "OEM \xc4", "\xc4" }, // German hax: Ä
-	{ VK_OEM_8,      "OEM 8",    "8" },
-	{ VK_OEM_AX,     "AX",       "AX" },
-	{ VK_OEM_102,    "< > |",    "<" }, // German hax
-	{ VK_ICO_HELP,   "Help",     "Help" },
-	{ VK_ICO_00,     "ICO_00",   "00" },
-
-	{ VK_ICO_CLEAR, "ICO_CLEAR", nullptr },
-
-	{ VK_PACKET, "PACKET", nullptr },
-
-	{ VK_OEM_RESET,   "OEM_RESET",   nullptr },
-	{ VK_OEM_JUMP,    "OEM_JUMP",    nullptr },
-	{ VK_OEM_PA1,     "OEM_PA1",     nullptr },
-	{ VK_OEM_PA2,     "OEM_PA2",     nullptr },
-	{ VK_OEM_PA3,     "OEM_PA3",     nullptr },
-	{ VK_OEM_WSCTRL,  "OEM_WSCTRL",  nullptr },
-	{ VK_OEM_CUSEL,   "OEM_CUSEL",   nullptr },
-	{ VK_OEM_ATTN,    "OEM_ATTN",    nullptr },
-	{ VK_OEM_FINISH,  "OEM_FINISH",  nullptr },
-	{ VK_OEM_COPY,    "OEM_COPY",    nullptr },
-	{ VK_OEM_AUTO,    "OEM_AUTO",    nullptr },
-	{ VK_OEM_ENLW,    "OEM_ENLW",    nullptr },
-	{ VK_OEM_BACKTAB, "OEM_BACKTAB", nullptr },
-#endif
-
-	{ VK_ATTN,      "ATTN",      nullptr },
-	{ VK_CRSEL,     "CRSEL",     nullptr },
-	{ VK_EXSEL,     "EXSEL",     nullptr },
-	{ VK_EREOF,     "EREOF",     nullptr },
-	{ VK_PLAY,      "PLAY",      nullptr },
-	{ VK_ZOOM,      "ZOOM",      nullptr },
-	{ VK_NONAME,    "NONAME",    nullptr },
-	{ VK_PA1,       "PA1",       nullptr },
-	{ VK_OEM_CLEAR, "OEM_CLEAR", nullptr },
-
-	{ KEY_Any,       "Any",   nullptr },
-	{ KEY_Default,   "None",  nullptr },
-	{ KEY_Undefined, nullptr, nullptr }
-};
-#endif
-
 C4KeyCode C4KeyCodeEx::String2KeyCode(const StdStrBuf &sName)
 {
 	// direct key code?
@@ -298,11 +76,7 @@ C4KeyCode C4KeyCodeEx::String2KeyCode(const StdStrBuf &sName)
 		uint32_t dwRVal;
 		if (sscanf(sName.getData(), "\\x%x", &dwRVal) == 1) return dwRVal;
 		// direct gamepad code
-#ifdef _WIN32
-		if (!strnicmp(sName.getData(), "Joy", 3))
-#else
 		if (!strncasecmp(sName.getData(), "Joy", 3))
-#endif
 		{
 			int iGamepad; char cGamepadButton; int iAxis;
 			if (sscanf(sName.getData(), "Joy%dLeft", &iGamepad) == 1) return KEY_Gamepad(iGamepad - 1, KEY_JOY_Left);
@@ -314,15 +88,7 @@ C4KeyCode C4KeyCodeEx::String2KeyCode(const StdStrBuf &sName)
 			if (sscanf(sName.getData(), "Joy%dAxis%dMax", &iGamepad, &iAxis) == 1) return KEY_Gamepad(iGamepad - 1, KEY_JOY_Axis(iAxis, true));
 		}
 	}
-#ifdef _WIN32
-	// query map
-	const C4KeyCodeMapEntry *pCheck = KeyCodeMap;
-	while (pCheck->szName)
-		if (SEqualNoCase(sName.getData(), pCheck->szName)) break; else ++pCheck;
-	return pCheck->wCode;
-#elif defined(USE_X11)
-	return XStringToKeysym(sName.getData());
-#elif defined(USE_SDL_MAINLOOP)
+#if defined(USE_SDL_MAINLOOP)
 	const auto code = SDL_GetScancodeFromName(sName.getData());
 	return code != SDL_SCANCODE_UNKNOWN ? code : KEY_Default;
 #else
@@ -363,17 +129,7 @@ std::string C4KeyCodeEx::KeyCode2String(C4KeyCode wCode, bool fHumanReadable, bo
 			}
 		}
 	}
-#ifdef _WIN32
-	// query map
-	const C4KeyCodeMapEntry *pCheck = KeyCodeMap;
-	while (pCheck->szName)
-		if (wCode == pCheck->wCode) return (pCheck->szShortName && fShort) ? pCheck->szShortName : pCheck->szName; else ++pCheck;
-	// not found: Compose as direct code
-	return std::format("\\x{:x}", static_cast<uint32_t>(wCode));
-#elif defined(USE_X11)
-	const auto name = XKeysymToString(wCode);
-	return name ? name : "invalid";
-#elif defined(USE_SDL_MAINLOOP)
+#if defined(USE_SDL_MAINLOOP)
 	std::string name;
 	if (fHumanReadable)
 	{
@@ -466,7 +222,7 @@ bool C4KeyCodeEx::IsStandardAlphaNumeric() const noexcept
 	}
 
 	const auto keyChar = static_cast<unsigned char>(Key);
-	return Inside<unsigned char>(TOUPPERIFX11(keyChar), 'A', 'Z') || Inside<unsigned char>(TOUPPERIFX11(keyChar), '0', '9');
+	return Inside<unsigned char>(C4Strings::ToUpper(keyChar), 'A', 'Z') || Inside<unsigned char>(C4Strings::ToUpper(keyChar), '0', '9');
 }
 
 // C4CustomKey
