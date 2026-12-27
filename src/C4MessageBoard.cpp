@@ -20,6 +20,7 @@
 
 #include <C4Object.h>
 #include <C4Application.h>
+#include <C4Game.h>
 #include <C4LoaderScreen.h>
 #include <C4Gui.h>
 #include <C4Network2Dialogs.h>
