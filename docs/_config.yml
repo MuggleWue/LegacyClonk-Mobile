@@ -1,0 +1,25 @@
+# Public pages of the app (support, imprint, privacy policy) for GitHub Pages:
+# Settings > Pages > Deploy from a branch > master, /docs
+# The pages are in website/. See README.md, "Support page and privacy policy".
+title: LegacyClonk Mobile
+url: https://mugglewue.github.io
+baseurl: /LegacyClonk-Mobile
+
+# Shown on all pages, including the imprint. These details are public.
+contact:
+  name: Sebastian Lutz
+  email: mugglewue@pm.me
+  # Address of an imprint service, shown in the imprint and the privacy policy only.
+  address:
+    - c/o Impressumservice Dein-Impressum
+    - Stettiner Str. 41
+    - 35410 Hungen
+
+# Everything else in docs/ is not part of the website. Add new files and folders here.
+exclude:
+  - menu-design.md
+  - android
+  - images
+  - ios
+  - sailfishos
+  - screenshots
