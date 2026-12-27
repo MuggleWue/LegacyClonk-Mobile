@@ -19,6 +19,7 @@
 #include "C4TouchGestures.h"
 
 #include "C4Application.h"
+#include "C4ChatDlg.h"
 #include "C4Config.h"
 #include "C4FullScreen.h"
 #include "C4Game.h"
@@ -28,8 +29,10 @@
 #include "C4MouseControl.h"
 #include "C4Object.h"
 #include "C4ObjectCom.h"
+#include "C4ObjectMenu.h"
 #include "C4Player.h"
 #include "C4Viewport.h"
+#include "C4Wrappers.h"
 
 #include <algorithm>
 #include <cmath>

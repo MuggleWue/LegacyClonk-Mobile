@@ -354,7 +354,9 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 	{
 		cgoWorld.Wdt = GetWorldWdt();
 		cgoWorld.Hgt = GetWorldHgt();
+#ifndef USE_CONSOLE
 		pGL->SetView(Zoom, DrawX * (1.0f - Zoom), DrawY * (1.0f - Zoom));
+#endif
 	}
 	const int32_t worldWdt{cgoWorld.Wdt}, worldHgt{cgoWorld.Hgt};
 
@@ -424,7 +426,9 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 	// now restore complete range for overlay drawing
 	if (fDrawOverlay)
 	{
+#ifndef USE_CONSOLE
 		pGL->ResetView();
+#endif
 		Application.DDraw->SetPrimaryClipper(DrawX, DrawY, DrawX + ViewWdt - 1, DrawY + ViewHgt - 1);
 	}
 

@@ -16,7 +16,9 @@
 
 #include "C4Mobile.h"
 
+#ifndef USE_CONSOLE
 #include <SDL.h>
+#endif
 
 #include <array>
 #include <charconv>
@@ -84,14 +86,18 @@ bool C4Mobile::IsTouchSimulated()
 void C4Mobile::BeginTextInput(const void *const owner)
 {
 	TextInputOwner = owner;
+#ifndef USE_CONSOLE
 	SDL_StartTextInput();
+#endif
 }
 
 void C4Mobile::EndTextInput(const void *const owner)
 {
 	if (!owner || TextInputOwner != owner) return;
 	TextInputOwner = nullptr;
+#ifndef USE_CONSOLE
 	SDL_StopTextInput();
+#endif
 }
 
 bool C4Mobile::IsDisplayHidden()

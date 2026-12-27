@@ -14,11 +14,11 @@
  * for the above references.
  */
 
-#include "C4GuiResource.h"
 #include "C4GuiDesign.h"
 
 #include "C4Glass.h"
 #include "C4Gui.h"
+#include "C4GuiResource.h"
 
 #ifndef USE_CONSOLE
 #include "StdGL.h"
