@@ -66,8 +66,9 @@ def enlarge(picture, models: Path):
         for x in range(0, width, tile):
             h, w = min(tile, height - y), min(tile, width - x)
             part = padded[y:y + h + 2 * border, x:x + w + 2 * border].transpose(2, 0, 1).astype(np.float32) / 255
+            part = np.ascontiguousarray(part)  # ncnn.Mat uses its memory, so it has to stay until the result is there
             extractor = net.create_extractor()
-            extractor.input("data", ncnn.Mat(np.ascontiguousarray(part)))
+            extractor.input("data", ncnn.Mat(part))
             output = np.array(extractor.extract("output")[1])[:, border * 4:(border + h) * 4, border * 4:(border + w) * 4]
             result[y * 4:(y + h) * 4, x * 4:(x + w) * 4] = np.clip(output.transpose(1, 2, 0) * 255 + 0.5, 0, 255).astype(np.uint8)
 
@@ -77,6 +78,8 @@ def enlarge(picture, models: Path):
 
     sharp = Image.fromarray(result)
     difference = smooth(picture) - smooth(sharp.resize(picture.size, Image.Resampling.BOX))
+    if np.abs(difference).max() > 60:
+        raise ValueError("The result does not look like the original")
     for channel in range(3):
         change = Image.fromarray(difference[:, :, channel].astype(np.float32)).resize(sharp.size, Image.Resampling.BICUBIC)
         result[:, :, channel] = np.clip(result[:, :, channel] + np.asarray(change) + 0.5, 0, 255).astype(np.uint8)
