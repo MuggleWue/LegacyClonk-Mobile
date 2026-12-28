@@ -506,9 +506,7 @@ void C4StartupNetListEntry::SetReference(C4Network2Reference *pRef, const bool f
 	this->pRef = pRef;
 	fIsLocal = fLocal;
 	tReference = time(nullptr);
-	int32_t iIcon = pRef->getIcon();
-	if (!Inside<int32_t>(iIcon, 0, C4StartupScenSel_IconCount - 1)) iIcon = C4StartupScenSel_DefaultIcon_Scenario;
-	pIcon->SetFacet(C4Startup::Get()->Graphics.fctScenSelIcons.GetPhase(iIcon));
+	pIcon->SetFacet(C4Startup::Get()->Graphics.GetScenarioIcon(pRef->getIcon()));
 	pIcon->SetAnimated(false, 0);
 	pIcon->SetBounds(rctIconSmall);
 	int32_t iPlrCnt = pRef->Parameters.PlayerInfos.GetActivePlayerCount(false);

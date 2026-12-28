@@ -48,6 +48,7 @@
 #include <C4GameLobby.h>
 #include <C4ChatDlg.h>
 #include "C4KeyboardInput.h"
+#include "C4StartupRail.h"
 #include "C4Thread.h"
 
 #include <StdFile.h>
@@ -2024,7 +2025,7 @@ bool C4Game::SaveGameTitle(C4Group &hGroup)
 		const auto srcHeight = static_cast<std::uint32_t>(screenshot->GetHeight());
 		const auto srcSize = std::max(srcWidth, srcHeight);
 
-		constexpr std::uint32_t titleSize{400};
+		constexpr std::uint32_t titleSize{640};
 		const std::uint32_t titleWidth{RoundedDivision(titleSize * srcWidth, srcSize)};
 		const std::uint32_t titleHeight{RoundedDivision(titleSize * srcHeight, srcSize)};
 		const StdBitmap thumbnail{screenshot->Scaled(titleWidth, titleHeight)};
@@ -4188,7 +4189,7 @@ bool C4Game::DrawTextSpecImage(C4FacetExSurface &fctTarget, const char *szSpec, 
 	}
 	else if (SEqual2(szSpec, "Ico:Settlement"))
 	{
-		static_cast<C4Facet &>(fctTarget) = GraphicsResource.fctScore;
+		static_cast<C4Facet &>(fctTarget) = StartupSymbol::GetPicture(StartupSymbol::Chart);
 		return true;
 	}
 	// unknown spec

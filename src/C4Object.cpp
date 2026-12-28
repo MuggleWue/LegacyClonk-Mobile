@@ -39,6 +39,7 @@
 #include <format>
 #include <limits>
 #include <utility>
+#include "C4StartupRail.h"
 #include "C4Viewport.h"
 
 void DrawVertex(C4Facet &cgo, int32_t tx, int32_t ty, int32_t col, int32_t contact)
@@ -1995,7 +1996,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		if (!pTarget) break;
 		pPlayer = Game.Players.Get(pTarget->Owner);
 		// Create symbol & init menu
-		fctSymbol.Create(symbolSize, symbolSize); GfxR->fctOKCancel.Draw(fctSymbol, true, 0, 1);
+		fctSymbol.Create(symbolSize, symbolSize); StartupSymbol::GetPicture(StartupSymbol::About).Draw(fctSymbol, true);
 		Menu->Init(fctSymbol, pTarget->GetName(), this, C4MN_Extra_None, 0, iMenu, C4MN_Style_Info);
 		Menu->SetPermanent(true);
 		Menu->SetAlignment(C4MN_Align_Free);
@@ -2954,6 +2955,13 @@ bool DrawCommandQuery(int32_t controller, C4ScriptHost &scripthost, int32_t *mas
 	}
 }
 
+// What a command does with the object in the picture
+static void DrawCommandBadge(C4Facet &cgo, const StartupSymbol::Type symbol)
+{
+	C4Facet badge{cgo.GetFraction(55, 55, C4FCT_Left, C4FCT_Bottom)};
+	StartupSymbol::GetBadge(symbol).Draw(badge, true);
+}
+
 void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *pRegions)
 {
 	int32_t cnt;
@@ -2976,7 +2984,7 @@ void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *
 
 		tObj->DrawCommand(cgoBottom, C4FCT_Right, nullptr, com, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_BUILD, tObj->GetName()).c_str(), &ccgo);
 		tObj->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, tObj->Color, tObj);
-		Game.GraphicsResource.fctBuild.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true);
+		DrawCommandBadge(ccgo, StartupSymbol::Hammer);
 	}
 
 	// Grab target control (control flag)
@@ -2992,7 +3000,7 @@ void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *
 				// Let Go
 				Action.Target->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Down_D, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_UNGRAB, Action.Target->GetName()).c_str(), &ccgo);
 				Action.Target->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, Action.Target->Color, Action.Target);
-				Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 6);
+				DrawCommandBadge(ccgo, StartupSymbol::Cross);
 			}
 			else if (ComOrder(cnt) == COM_Throw)
 			{
@@ -3001,14 +3009,14 @@ void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *
 				{
 					Action.Target->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Throw, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_PUT, tObj->GetName(), Action.Target->GetName()).c_str(), &ccgo);
 					tObj->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, tObj->Color, tObj);
-					Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 0);
+					DrawCommandBadge(ccgo, StartupSymbol::Update);
 				}
 				// Get
 				else if (Action.Target->Contents.ListIDCount(C4D_Get) && (Action.Target->Def->GrabPutGet & C4D_Grab_Get))
 				{
 					Action.Target->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Throw, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_GET, Action.Target->GetName()).c_str(), &ccgo);
 					Action.Target->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, Action.Target->Color, Action.Target);
-					Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 1);
+					DrawCommandBadge(ccgo, StartupSymbol::Take);
 				}
 			}
 	}
@@ -3031,7 +3039,7 @@ void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *
 		{
 			DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Down, pRegions, Owner,
 				LoadResStr(C4ResStrTableKey::IDS_CON_EXIT), &ccgo);
-			Game.GraphicsResource.fctExit.Draw(ccgo);
+			StartupSymbol::GetPicture(StartupSymbol::Leave).Draw(ccgo, true);
 		}
 		// Contained base commands
 		if (ValidPlr(Contained->Base))
@@ -3059,14 +3067,14 @@ void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *
 			{
 				Contained->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Right, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_GET, Contained->GetName()).c_str(), &ccgo);
 				Contained->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, Contained->Color, Contained);
-				Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 1);
+				DrawCommandBadge(ccgo, StartupSymbol::Take);
 			}
 			// carlo: Get ("Take")
 			if (!fContainedLeftOverride)
 			{
 				Contained->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Left, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_ACTIVATEFROM, Contained->GetName()).c_str(), &ccgo);
 				Contained->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, Contained->Color, Contained);
-				Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 0);
+				DrawCommandBadge(ccgo, StartupSymbol::Update);
 			}
 		}
 		if ((tObj = Contents.GetObject()))
@@ -3074,14 +3082,14 @@ void C4Object::DrawCommands(C4Facet &cgoBottom, C4Facet &cgoSide, C4RegionList *
 			// Put
 			Contained->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Throw, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_PUT, tObj->GetName(), Contained->GetName()).c_str(), &ccgo);
 			tObj->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, tObj->Color, tObj);
-			Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 0);
+			DrawCommandBadge(ccgo, StartupSymbol::Update);
 		}
 		else if (nContents)
 		{
 			// Get
 			Contained->DrawCommand(cgoBottom, C4FCT_Right, nullptr, COM_Throw, pRegions, Owner, LoadResStr(C4ResStrTableKey::IDS_CON_ACTIVATEFROM, Contained->GetName()).c_str(), &ccgo);
 			Contained->Def->Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Right, C4FCT_Top), false, Contained->Color, Contained);
-			Game.GraphicsResource.fctHand.Draw(ccgo2 = ccgo.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom), true, 0);
+			DrawCommandBadge(ccgo, StartupSymbol::Update);
 		}
 	}
 

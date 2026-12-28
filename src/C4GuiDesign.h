@@ -40,7 +40,12 @@ inline constexpr std::uint32_t Pressed{0x99589dff};
 inline constexpr std::uint32_t Accent{0xff8ab4ff};
 inline constexpr std::uint32_t TextPrimary{0xfff4f7fb};
 inline constexpr std::uint32_t TextSecondary{0xffb8c4d4};
+inline constexpr std::uint32_t FolderBack{0xff3f6fc4};
+inline constexpr std::uint32_t FolderFront{0xff5b93ee};
 inline constexpr std::uint32_t Error{0xffff8a80};
+inline constexpr std::uint32_t Success{0xff8fe3a0};
+inline constexpr std::uint32_t Gold{0xffffd166};
+inline constexpr std::uint32_t Energy{0xffffb74d};
 inline constexpr std::uint32_t Shade{0x33070b12};
 
 inline constexpr std::int32_t FieldPadding{8};
