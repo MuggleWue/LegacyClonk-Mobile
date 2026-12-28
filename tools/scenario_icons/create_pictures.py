@@ -3,8 +3,8 @@
 
 The game content has a small icon (24 x 24) and a title picture (200 x 150) for its rounds and folders. Real-ESRGAN
 redraws them like the game graphics, see tools/highres/create_pictures.py. Afterwards they are corrected until they give
-the original again when they are made smaller. The game content itself stays as it is, because devices with different
-content cannot play together.
+the original again when they are made smaller. The icons also get the texture of the originals back. The game
+content itself stays as it is, because devices with different content cannot play together.
 
 Written to planet/Mobile.c4g, do not edit these files by hand:
   ScenarioIcons.png   the standard icons of planet/Graphics.c4g/StartupScenSelIcons.png, followed by those of single rounds
@@ -37,6 +37,7 @@ TARGET = ROOT / "planet/Mobile.c4g"
 ICON_SIZE, ICON_MARGIN = 24, 1  # of the originals; nothing of the neighbour may shine through
 CELL = (ICON_SIZE + 2 * ICON_MARGIN) * highres.FACTOR  # the same as ScenePictureSize in C4Startup.cpp
 COLUMNS = 12
+PIXELS, GRAIN = 0.9, 0.8  # how much of the texture of the original the icons show
 TITLE_SIZE = (640, 480)
 TRIM = {"Worlds_Chasm": 2}  # columns on the right that are white by mistake
 
@@ -48,12 +49,29 @@ def find_file(folder: Path, name: str) -> Path | None:
     return next((path for path in sorted(folder.iterdir()) if path.name.lower() == name), None)
 
 
+def restore_texture(color: np.ndarray, original: np.ndarray) -> np.ndarray:
+    """The networks draw clear shapes, but surfaces become too smooth. Brings back the pixels of the original, and adds a
+    fine grain where the original has a texture."""
+    factor = highres.FACTOR
+    pixels = np.repeat(np.repeat(original, factor, 0), factor, 1) - highres.enlarge(original)
+    light = original.mean(2)
+    texture = np.sqrt(gaussian_filter((light - gaussian_filter(light, 0.9)) ** 2, 1.2))
+    noise = np.random.default_rng(1).standard_normal(color.shape[:2])
+    noise = gaussian_filter(noise, 0.7) - gaussian_filter(noise, 2.2)
+    grain = highres.enlarge(texture[..., None]).clip(0, 0.05) * (noise / noise.std())[..., None]
+    return (color + PIXELS * pixels + GRAIN * grain).clip(0, 1)
+
+
 def create_icon(icon: Image.Image, colors: highres.Network, shapes: highres.Network) -> Image.Image:
     square = Image.new("RGBA", (ICON_SIZE, ICON_SIZE))
     square.paste(icon, ((ICON_SIZE - icon.width) // 2, (ICON_SIZE - icon.height) // 2))
     # The networks need some space around the picture
     border = ICON_MARGIN + 3
-    color, opacity = highres.create(np.pad(np.asarray(square), ((border, border), (border, border), (0, 0))), colors, shapes)
+    rgba = np.pad(np.asarray(square), ((border, border), (border, border), (0, 0)))
+    color, opacity = highres.create(rgba, colors, shapes)
+    original = highres.spread(rgba[..., :3].astype(np.float32) / 255, rgba[..., 3] > 100)
+    color = restore_texture(np.asarray(color.convert("RGB"), np.float32) / 255, original)
+    color = Image.fromarray((color * 255 + 0.5).astype(np.uint8))
     if opacity:
         color.putalpha(opacity)
     cut = 3 * highres.FACTOR
@@ -109,7 +127,8 @@ def main() -> None:
     parser.add_argument("--content", type=Path, default=ROOT / "build/content", help="the game content")
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--compare", type=Path, help="folder for sheets with the originals and the new pictures")
-    parser.add_argument("--only", help="only the title picture with this name, such as Worlds_Goldmine; repeat with commas")
+    parser.add_argument("--only", help="only the title picture with this name, such as Worlds_Goldmine; repeat with commas. "
+                                           "\"icons\" stands for all icons")
     args = parser.parse_args()
     colors, shapes = (highres.Network(args.models / f"{name}.pth") for name in ("RealESRGAN_x4plus", "realesr-general-x4v3"))
 
@@ -149,7 +168,7 @@ def main() -> None:
             title.save(pictures / f"{name}.jpg", quality=86, subsampling=0, optimize=True)
         titles.append((name, original, title))
         print(name, flush=True)
-    if args.only:
+    if args.only and "icons" not in args.only.split(","):
         return
 
     icons = [create_icon(icon, colors, shapes) for icon in originals]

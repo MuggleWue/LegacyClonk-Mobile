@@ -130,7 +130,7 @@ The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.
 
 ## Pictures of the rounds
 
-The list of rounds shows the pictures of the original version, but sharp: the small ones in the list and the large ones next to the description.
+The list of rounds shows the pictures of the original version, but sharp: the small ones in the list and the large ones next to the description. The small ones keep the grain and the pixels of the originals as a texture.
 `tools/scenario_icons/create_pictures.py` creates them from the originals, like the [detailed graphics](#detailed-graphics), and writes them to `planet/Mobile.c4g/ScenarioIcons.png` and `planet/Mobile.c4g/RoundPictures.c4g`. The game content stays unchanged, so that network games keep working.
 Rounds of other authors keep the pictures they bring along. The symbols of the folders and of all menus are drawn in `src/C4StartupRail.cpp`, also those that replace pictures of the game content that are only a symbol in a menu.
 
