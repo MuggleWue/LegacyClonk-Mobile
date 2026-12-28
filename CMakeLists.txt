@@ -174,7 +174,25 @@ append_filelist(CLONK_SOURCES Engine)
 
 set(LICENSES
 	"COPYING@LegacyClonk@ISC"
-	"TRADEMARK@Clonk Trademark")
+	"TRADEMARK@Clonk Trademark"
+	"licenses/clonk_content_license.txt@Game content@CC BY-NC 4.0"
+	"licenses/Inter.txt@Inter@OFL 1.1"
+	"licenses/FreeType.txt@FreeType@FTL"
+	"licenses/fmt.txt@fmt@MIT"
+	"licenses/libjpeg-turbo.txt@libjpeg-turbo@IJG, BSD"
+	"licenses/libpng.txt@libpng@libpng"
+	"licenses/libxmp.txt@libxmp@MIT"
+	"licenses/SDL2.txt@SDL2@zlib"
+	"licenses/SDL2_mixer.txt@SDL2_mixer@zlib"
+	"licenses/spdlog.txt@spdlog@MIT"
+	"licenses/zlib.txt@zlib@zlib")
+
+# The app for iPhone and iPad does without them
+if (NOT LC_PLATFORM_IOS AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+	list(APPEND LICENSES
+		"licenses/curl.txt@curl@curl"
+		"licenses/OpenSSL.txt@OpenSSL@Apache 2.0")
+endif ()
 
 include(deps/licenses.cmake OPTIONAL)
 

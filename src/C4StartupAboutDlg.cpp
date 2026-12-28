@@ -19,11 +19,13 @@
 
 #include "C4GuiListBox.h"
 #include "C4GuiResource.h"
+#include "C4OpenURL.h"
 #include "C4StartupAboutDlg.h"
 
 #include "C4Version.h"
 #include "C4GraphicsResource.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <sstream>
 #include <utility>
@@ -201,8 +203,9 @@ namespace
 		LicenseWindow(const C4Rect &bounds, const std::vector<License> &licenses)
 		{
 			SetBounds(bounds);
-			C4GUI::ComponentAligner aligner{GetClientRect(), 0, 10};
-			tabList = new C4GUI::ListBox{aligner.GetFromLeft(aligner.GetWidth() / 5)};
+			C4GUI::ComponentAligner aligner{C4Rect{0, 0, bounds.Wdt, bounds.Hgt}, 0, 0};
+			tabList = new C4GUI::ListBox{aligner.GetFromLeft(std::max(aligner.GetWidth() / 5, 150))};
+			aligner.ExpandLeft(-8);
 			tabList->SetSelectionChangeCallbackFn(new C4GUI::CallbackHandler<LicenseWindow>{this, &LicenseWindow::ChangeTab});
 			AddElement(tabList);
 
@@ -238,11 +241,21 @@ namespace
 		C4GUI::ListBox *tabList;
 		C4GUI::TextWindow *textWindow;
 
-		class LicenseTab : public C4GUI::Label
+		class LicenseTab : public C4GUI::Element
 		{
 		public:
 			LicenseTab(std::string title, std::string licenseTitle, std::string licenseText)
-			: C4GUI::Label{title.c_str(), 0, 0}, title{std::move(title)}, licenseTitle{std::move(licenseTitle)}, licenseText{std::move(licenseText)} {}
+			: title{std::move(title)}, licenseTitle{std::move(licenseTitle)}, licenseText{std::move(licenseText)}
+			{
+				SetBounds({0, 0, 100, 40}); // large enough for a finger; the list sets the width
+			}
+
+			void DrawElement(C4FacetEx &cgo) override
+			{
+				CStdFont &font{C4GUI::GetRes()->TextFont};
+				lpDDraw->TextOut(title.c_str(), font, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.x + 8, cgo.TargetY + rcBounds.y + (rcBounds.Hgt - font.GetLineHeight()) / 2, C4GUI::MenuDesign::TextPrimary);
+			}
+
 			const std::string &GetTitle() const noexcept { return title; }
 			const std::string &GetLicenseTitle() const noexcept { return licenseTitle; }
 			const std::string &GetLicenseText() const noexcept { return licenseText; }
@@ -262,19 +275,17 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKe
 	// ctor
 	UpdateSize();
 
-	CStdFont &rTrademarkFont = C4GUI::GetRes()->MiniFont;
 	const C4Rect rcClient{GetClientRect()};
-	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14}, buttonWdt{std::min<int32_t>(rcClient.Wdt / 5, 200)}, buttonY{rcClient.Hgt - C4GUI_ButtonHgt};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14}, buttonWdt{(rcClient.Wdt - 3 * gap) / 4}, buttonY{rcClient.Hgt - C4GUI_ButtonHgt};
 
-	// bottom line buttons and copyright messages
+	// bottom line buttons. The copyright messages are on the home page.
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btn;
-	// one line below the other, because there is not much room between the buttons
-	for (int32_t line{0}; const char *const text : {FANPROJECTTEXT, TRADEMARKTEXT})
-	{
-		AddElement(new C4GUI::Label(text, rcClient.Wdt / 2, buttonY + C4GUI_ButtonHgt / 2 + (line++ - 1) * rTrademarkFont.GetLineHeight(), ACenter, C4GUI::MenuDesign::TextSecondary, &rTrademarkFont));
-	}
 	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), {0, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_BACKMAIN));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_PRIVACY), {buttonWdt + gap, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnPrivacyBtn));
+	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_WEBSITE));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_SUPPORT), {2 * (buttonWdt + gap), buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnSupportBtn));
+	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_WEBSITE));
 	AddElement(btnAdvance = new C4GUI::CallbackButton<C4StartupAboutDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_LICENSES), {rcClient.Wdt - buttonWdt, buttonY, buttonWdt, C4GUI_ButtonHgt}, &C4StartupAboutDlg::OnAdvanceButton));
 
 	const C4Rect rcMain{0, 0, rcClient.Wdt, buttonY - gap};
@@ -345,6 +356,16 @@ C4GUI::Label *C4StartupAboutDlg::DrawCaption(C4Rect &rect, const char *text)
 	auto caption = new C4GUI::Label(text, rect, ALeft, C4GUI_Caption2FontClr, &captionFont);
 	AddElement(caption);
 	return caption;
+}
+
+void C4StartupAboutDlg::OnPrivacyBtn(C4GUI::Control *)
+{
+	OpenURL(LoadResStr(C4ResStrTableKey::IDS_URL_PRIVACY));
+}
+
+void C4StartupAboutDlg::OnSupportBtn(C4GUI::Control *)
+{
+	OpenURL(LoadResStr(C4ResStrTableKey::IDS_URL_SUPPORT));
 }
 
 void C4StartupAboutDlg::DoBack()

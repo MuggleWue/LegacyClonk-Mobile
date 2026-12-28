@@ -136,6 +136,7 @@ protected:
 	virtual bool IsMultiSelection() const { return false; } // if true, files are checked/unchecked using checkboxes
 	virtual bool IsItemGrayed(const char *szFilename) const { return false; }
 	virtual void UpdateSelection();
+	virtual void SortFiles(std::vector<std::string> &files) {} // may also remove some
 	virtual bool HasNoneItem() const { return false; } // if true, an empty item can be selected
 	virtual bool HasPreviewArea() const { return true; }
 	virtual bool HasExtraOptions() const { return false; }
@@ -241,6 +242,7 @@ private:
 
 protected:
 	void OnClosed(bool fOK) override;
+	void SortFiles(std::vector<std::string> &files) override;
 	virtual const char *GetFileMask() const override { return C4CFN_ImageFiles; }
 	virtual bool HasPreviewArea() const override { return false; } // no preview area. Preview images directly
 	virtual int32_t GetFileSelColWidth() const override { return ImagePreviewSize; } // width of each file selection element

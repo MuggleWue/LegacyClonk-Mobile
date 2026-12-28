@@ -30,7 +30,14 @@
 
 #include <C4Game.h> // only for single use of Game.GraphicsResource.fctOKCancel below...
 
+#include <algorithm>
+#include <filesystem>
 #include <format>
+#include <functional>
+#include <string>
+#include <system_error>
+#include <utility>
+#include <vector>
 
 // C4FileSelDlg::ListItem
 
@@ -256,9 +263,13 @@ void C4FileSelDlg::UpdateFileList()
 	while ((pEl = pFileListBox->GetFirst())) delete pEl;
 	// file items
 	const char *szFileMask = GetFileMask();
+	std::vector<std::string> files;
 	for (DirectoryIterator iter(sPath.getData()); *iter; ++iter)
 		if (!szFileMask || WildcardListMatch(szFileMask, *iter))
-			pFileListBox->AddElement(CreateListItem(*iter));
+			files.emplace_back(*iter);
+	SortFiles(files);
+	for (const auto &file : files)
+		pFileListBox->AddElement(CreateListItem(file.c_str()));
 	// none-item?
 	if (HasNoneItem())
 	{
@@ -556,6 +567,24 @@ void C4PortraitSelDlg::OnIdle()
 	// no multithreading. Workaround for image loading then...
 	static int32_t i = 0;
 	if (!(i++ % 10)) ImageLoader.Execute();
+}
+
+void C4PortraitSelDlg::SortFiles(std::vector<std::string> &files)
+{
+	// The newest photos first. Folders may contain thousands of them, so only show as many as fit into the memory.
+	constexpr std::size_t MaxFiles{200};
+	std::vector<std::pair<std::filesystem::file_time_type, std::string>> sorted;
+	sorted.reserve(files.size());
+	for (auto &file : files)
+	{
+		std::error_code error;
+		const auto time = std::filesystem::last_write_time(file, error);
+		sorted.emplace_back(error ? std::filesystem::file_time_type::min() : time, std::move(file));
+	}
+	std::ranges::sort(sorted, std::ranges::greater{});
+	if (sorted.size() > MaxFiles) sorted.resize(MaxFiles);
+	files.clear();
+	for (auto &entry : sorted) files.push_back(std::move(entry.second));
 }
 
 bool C4PortraitSelDlg::SelectPortrait(C4GUI::Screen *pOnScreen, std::string &selection)
