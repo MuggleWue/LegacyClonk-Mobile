@@ -85,14 +85,19 @@ void C4Viewport::DrawOverlay(C4FacetEx &cgo)
 		C4ST_STARTNEW(PInfoStat, "C4Viewport::DrawOverlay: Player Info")
 		DrawPlayerInfo(cgo);
 		C4ST_STOP(PInfoStat)
-		C4ST_STARTNEW(MenuStat, "C4Viewport::DrawOverlay: Menu")
-		DrawMenu(cgo);
-		C4ST_STOP(MenuStat)
 	}
 	// Game messages
 	C4ST_STARTNEW(MsgStat, "C4Viewport::DrawOverlay: Messages")
 	Game.Messages.Draw(cgo, Player, Zoom);
 	C4ST_STOP(MsgStat)
+
+	// Menus are above the messages: on small displays, both don't fit next to each other
+	if (!Game.C4S.Head.Film || !Game.C4S.Head.Replay)
+	{
+		C4ST_STARTNEW(MenuStat, "C4Viewport::DrawOverlay: Menu")
+		DrawMenu(cgo);
+		C4ST_STOP(MenuStat)
+	}
 
 	// Control overlays (if not film/replay)
 	if (!Game.C4S.Head.Film || !Game.C4S.Head.Replay)
