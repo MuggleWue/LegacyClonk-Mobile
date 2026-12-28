@@ -23,6 +23,7 @@
 #include "C4GuiResource.h"
 #include "C4ResStrTable.h"
 #include "StdFile.h"
+#include "StdMarkup.h"
 
 #include <algorithm>
 #include <array>
