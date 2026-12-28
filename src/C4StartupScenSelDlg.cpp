@@ -26,6 +26,7 @@
 #include "C4GuiListBox.h"
 #include "C4GuiResource.h"
 #include "C4GuiTabular.h"
+#include "C4StartupRail.h"
 #include "StdMarkup.h"
 #include <C4ComponentHost.h>
 #include <C4Components.h>
@@ -37,7 +38,11 @@
 #include <C4FileSelDlg.h>
 #include "C4TextEncoding.h"
 
+#include <algorithm>
 #include <format>
+#include <optional>
+#include <string_view>
+#include <utility>
 
 // singleton
 C4StartupScenSelDlg *C4StartupScenSelDlg::pInstance = nullptr;
@@ -518,6 +523,8 @@ bool C4ScenarioListLoader::Entry::Load(C4Group *pFromGrp, const StdStrBuf *psFil
 		}
 		// load any entryx-type-specific custom data (e.g. fallbacks for scenario title, and icon)
 		if (!LoadCustom(Group, fNameLoaded, fIconLoaded)) return false;
+		// The scene replaces the small icon. The number of the icon stays, because it determines the order.
+		if (const C4Facet scene{GetScenePicture()}; scene.Surface) fctIcon.Set(scene);
 		// store maker
 		sMaker.Copy(Group.GetMaker());
 		fBaseLoaded = true;
@@ -704,15 +711,21 @@ bool C4ScenarioListLoader::Scenario::LoadCustomPre(C4Group &rGrp)
 	return true;
 }
 
+C4Facet C4ScenarioListLoader::Scenario::GetScenePicture() const
+{
+	const auto &graphics = C4Startup::Get()->Graphics;
+	// Saved games and records show the round they come from
+	if (C4S.Head.SaveGame || C4S.Head.Replay) return graphics.GetScenePicture(C4S.Head.Origin.getData());
+	return graphics.GetScenePicture(sFilename.getData());
+}
+
 bool C4ScenarioListLoader::Scenario::LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded)
 {
 	// icon fallback: Standard scenario icon
 	if (!fIconLoaded)
 	{
 		iIconIndex = C4S.Head.Icon;
-		int32_t iIcon = C4S.Head.Icon;
-		if (!Inside<int32_t>(iIcon, 0, C4StartupScenSel_IconCount - 1)) iIcon = C4StartupScenSel_DefaultIcon_Scenario;
-		fctIcon.Set(C4Startup::Get()->Graphics.fctScenSelIcons.GetSection(iIcon));
+		fctIcon.Set(C4Startup::Get()->Graphics.GetScenarioIcon(iIconIndex));
 	}
 	// scenario name fallback to core
 	if (!fNameLoaded)
@@ -959,9 +972,6 @@ bool C4ScenarioListLoader::Folder::LoadCustomPre(C4Group &rGrp)
 
 bool C4ScenarioListLoader::SubFolder::LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded)
 {
-	// default icon fallback
-	if (!fIconLoaded)
-		fctIcon.Set(C4Startup::Get()->Graphics.fctScenSelIcons.GetSection(C4StartupScenSel_DefaultIcon_Folder));
 	// folder index
 	iFolderIndex = C4F.Head.Index;
 	return true;
@@ -1044,9 +1054,6 @@ bool C4ScenarioListLoader::SubFolder::DoLoadContents(C4ScenarioListLoader *pLoad
 
 bool C4ScenarioListLoader::RegularFolder::LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded)
 {
-	// default icon fallback
-	if (!fIconLoaded)
-		fctIcon.Set(C4Startup::Get()->Graphics.fctScenSelIcons.GetSection(C4StartupScenSel_DefaultIcon_WinFolder));
 	// folder index
 	iFolderIndex = C4F.Head.Index;
 	return true;
@@ -1218,6 +1225,51 @@ const uint32_t ClrScenarioItem         = 0xff000000,
                ClrScenarioItemXtra     = C4GUI::MenuDesign::TextSecondary,
                ClrScenarioItemDisabled = C4GUI::MenuDesign::TextSecondary;
 
+namespace
+{
+// Drawn with lines, so that it is sharp on every display
+class FolderIcon : public C4GUI::Element
+{
+public:
+	FolderIcon(const C4Rect &bounds, const std::string_view filename)
+	{
+		rcBounds = bounds;
+		static constexpr std::pair<std::string_view, StartupSymbol::Type> symbols[]
+		{
+			{"Tutorial.c4f", StartupSymbol::Learn},
+			{"Worlds.c4f", StartupSymbol::Mountain},
+			{"Melees.c4f", StartupSymbol::Sword},
+			{"Missions.c4f", StartupSymbol::Flag},
+			{"Races.c4f", StartupSymbol::RaceFlag},
+			{"FarWorlds.c4f", StartupSymbol::Planet},
+			{"Fantasy.c4f", StartupSymbol::Star},
+			{"Hazard.c4f", StartupSymbol::Radiation},
+			{"Knights.c4f", StartupSymbol::Castle},
+			{"Western.c4f", StartupSymbol::Cactus},
+		};
+		if (const auto it = std::ranges::find(symbols, filename, &std::pair<std::string_view, StartupSymbol::Type>::first); it != std::end(symbols))
+			symbol = it->second;
+		else if (filename == Config.General.SaveGameFolder.getData())
+			symbol = StartupSymbol::Save;
+		else if (filename == Config.General.SaveDemoFolder.getData())
+			symbol = StartupSymbol::Record;
+	}
+
+protected:
+	void DrawElement(C4FacetEx &cgo) override
+	{
+		const float x = cgo.TargetX + rcBounds.x, y = cgo.TargetY + rcBounds.y, size = rcBounds.Hgt;
+		if (symbol)
+			StartupSymbol::DrawFolder(cgo.Surface, *symbol, x, y, size);
+		else
+			StartupSymbol::DrawFolder(cgo.Surface, x, y, size);
+	}
+
+private:
+	std::optional<StartupSymbol::Type> symbol;
+};
+}
+
 // C4StartupScenSelDlg::ScenListItem
 C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4ScenarioListLoader::Entry *pForEntry, C4GUI::Element *pInsertBeforeElement)
 	: pIcon(nullptr), pNameLabel(nullptr), pScenListEntry(pForEntry)
@@ -1229,8 +1281,17 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	// calc height
 	const int32_t iHeight = std::max<int32_t>(rUseFont.GetLineHeight() + 2 * IconLabelSpacing, C4GUI_ListRowHgt);
 	// create subcomponents
-	pIcon = new C4GUI::Picture(C4Rect(8, 6, iHeight - 12, iHeight - 12), true);
-	pIcon->SetFacet(pScenListEntry->GetIconFacet());
+	const C4Rect rcIcon{6, 3, iHeight - 6, iHeight - 6};
+	if (pScenListEntry->GetIconFacet().Surface)
+	{
+		auto *const picture = new C4GUI::Picture{rcIcon, true};
+		picture->SetFacet(pScenListEntry->GetIconFacet());
+		pIcon = picture;
+	}
+	else
+	{
+		pIcon = new FolderIcon{rcIcon, GetFilename(pScenListEntry->GetEntryFilename().getData())};
+	}
 	StdStrBuf name = pScenListEntry->GetName();
 	CMarkup::StripMarkup(&name);
 	pNameLabel = new C4GUI::Label(name.getData(), iHeight + 8, (iHeight - rUseFont.GetLineHeight()) / 2, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);

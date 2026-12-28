@@ -63,6 +63,10 @@ public:
 
 	// scenario selection: Scenario and folder icons
 	C4FacetExID fctScenSelIcons;
+	// scenario selection: Scenes of the rounds of the game content
+	C4FacetExSurface fctScenePictures;
+	struct ScenePicture { std::string scenario; int32_t icon; }; // "Folder.c4f/Scenario.c4s" and the number of the icon it stands for, or -1
+	std::vector<ScenePicture> scenePictures;
 	// scenario selection: Title overlay
 	C4FacetExID fctScenSelTitleOverlay;
 	C4GUI::OverlayFrameSpec scenSelTitleOverlayFrame;
@@ -83,6 +87,13 @@ public:
 
 	bool Init();
 	bool InitFonts();
+	void LoadScenePictures();
+	C4Facet GetScenePicture(std::size_t index) const;
+
+	// The scene of a round of the game content. Returns an empty facet for others.
+	C4Facet GetScenePicture(const char *scenarioFilename) const;
+	// For rounds without a picture, by the number in their Scenario.txt
+	C4Facet GetScenarioIcon(int32_t icon) const;
 
 	CStdFont &GetBlackFontByHeight(int32_t iHgt, float *pfZoom); // get optimal font for given control size
 };

@@ -406,12 +406,80 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		arc(0.5f, 0.5f, 0.4f, 0, 2 * pi);
 		line(0.22f, 0.22f, 0.78f, 0.78f);
 		break;
+	case Mountain:
+		line(0.04f, 0.84f, 0.38f, 0.24f); line(0.38f, 0.24f, 0.72f, 0.84f); line(0.04f, 0.84f, 0.96f, 0.84f);
+		line(0.58f, 0.58f, 0.7f, 0.42f); line(0.7f, 0.42f, 0.96f, 0.84f);
+		line(0.26f, 0.46f, 0.38f, 0.54f); line(0.38f, 0.54f, 0.5f, 0.46f);
+		break;
+	case Planet:
+	{
+		arc(0.5f, 0.5f, 0.27f, 0, 2 * pi);
+		// The ring passes behind the planet at the top
+		const auto ring = [&](const float a)
+		{
+			const float rx = 0.48f * std::cos(a), ry = 0.15f * std::sin(a), tilt = -0.42f;
+			return std::pair{0.5f + rx * std::cos(tilt) - ry * std::sin(tilt), 0.5f + rx * std::sin(tilt) + ry * std::cos(tilt)};
+		};
+		constexpr int segments{24};
+		for (int i = 0; i < segments; ++i)
+		{
+			const auto [x1, y1] = ring(pi * (-0.24f + 1.48f * i / segments));
+			const auto [x2, y2] = ring(pi * (-0.24f + 1.48f * (i + 1) / segments));
+			line(x1, y1, x2, y2);
+		}
+		break;
+	}
+	case Castle:
+		line(0.1f, 0.88f, 0.9f, 0.88f); line(0.1f, 0.88f, 0.1f, 0.16f); line(0.9f, 0.88f, 0.9f, 0.16f);
+		line(0.1f, 0.16f, 0.26f, 0.16f); line(0.26f, 0.16f, 0.26f, 0.34f); line(0.26f, 0.34f, 0.42f, 0.34f); line(0.42f, 0.34f, 0.42f, 0.16f);
+		line(0.42f, 0.16f, 0.58f, 0.16f); line(0.58f, 0.16f, 0.58f, 0.34f); line(0.58f, 0.34f, 0.74f, 0.34f); line(0.74f, 0.34f, 0.74f, 0.16f); line(0.74f, 0.16f, 0.9f, 0.16f);
+		line(0.38f, 0.88f, 0.38f, 0.68f); arc(0.5f, 0.68f, 0.12f, pi, 2 * pi); line(0.62f, 0.68f, 0.62f, 0.88f);
+		break;
+	case Cactus:
+		line(0.4f, 0.9f, 0.4f, 0.2f); arc(0.5f, 0.2f, 0.1f, pi, 2 * pi); line(0.6f, 0.2f, 0.6f, 0.9f);
+		line(0.4f, 0.64f, 0.24f, 0.64f); arc(0.24f, 0.54f, 0.1f, pi * 0.5f, pi); line(0.14f, 0.54f, 0.14f, 0.36f);
+		line(0.6f, 0.52f, 0.76f, 0.52f); arc(0.76f, 0.42f, 0.1f, 0, pi * 0.5f); line(0.86f, 0.42f, 0.86f, 0.24f);
+		line(0.2f, 0.9f, 0.8f, 0.9f);
+		break;
+	case Radiation:
+		dot(0.5f, 0.5f, 0.09f);
+		for (int i = 0; i < 3; ++i)
+		{
+			const float middle = -pi / 2 + i * pi * 2 / 3, from = middle - pi / 6, to = middle + pi / 6;
+			arc(0.5f, 0.5f, 0.44f, from, to); arc(0.5f, 0.5f, 0.2f, from, to);
+			line(0.5f + 0.2f * std::cos(from), 0.5f + 0.2f * std::sin(from), 0.5f + 0.44f * std::cos(from), 0.5f + 0.44f * std::sin(from));
+			line(0.5f + 0.2f * std::cos(to), 0.5f + 0.2f * std::sin(to), 0.5f + 0.44f * std::cos(to), 0.5f + 0.44f * std::sin(to));
+		}
+		break;
+	case RaceFlag:
+		line(0.16f, 0.08f, 0.16f, 0.92f); line(0.16f, 0.12f, 0.9f, 0.12f); line(0.9f, 0.12f, 0.9f, 0.6f); line(0.9f, 0.6f, 0.16f, 0.6f);
+		for (int row = 0; row < 2; ++row)
+			for (int column = row; column < 3; column += 2)
+				C4GUI::MenuDesign::DrawBox(sfc, x + (0.16f + 0.74f / 3 * column) * size, y + (0.12f + 0.24f * row) * size, 0.74f / 3 * size, 0.24f * size, clr);
+		break;
 	case Rotate:
 		// clockwise, open at the upper right
 		arc(0.5f, 0.54f, 0.36f, 0, pi * 1.65f);
 		line(0.66f, 0.22f, 0.68f, 0.02f); line(0.66f, 0.22f, 0.46f, 0.26f);
 		break;
 	}
+}
+
+void StartupSymbol::DrawFolder(C4Surface *sfc, float x, float y, float size)
+{
+	using namespace C4GUI::MenuDesign;
+	const float radius = size * 0.13f;
+	// back with the tab, then the front, which is brighter and leans against it
+	DrawInset(sfc, x + size * 0.04f, y + size * 0.1f, size * 0.46f, size * 0.4f, FolderBack, 0x00000000, size * 0.1f);
+	DrawInset(sfc, x + size * 0.04f, y + size * 0.2f, size * 0.92f, size * 0.66f, FolderBack, 0x00000000, radius);
+	DrawInset(sfc, x, y + size * 0.29f, size, size * 0.62f, FolderFront, Stroke, radius);
+}
+
+void StartupSymbol::DrawFolder(C4Surface *sfc, const Type type, float x, float y, float size)
+{
+	DrawFolder(sfc, x, y, size);
+	const float symbol = size * 0.44f;
+	Draw(sfc, type, x + (size - symbol) / 2, y + size * 0.6f - symbol / 2, symbol, 0xffffffff);
 }
 
 namespace

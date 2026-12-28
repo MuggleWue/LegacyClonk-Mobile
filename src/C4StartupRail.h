@@ -31,11 +31,15 @@ namespace StartupSymbol
 		Record, Games, Chat, Comment, League, Lock, Unlock, Update, Clock, Join, Star, Folder, Book, Save, Warning,
 		Picture, Sound, Keyboard, Cube, Package, Group, Check, Question, Search, Next,
 		Paw, Leaf, Cart, Tool, Sword, Flag, SandCastle, Plus, Minus, Rotate, Block,
+		Mountain, Planet, Castle, Cactus, Radiation, RaceFlag,
 		// Touch gestures
 		Tap, Hold, DragSide, DragUp, DragDown, HoldDrag, Stick, Swipe, TwoFingers, ThreeFingers
 	};
 	// Line symbol in the given square
 	void Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr);
+	// Glass folder with a line symbol on its front
+	void DrawFolder(C4Surface *sfc, float x, float y, float size);
+	void DrawFolder(C4Surface *sfc, Type type, float x, float y, float size);
 	// Turning globe with a light running around it: waiting for the network
 	void DrawSearching(C4Surface *sfc, float x, float y, float size);
 	// Globe with a small cross: no connection

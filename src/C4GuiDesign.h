@@ -37,6 +37,8 @@ inline constexpr std::uint32_t Pressed{0x99589dff};
 inline constexpr std::uint32_t Accent{0xff8ab4ff};
 inline constexpr std::uint32_t TextPrimary{0xfff4f7fb};
 inline constexpr std::uint32_t TextSecondary{0xffb8c4d4};
+inline constexpr std::uint32_t FolderBack{0xff3f6fc4};
+inline constexpr std::uint32_t FolderFront{0xff5b93ee};
 inline constexpr std::uint32_t Error{0xffff8a80};
 inline constexpr std::uint32_t Shade{0x33070b12};
 

@@ -17,6 +17,9 @@
 
 // Startup screen for non-parameterized engine start
 
+#include <algorithm>
+#include <sstream>
+#include <string>
 #include <string_view>
 #include "C4Config.h"
 #include "C4ResStrTable.h"
@@ -72,6 +75,7 @@ bool C4StartupGraphics::Init()
 	if (!LoadFile(fctScenSelIcons, "StartupScenSelIcons")) return false;
 	Game.SetInitProgress(68);
 	fctScenSelIcons.Wdt = fctScenSelIcons.Hgt; // icon width is determined by icon height
+	LoadScenePictures();
 
 	if (!LoadFile(fctScenSelTitleOverlay, "StartupScenSelTitleOv"))
 	{
@@ -98,6 +102,67 @@ bool C4StartupGraphics::Init()
 #endif
 	Game.SetInitProgress(100);
 	return true;
+}
+
+namespace
+{
+	// Written by tools/scenario_icons/record_icons.py
+	constexpr const char *ScenePicturesFile{"ScenarioIcons.png"};
+	constexpr const char *SceneListFile{"ScenarioIcons.txt"};
+	constexpr int32_t ScenePictureSize{128};
+}
+
+void C4StartupGraphics::LoadScenePictures()
+{
+	scenePictures.clear();
+	C4Group group;
+	StdStrBuf list;
+	if (!group.Open(C4CFN_Mobile) || !group.LoadEntryString(SceneListFile, list)) return;
+	if (!fctScenePictures.Load(group, ScenePicturesFile, C4FCT_Full, C4FCT_Full, false, true)) return;
+
+	// Each line is the name of a round, and the number of the standard icon that its picture replaces
+	std::istringstream lines{list.getData()};
+	for (std::string line; std::getline(lines, line); )
+	{
+		std::istringstream words{line};
+		ScenePicture picture{{}, -1};
+		if (!(words >> picture.scenario) || picture.scenario.starts_with('#')) continue;
+		if (!(words >> picture.icon)) picture.icon = -1;
+		scenePictures.push_back(std::move(picture));
+	}
+}
+
+C4Facet C4StartupGraphics::GetScenePicture(const std::size_t index) const
+{
+	const int32_t columns{std::max(fctScenePictures.Wdt / ScenePictureSize, 1)};
+	const int32_t x{static_cast<int32_t>(index) % columns * ScenePictureSize}, y{static_cast<int32_t>(index) / columns * ScenePictureSize};
+	if (!fctScenePictures.Surface || x + ScenePictureSize > fctScenePictures.Wdt || y + ScenePictureSize > fctScenePictures.Hgt) return {};
+	return {fctScenePictures.Surface, x, y, ScenePictureSize, ScenePictureSize};
+}
+
+C4Facet C4StartupGraphics::GetScenePicture(const char *const scenarioFilename) const
+{
+	if (!scenarioFilename) return {};
+	std::string name{scenarioFilename};
+	std::ranges::replace(name, '\\', '/');
+	for (std::size_t i{0}; i < scenePictures.size(); ++i)
+	{
+		const std::string &scenario{scenePictures[i].scenario};
+		if (!name.ends_with(scenario)) continue;
+		// The whole name of the folder has to match
+		if (name.size() == scenario.size() || name[name.size() - scenario.size() - 1] == '/') return GetScenePicture(i);
+	}
+	return {};
+}
+
+C4Facet C4StartupGraphics::GetScenarioIcon(int32_t icon) const
+{
+	if (!Inside<int32_t>(icon, 0, C4StartupScenSel_IconCount - 1)) icon = C4StartupScenSel_DefaultIcon_Scenario;
+	if (const auto it = std::ranges::find(scenePictures, icon, &ScenePicture::icon); it != scenePictures.end())
+	{
+		if (const C4Facet picture{GetScenePicture(static_cast<std::size_t>(it - scenePictures.begin()))}; picture.Surface) return picture;
+	}
+	return {fctScenSelIcons.Surface, fctScenSelIcons.X + icon * fctScenSelIcons.Wdt, fctScenSelIcons.Y, fctScenSelIcons.Wdt, fctScenSelIcons.Hgt};
 }
 
 #ifndef USE_CONSOLE

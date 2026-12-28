@@ -68,6 +68,7 @@ public:
 
 		bool Load(C4Group *pFromGrp, const StdStrBuf *psFilename, bool fLoadEx); // load as child if pFromGrp, else directly from filename
 		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) { return true; } // load custom data for entry type (e.g. scenario title fallback in Scenario.txt)
+		virtual C4Facet GetScenePicture() const { return {}; } // scene of the round, if the app has one
 		virtual bool LoadCustomPre(C4Group &rGrp) { return true; } // preload stuff that's early in the group (Scenario.txt)
 		virtual bool Start() = 0; // start/open entry
 		virtual Folder *GetIsFolder() { return nullptr; } // return this if this is a folder
@@ -76,7 +77,7 @@ public:
 		const StdStrBuf &GetEntryFilename() const { return sFilename; }
 		const StdStrBuf &GetVersion() const { return sVersion; }
 		const StdStrBuf &GetAuthor() const { return sAuthor; }
-		const C4Facet &GetIconFacet() const { return fctIcon; }
+		const C4Facet &GetIconFacet() const { return fctIcon; } // empty for folders without a picture of their own
 		const C4Facet &GetTitlePicture() const { return fctTitle; }
 		const StdStrBuf &GetDesc() const { return sDesc; }
 		int GetIconIndex() { return iIconIndex; }
@@ -114,6 +115,7 @@ public:
 		virtual ~Scenario() {}
 
 		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override; // do fallbacks for title and icon; check whether scenario is valid
+		virtual C4Facet GetScenePicture() const override;
 		virtual bool LoadCustomPre(C4Group &rGrp) override; // load scenario core
 		virtual bool Start() override; // launch scenario!
 
@@ -341,7 +343,7 @@ public:
 	private:
 		typedef C4GUI::Window BaseClass;
 		// subcomponents
-		C4GUI::Picture *pIcon; // item icon
+		C4GUI::Element *pIcon; // item icon
 		C4GUI::Label *pNameLabel; // item caption
 		C4ScenarioListLoader::Entry *pScenListEntry; // associated, loaded item info
 
