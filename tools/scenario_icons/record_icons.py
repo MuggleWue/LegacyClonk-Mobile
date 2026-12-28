@@ -4,11 +4,13 @@
 Every round of the game content that scenes.json names is started and stopped after a few seconds. The engine
 then saves a picture of its whole landscape, and the part that scenes.json chooses becomes the picture of the round.
 All pictures are in planet/Mobile.c4g/ScenarioIcons.png; ScenarioIcons.txt tells which round each belongs to.
-Both are written by this script; do not edit them by hand. The game content itself stays as it is, because devices
+A wider part around it becomes the large picture next to the description, in planet/Mobile.c4g/RoundPictures.c4g.
+Folders show four of their rounds there. All of this is written by this script; do not edit them by hand. The game content itself stays as it is, because devices
 with different content cannot play together.
 
 scenes.json has these values for each round:
   part      left, top and width of the square part, in pixels of the landscape
+  title     left, top and width of the large picture, which is 4:3; around the middle of part if not given
   icon      number of the standard icon (Icon= in Scenario.txt) that the picture stands for in rounds without one
   players   how many players take part, 1 if not given
   seed      for landscapes that are created at random, 1 if not given
@@ -45,6 +47,9 @@ SIZE = 128  # of a picture, the same as in C4Startup.cpp
 MARGIN = 2  # empty, so that the edges are smooth and neighbours do not shine through
 RADIUS = 26
 COLUMNS = 10
+TITLE_SIZE = (640, 480)  # of the large pictures
+TITLE_WIDTH = (240, 340)  # least and most of the landscape that they show
+TITLE_GAP = 8  # between the four rounds of a folder
 SCALE = 2  # pixels for each pixel of the landscape
 FIRST_DISPLAY = 60
 COLORS = (0x2f5bd0, 0xd03030, 0x30a030, 0xe0c020)
@@ -211,6 +216,48 @@ def make_picture(landscape: Path, part: list[int]):
     return picture
 
 
+def make_title(landscape: Path, scene: dict):
+    from PIL import Image
+    with Image.open(landscape) as image:
+        if "title" in scene:
+            left, top, width = scene["title"]
+        else:
+            x, y, size = scene["part"]
+            width = min(max(size * 2, TITLE_WIDTH[0]), TITLE_WIDTH[1], image.width // SCALE, image.height // SCALE * 4 // 3)
+            left, top = x + size / 2 - width / 2, y + size / 2 - width * 3 / 8
+        height = width * 3 / 4
+        left = min(max(left, 0), image.width / SCALE - width)
+        top = min(max(top, 0), image.height / SCALE - height)
+        box = [round(value * SCALE) for value in (left, top, left + width, top + height)]
+        return image.convert("RGB").crop(box).resize(TITLE_SIZE, Image.Resampling.LANCZOS)
+
+
+def write_titles(folder: Path, scenes: dict[str, dict]) -> int:
+    from PIL import Image, ImageOps
+    target = TARGET / "RoundPictures.c4g"
+    target.mkdir(exist_ok=True)
+    for old in target.glob("*.jpg"):
+        old.unlink()
+    parents: dict[str, list] = {}
+    with ThreadPoolExecutor() as pool:
+        titles = list(pool.map(lambda name: make_title(landscape_file(folder, name), scenes[name]), scenes))
+    for name, picture in zip(scenes, titles):
+        parent, round_name = (part.rsplit(".", 1)[0] for part in name.split("/"))
+        picture.save(target / f"{parent}_{round_name}.jpg", quality=82, optimize=True)
+        parents.setdefault(parent, []).append(picture)
+    for parent, pictures in parents.items():
+        chosen = [pictures[index * len(pictures) // 4] for index in range(4)] if len(pictures) >= 4 else pictures
+        sheet = Image.new("RGB", TITLE_SIZE, (20, 28, 40))
+        width, height = ((value - TITLE_GAP) // 2 for value in TITLE_SIZE)
+        for index, picture in enumerate(chosen):
+            # the last one of an odd number takes the whole row
+            wide = index == len(chosen) - 1 and index % 2 == 0
+            size = (TITLE_SIZE[0] if wide else width, height)
+            sheet.paste(ImageOps.fit(picture, size, Image.Resampling.LANCZOS), (index % 2 * (width + TITLE_GAP), index // 2 * (height + TITLE_GAP)))
+        sheet.save(target / f"{parent}.jpg", quality=82, optimize=True)
+    return sum(path.stat().st_size for path in target.iterdir())
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("rounds", nargs="*", help="only these rounds")
@@ -240,12 +287,13 @@ def main() -> int:
                        args.engine.resolve(), content, folder, args.jobs)
         sheet = Image.new("RGBA", (COLUMNS * SIZE, -(-len(scenes) // COLUMNS) * SIZE))
         lines = [HEADER]
+        title_size = write_titles(folder, scenes)
         for index, (name, scene) in enumerate(scenes.items()):
             sheet.paste(make_picture(landscape_file(folder, name), scene["part"]), (index % COLUMNS * SIZE, index // COLUMNS * SIZE))
             lines.append(f"{name} {scene['icon']}" if "icon" in scene else name)
     sheet.save(TARGET / "ScenarioIcons.png", optimize=True)
     (TARGET / "ScenarioIcons.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
-    print(f"{len(scenes)} pictures, {(TARGET / 'ScenarioIcons.png').stat().st_size // 1024} KB")
+    print(f"{len(scenes)} pictures, {(TARGET / 'ScenarioIcons.png').stat().st_size // 1024} KB, large ones {title_size // 1024} KB")
     return 0
 
 

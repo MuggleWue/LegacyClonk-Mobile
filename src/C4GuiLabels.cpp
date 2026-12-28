@@ -180,7 +180,9 @@ void WoodenLabel::DrawElement(C4FacetEx &cgo)
 	// draw symbol
 	if (fctIcon.Surface)
 	{
-		C4Facet cgoSymbol(cgo.Surface, cgo.TargetX + rcBounds.x + 1, cgo.TargetY + rcBounds.y + 1, rcBounds.Hgt - 2, rcBounds.Hgt - 2);
+		// Keep it off the round corners
+		const int32_t margin{std::max(1, rcBounds.Hgt / 6)};
+		C4Facet cgoSymbol(cgo.Surface, cgo.TargetX + rcBounds.x + margin, cgo.TargetY + rcBounds.y + margin, rcBounds.Hgt - 2 * margin, rcBounds.Hgt - 2 * margin);
 		fctIcon.Draw(cgoSymbol);
 	}
 	// calculations for automatic scrolling
@@ -462,7 +464,8 @@ void Icon::DrawElement(C4FacetEx &cgo)
 
 C4FacetEx Icon::GetIconFacet(Icons icoIconIndex)
 {
-	if (icoIconIndex <= Ico_None || icoIconIndex >= Ico_Symbol) return C4FacetEx();
+	if (icoIconIndex <= Ico_None) return C4FacetEx();
+	if (const C4FacetEx picture{StartupSymbol::GetIconPicture(icoIconIndex)}; picture.Surface || icoIconIndex >= Ico_Symbol) return picture;
 	C4FacetEx &rFacet = (icoIconIndex & Ico_Extended) ? GetRes()->fctIconsEx : GetRes()->fctIcons;
 	icoIconIndex = Icons(icoIconIndex & (Ico_Extended - 1));
 	int32_t iXMax, iYMax;

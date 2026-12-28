@@ -18,10 +18,12 @@
 
 #pragma once
 
+#include "C4GuiDesign.h"
 #include "C4Startup.h"
 
 #include <functional>
 #include <string>
+#include <string_view>
 
 namespace StartupSymbol
 {
@@ -32,11 +34,25 @@ namespace StartupSymbol
 		Picture, Sound, Keyboard, Cube, Package, Group, Check, Question, Search, Next,
 		Paw, Leaf, Cart, Tool, Sword, Flag, SandCastle, Plus, Minus, Rotate, Block,
 		Mountain, Planet, Castle, Cactus, Radiation, RaceFlag,
+		Eye, Music, Monitor, Mouse, Target, Server, Device, Hand, Take, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, ArrowThrow, ArrowDig, Stop,
+		Leave, Coins, Bolt, Chart, Hammer, Axe, Menu, Cross, Tick, Gear, Shield, Tag,
 		// Touch gestures
 		Tap, Hold, DragSide, DragUp, DragDown, HoldDrag, Stick, Swipe, TwoFingers, ThreeFingers
 	};
 	// Line symbol in the given square
 	void Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr);
+	inline constexpr float PictureSize{44}; // enough for all places in menus
+	// The same with the body of a player or the cloth of a flag in another color
+	void DrawColored(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr, uint32_t fill);
+	// The same symbols as pictures, for menus that show facets. They stay valid until ClearPictures.
+	// fill colors the body of a player or the cloth of a flag.
+	C4FacetEx GetPicture(Type type, uint32_t clr = C4GUI::MenuDesign::TextPrimary, uint32_t fill = 0, bool crossed = false, float size = PictureSize);
+	C4FacetEx GetSwitch(Type type, bool on); // crossed out while switched off
+	C4FacetEx GetBadge(Type type, uint32_t clr = C4GUI::MenuDesign::TextPrimary); // on a dark disc, for the corner of another picture
+	C4FacetEx GetNumber(int32_t number, uint32_t clr = C4GUI::MenuDesign::TextPrimary);
+	C4FacetEx GetIconPicture(int32_t icon); // empty for icons without a symbol
+	C4FacetEx GetDefPicture(std::string_view id); // for definitions that are only a symbol in menus; empty for all others
+	void ClearPictures();
 	// Glass folder with a line symbol on its front
 	void DrawFolder(C4Surface *sfc, float x, float y, float size);
 	void DrawFolder(C4Surface *sfc, Type type, float x, float y, float size);

@@ -19,11 +19,19 @@
 #include "C4Application.h"
 #include "C4GuiDesign.h"
 #include "C4GuiResource.h"
+#include "C4FacetEx.h"
 #include "C4ResStrTable.h"
 #include "StdDDraw2.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <compare>
+#include <initializer_list>
+#include <map>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -90,11 +98,192 @@ private:
 
 /* Symbols */
 
-void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr)
+namespace
 {
-	const float w = std::max(1.5f, size * 0.085f);
-	const auto line = [&](float x1, float y1, float x2, float y2)
-	{ C4GUI::MenuDesign::DrawStroke(sfc, x + x1 * size, y + y1 * size, x + x2 * size, y + y2 * size, w, clr); };
+// The symbols are made of strokes and a few areas in a square from 0 to 1.
+class SymbolCanvas
+{
+public:
+	using Points = std::initializer_list<std::pair<float, float>>; // of a convex shape
+
+	virtual ~SymbolCanvas() = default;
+	virtual void Line(float x1, float y1, float x2, float y2) = 0;
+	virtual void Dot(float x, float y, float radius) = 0;
+	virtual void Polygon(Points points) = 0;
+	virtual void Fill(Points) {} // area in the color of a player, behind the strokes that follow
+};
+
+// Draws on the screen, sharp at any size
+class ScreenCanvas : public SymbolCanvas
+{
+public:
+	ScreenCanvas(C4Surface *const sfc, const float x, const float y, const float size, const uint32_t clr, const uint32_t fillClr = 0)
+		: fillClr{fillClr}, sfc{sfc}, x{x}, y{y}, size{size}, thickness{std::max(1.5f, size * StrokeWidth)}, clr{clr} {}
+
+	static constexpr float StrokeWidth{0.085f};
+
+	void Line(const float x1, const float y1, const float x2, const float y2) override
+	{
+		C4GUI::MenuDesign::DrawStroke(sfc, x + x1 * size, y + y1 * size, x + x2 * size, y + y2 * size, thickness, clr);
+	}
+
+	void Dot(const float cx, const float cy, const float radius) override
+	{
+		C4GUI::MenuDesign::DrawDot(sfc, x + cx * size, y + cy * size, radius * size, clr);
+	}
+
+	void Polygon(const Points points) override
+	{
+		DrawArea(points, clr);
+	}
+
+	void Fill(const Points points) override
+	{
+		if (fillClr) DrawArea(points, fillClr);
+	}
+
+private:
+	void DrawArea(const Points points, const uint32_t areaClr)
+	{
+		const uint32_t color{C4GUI::MenuDesign::ToDrawColor(areaClr)};
+		// a fan of quads around the first corner
+		for (std::size_t first{1}; first + 1 < points.size(); first += 2)
+		{
+			float vtx[8];
+			for (std::size_t i{0}; i < 4; ++i)
+			{
+				const auto &[px, py] = points.begin()[i ? std::min(first + i - 1, points.size() - 1) : 0];
+				vtx[2 * i] = x + px * size;
+				vtx[2 * i + 1] = y + py * size;
+			}
+			lpDDraw->DrawQuadDw(sfc, vtx, color, color, color, color);
+		}
+	}
+
+	uint32_t fillClr;
+	C4Surface *sfc;
+	float x, y, size, thickness;
+	uint32_t clr;
+};
+
+// Draws into memory, for places that need a picture
+class PictureCanvas : public SymbolCanvas
+{
+public:
+	explicit PictureCanvas(const int32_t size, const float strokeWidth) : size{size}, pixels(static_cast<std::size_t>(size) * size), strokeWidth{strokeWidth} {}
+
+	// What follows has this color and lies in this part of the picture.
+	void Begin(const uint32_t color, const uint32_t fill = 0, const float left = 0, const float top = 0, const float part = 1)
+	{
+		Finish();
+		clr = color;
+		fillClr = fill;
+		offsetX = left * size;
+		offsetY = top * size;
+		scale = part * size;
+		thickness = std::max(1.5f, scale * strokeWidth);
+	}
+
+	void Line(const float x1, const float y1, const float x2, const float y2) override
+	{
+		const float ax{offsetX + x1 * scale}, ay{offsetY + y1 * scale}, dx{(x2 - x1) * scale}, dy{(y2 - y1) * scale};
+		const float length{std::max(dx * dx + dy * dy, 1e-6f)}, radius{thickness / 2};
+		Cover(std::min(ax, ax + dx) - radius, std::min(ay, ay + dy) - radius, std::max(ax, ax + dx) + radius, std::max(ay, ay + dy) + radius, [=](const float px, const float py)
+		{
+			const float t{std::clamp(((px - ax) * dx + (py - ay) * dy) / length, 0.0f, 1.0f)};
+			return radius - std::hypot(px - ax - t * dx, py - ay - t * dy);
+		});
+	}
+
+	void Dot(const float cx, const float cy, const float dotRadius) override
+	{
+		const float x{offsetX + cx * scale}, y{offsetY + cy * scale}, radius{dotRadius * scale};
+		Cover(x - radius, y - radius, x + radius, y + radius, [=](const float px, const float py) { return radius - std::hypot(px - x, py - y); });
+	}
+
+	void Polygon(const Points points) override
+	{
+		Cover(offsetX, offsetY, offsetX + scale, offsetY + scale, [&](const float px, const float py)
+		{
+			// clockwise corners: the inside is on the right of every edge
+			float inside{scale};
+			for (std::size_t i{0}; i < points.size(); ++i)
+			{
+				const auto &[x1, y1] = points.begin()[i];
+				const auto &[x2, y2] = points.begin()[(i + 1) % points.size()];
+				const float dx{x2 - x1}, dy{y2 - y1};
+				inside = std::min(inside, (dx * (py - offsetY - y1 * scale) - dy * (px - offsetX - x1 * scale)) / std::hypot(dx, dy));
+			}
+			return inside;
+		});
+	}
+
+	void Fill(const Points points) override
+	{
+		if (!fillClr) return;
+		const uint32_t strokes{clr};
+		Finish();
+		clr = fillClr;
+		Polygon(points);
+		Finish();
+		clr = strokes;
+	}
+
+	bool Store(C4FacetExSurface &facet)
+	{
+		Finish();
+		if (!facet.Create(size, size) || !facet.Surface->Lock()) return false;
+		for (int32_t y{0}; y < size; ++y)
+			for (int32_t x{0}; x < size; ++x)
+			{
+				const Pixel &pixel{pixels[y * size + x]};
+				const auto channel = [&](const float value) { return static_cast<uint32_t>(std::lround(pixel.alpha > 0 ? value / pixel.alpha : 0)); };
+				facet.Surface->SetPixDw(x, y, (255 - static_cast<uint32_t>(std::lround(pixel.alpha * 255))) << 24 | channel(pixel.r) << 16 | channel(pixel.g) << 8 | channel(pixel.b));
+			}
+		facet.Surface->Unlock();
+		return true;
+	}
+
+private:
+	struct Pixel { float r{0}, g{0}, b{0}, alpha{0}, coverage{0}; }; // colors multiplied by alpha
+
+	template<typename Distance> void Cover(const float left, const float top, const float right, const float bottom, const Distance &distance)
+	{
+		const auto limit = [this](const float value) { return std::clamp(static_cast<int32_t>(value), 0, size - 1); };
+		for (int32_t y{limit(top - 1)}; y <= limit(bottom + 1); ++y)
+			for (int32_t x{limit(left - 1)}; x <= limit(right + 1); ++x)
+			{
+				Pixel &pixel{pixels[y * size + x]};
+				pixel.coverage = std::max(pixel.coverage, std::clamp(distance(x + 0.5f, y + 0.5f) + 0.5f, 0.0f, 1.0f));
+			}
+	}
+
+	// Strokes that touch become one shape, which is then laid over the picture.
+	void Finish()
+	{
+		for (Pixel &pixel : pixels)
+		{
+			const float alpha{pixel.coverage * (clr >> 24) / 255.0f};
+			pixel.coverage = 0;
+			if (alpha <= 0) continue;
+			pixel.r = (clr >> 16 & 0xff) * alpha + pixel.r * (1 - alpha);
+			pixel.g = (clr >> 8 & 0xff) * alpha + pixel.g * (1 - alpha);
+			pixel.b = (clr & 0xff) * alpha + pixel.b * (1 - alpha);
+			pixel.alpha = alpha + pixel.alpha * (1 - alpha);
+		}
+	}
+
+	int32_t size;
+	std::vector<Pixel> pixels;
+	float strokeWidth;
+	uint32_t clr{0}, fillClr{0};
+	float offsetX{0}, offsetY{0}, scale{1}, thickness{1};
+};
+
+void PaintSymbol(SymbolCanvas &canvas, const StartupSymbol::Type type)
+{
+	using namespace StartupSymbol;
+	const auto line = [&](float x1, float y1, float x2, float y2) { canvas.Line(x1, y1, x2, y2); };
 	const auto arc = [&](float cx, float cy, float r, float from, float to)
 	{
 		const int segments = std::max(4, int((to - from) * 4));
@@ -104,8 +293,7 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 			line(cx + std::cos(a) * r, cy + std::sin(a) * r, cx + std::cos(b) * r, cy + std::sin(b) * r);
 		}
 	};
-	const auto dot = [&](float cx, float cy, float r)
-	{ C4GUI::MenuDesign::DrawDot(sfc, x + cx * size, y + cy * size, r * size, clr); };
+	const auto dot = [&](float cx, float cy, float r) { canvas.Dot(cx, cy, r); };
 	const float pi = float(M_PI);
 	switch (type)
 	{
@@ -115,12 +303,8 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.42f, 0.88f, 0.42f, 0.62f); line(0.42f, 0.62f, 0.58f, 0.62f); line(0.58f, 0.62f, 0.58f, 0.88f);
 		break;
 	case Play:
-	{
-		float vtx[8] = { x + 0.24f * size, y + 0.12f * size, x + 0.88f * size, y + 0.5f * size, x + 0.24f * size, y + 0.88f * size, x + 0.24f * size, y + 0.88f * size };
-		const uint32_t draw_clr{C4GUI::MenuDesign::ToDrawColor(clr)};
-		lpDDraw->DrawQuadDw(sfc, vtx, draw_clr, draw_clr, draw_clr, draw_clr);
+		canvas.Polygon({{0.24f, 0.12f}, {0.88f, 0.5f}, {0.24f, 0.88f}});
 		break;
-	}
 	case Learn:
 		line(0.04f, 0.36f, 0.5f, 0.16f); line(0.5f, 0.16f, 0.96f, 0.36f); line(0.96f, 0.36f, 0.5f, 0.56f); line(0.5f, 0.56f, 0.04f, 0.36f);
 		line(0.24f, 0.48f, 0.24f, 0.74f); line(0.76f, 0.48f, 0.76f, 0.74f); arc(0.5f, 0.6f, 0.29f, pi * 0.15f, pi * 0.85f);
@@ -137,6 +321,7 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 			}
 		break;
 	case Players:
+		canvas.Fill({{0.16f, 0.92f}, {0.2f, 0.76f}, {0.3f, 0.65f}, {0.4f, 0.6f}, {0.5f, 0.58f}, {0.6f, 0.6f}, {0.7f, 0.65f}, {0.8f, 0.76f}, {0.84f, 0.92f}});
 		arc(0.5f, 0.3f, 0.19f, 0, 2 * pi);
 		arc(0.5f, 0.92f, 0.34f, pi, 2 * pi);
 		line(0.16f, 0.92f, 0.84f, 0.92f);
@@ -304,6 +489,7 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.38f, 0.54f, 0.62f, 0.54f);
 		break;
 	case Group:
+		canvas.Fill({{0.07f, 0.88f}, {0.1f, 0.75f}, {0.19f, 0.65f}, {0.28f, 0.6f}, {0.36f, 0.59f}, {0.44f, 0.6f}, {0.53f, 0.65f}, {0.62f, 0.75f}, {0.65f, 0.88f}});
 		arc(0.36f, 0.32f, 0.17f, 0, 2 * pi);
 		arc(0.36f, 0.88f, 0.29f, pi, 2 * pi); line(0.07f, 0.88f, 0.65f, 0.88f);
 		arc(0.66f, 0.32f, 0.17f, -pi * 0.5f, pi * 0.5f);
@@ -347,6 +533,8 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.9f, 0.1f, 0.32f, 0.68f); line(0.2f, 0.52f, 0.48f, 0.8f); line(0.34f, 0.66f, 0.12f, 0.88f);
 		break;
 	case Flag:
+		canvas.Fill({{0.2f, 0.12f}, {0.86f, 0.12f}, {0.7f, 0.34f}, {0.2f, 0.34f}});
+		canvas.Fill({{0.2f, 0.34f}, {0.7f, 0.34f}, {0.86f, 0.56f}, {0.2f, 0.56f}});
 		line(0.2f, 0.08f, 0.2f, 0.92f); line(0.2f, 0.12f, 0.86f, 0.12f); line(0.86f, 0.12f, 0.7f, 0.34f); line(0.7f, 0.34f, 0.86f, 0.56f); line(0.86f, 0.56f, 0.2f, 0.56f);
 		break;
 	case Tap:
@@ -455,7 +643,138 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.16f, 0.08f, 0.16f, 0.92f); line(0.16f, 0.12f, 0.9f, 0.12f); line(0.9f, 0.12f, 0.9f, 0.6f); line(0.9f, 0.6f, 0.16f, 0.6f);
 		for (int row = 0; row < 2; ++row)
 			for (int column = row; column < 3; column += 2)
-				C4GUI::MenuDesign::DrawBox(sfc, x + (0.16f + 0.74f / 3 * column) * size, y + (0.12f + 0.24f * row) * size, 0.74f / 3 * size, 0.24f * size, clr);
+			{
+				const float left = 0.16f + 0.74f / 3 * column, right = left + 0.74f / 3, top = 0.12f + 0.24f * row, bottom = top + 0.24f;
+				canvas.Polygon({{left, top}, {right, top}, {right, bottom}, {left, bottom}});
+			}
+		break;
+	case Eye:
+		arc(0.5f, 0.78f, 0.52f, pi + 0.57f, 2 * pi - 0.57f); arc(0.5f, 0.22f, 0.52f, 0.57f, pi - 0.57f);
+		arc(0.5f, 0.5f, 0.13f, 0, 2 * pi);
+		break;
+	case Music:
+		line(0.36f, 0.2f, 0.36f, 0.78f); line(0.84f, 0.1f, 0.84f, 0.68f); line(0.36f, 0.2f, 0.84f, 0.1f); line(0.36f, 0.36f, 0.84f, 0.26f);
+		dot(0.25f, 0.79f, 0.13f); dot(0.73f, 0.69f, 0.13f);
+		break;
+	case Monitor:
+		line(0.08f, 0.14f, 0.92f, 0.14f); line(0.92f, 0.14f, 0.92f, 0.68f); line(0.92f, 0.68f, 0.08f, 0.68f); line(0.08f, 0.68f, 0.08f, 0.14f);
+		line(0.5f, 0.68f, 0.5f, 0.88f); line(0.3f, 0.88f, 0.7f, 0.88f);
+		break;
+	case Mouse:
+		arc(0.5f, 0.34f, 0.25f, pi, 2 * pi); arc(0.5f, 0.66f, 0.25f, 0, pi);
+		line(0.25f, 0.34f, 0.25f, 0.66f); line(0.75f, 0.34f, 0.75f, 0.66f); line(0.5f, 0.26f, 0.5f, 0.42f);
+		break;
+	case Target:
+		arc(0.5f, 0.5f, 0.42f, 0, 2 * pi); arc(0.5f, 0.5f, 0.23f, 0, 2 * pi); dot(0.5f, 0.5f, 0.07f);
+		break;
+	case Server:
+		for (int i = 0; i < 2; ++i)
+		{
+			const float top = 0.12f + 0.42f * i, bottom = top + 0.34f;
+			line(0.1f, top, 0.9f, top); line(0.9f, top, 0.9f, bottom); line(0.9f, bottom, 0.1f, bottom); line(0.1f, bottom, 0.1f, top);
+			dot(0.26f, top + 0.17f, 0.055f); line(0.5f, top + 0.17f, 0.74f, top + 0.17f);
+		}
+		break;
+	case Device:
+		line(0.26f, 0.08f, 0.74f, 0.08f); line(0.74f, 0.08f, 0.74f, 0.92f); line(0.74f, 0.92f, 0.26f, 0.92f); line(0.26f, 0.92f, 0.26f, 0.08f);
+		line(0.43f, 0.79f, 0.57f, 0.79f);
+		break;
+	case Hand:
+	{
+		const float tips[] = { 0.24f, 0.14f, 0.16f, 0.26f };
+		for (int i = 0; i < 4; ++i)
+		{
+			const float left = 0.3f + 0.14f * i;
+			arc(left + 0.07f, tips[i], 0.07f, pi, 2 * pi);
+			line(left, tips[i], left, i ? 0.48f : 0.62f);
+			line(left + 0.14f, tips[i], left + 0.14f, i < 3 ? 0.48f : 0.66f);
+		}
+		arc(0.6f, 0.66f, 0.26f, 0, pi * 0.72f);
+		line(0.3f, 0.62f, 0.19f, 0.5f); line(0.19f, 0.5f, 0.09f, 0.58f); line(0.09f, 0.58f, 0.435f, 0.86f);
+		break;
+	}
+	case Take:
+		line(0.5f, 0.1f, 0.5f, 0.64f); line(0.28f, 0.32f, 0.5f, 0.1f); line(0.72f, 0.32f, 0.5f, 0.1f);
+		line(0.12f, 0.66f, 0.12f, 0.88f); line(0.12f, 0.88f, 0.88f, 0.88f); line(0.88f, 0.88f, 0.88f, 0.66f);
+		break;
+	case ArrowUp:
+		line(0.5f, 0.12f, 0.5f, 0.88f); line(0.2f, 0.42f, 0.5f, 0.12f); line(0.8f, 0.42f, 0.5f, 0.12f);
+		break;
+	case ArrowDown:
+		line(0.5f, 0.12f, 0.5f, 0.88f); line(0.2f, 0.58f, 0.5f, 0.88f); line(0.8f, 0.58f, 0.5f, 0.88f);
+		break;
+	case ArrowLeft:
+		line(0.12f, 0.5f, 0.88f, 0.5f); line(0.42f, 0.2f, 0.12f, 0.5f); line(0.42f, 0.8f, 0.12f, 0.5f);
+		break;
+	case ArrowRight:
+		line(0.12f, 0.5f, 0.88f, 0.5f); line(0.58f, 0.2f, 0.88f, 0.5f); line(0.58f, 0.8f, 0.88f, 0.5f);
+		break;
+	case ArrowThrow:
+		line(0.18f, 0.82f, 0.82f, 0.18f); line(0.4f, 0.18f, 0.82f, 0.18f); line(0.82f, 0.6f, 0.82f, 0.18f);
+		break;
+	case ArrowDig:
+		line(0.82f, 0.18f, 0.18f, 0.82f); line(0.18f, 0.4f, 0.18f, 0.82f); line(0.6f, 0.82f, 0.18f, 0.82f);
+		break;
+	case Stop:
+		line(0.22f, 0.22f, 0.78f, 0.22f); line(0.78f, 0.22f, 0.78f, 0.78f); line(0.78f, 0.78f, 0.22f, 0.78f); line(0.22f, 0.78f, 0.22f, 0.22f);
+		break;
+	case Leave:
+		// arrow out of a door
+		line(0.5f, 0.1f, 0.12f, 0.1f); line(0.12f, 0.1f, 0.12f, 0.9f); line(0.12f, 0.9f, 0.5f, 0.9f);
+		line(0.38f, 0.5f, 0.92f, 0.5f); line(0.72f, 0.3f, 0.92f, 0.5f); line(0.72f, 0.7f, 0.92f, 0.5f);
+		break;
+	case Coins:
+		arc(0.35f, 0.37f, 0.27f, 1.42f, 6.22f); arc(0.64f, 0.63f, 0.27f, 0, 2 * pi);
+		line(0.64f, 0.52f, 0.64f, 0.74f);
+		break;
+	case Bolt:
+		line(0.6f, 0.06f, 0.22f, 0.56f); line(0.22f, 0.56f, 0.48f, 0.56f); line(0.48f, 0.56f, 0.4f, 0.94f);
+		line(0.4f, 0.94f, 0.78f, 0.42f); line(0.78f, 0.42f, 0.52f, 0.42f); line(0.52f, 0.42f, 0.6f, 0.06f);
+		break;
+	case Chart:
+		line(0.08f, 0.9f, 0.92f, 0.9f);
+		line(0.24f, 0.72f, 0.24f, 0.58f); line(0.5f, 0.72f, 0.5f, 0.38f); line(0.76f, 0.72f, 0.76f, 0.14f);
+		break;
+	case Hammer:
+		line(0.51f, 0.45f, 0.1f, 0.88f);
+		line(0.26f, 0.2f, 0.42f, 0.05f); line(0.42f, 0.05f, 0.93f, 0.53f); line(0.93f, 0.53f, 0.77f, 0.69f); line(0.77f, 0.69f, 0.26f, 0.2f);
+		break;
+	case Axe:
+		line(0.16f, 0.92f, 0.66f, 0.1f);
+		line(0.6f, 0.2f, 0.9f, 0.32f); line(0.46f, 0.43f, 0.72f, 0.7f); line(0.9f, 0.32f, 0.87f, 0.54f); line(0.87f, 0.54f, 0.72f, 0.7f);
+		break;
+	case Menu:
+		for (int i = 0; i < 3; ++i)
+		{
+			const float middle = 0.2f + 0.3f * i;
+			dot(0.13f, middle, 0.07f); line(0.34f, middle, 0.92f, middle);
+		}
+		break;
+	case Cross:
+		line(0.18f, 0.18f, 0.82f, 0.82f); line(0.82f, 0.18f, 0.18f, 0.82f);
+		break;
+	case Tick:
+		line(0.12f, 0.54f, 0.38f, 0.8f); line(0.38f, 0.8f, 0.88f, 0.24f);
+		break;
+	case Gear:
+		arc(0.5f, 0.5f, 0.13f, 0, 2 * pi); arc(0.5f, 0.5f, 0.31f, 0, 2 * pi);
+		for (int i = 0; i < 8; ++i)
+		{
+			const float a = pi * i / 4;
+			line(0.5f + 0.32f * std::cos(a), 0.5f + 0.32f * std::sin(a), 0.5f + 0.43f * std::cos(a), 0.5f + 0.43f * std::sin(a));
+		}
+		break;
+	case Shield:
+		line(0.14f, 0.2f, 0.5f, 0.08f); line(0.5f, 0.08f, 0.86f, 0.2f);
+		for (int side = -1; side <= 1; side += 2)
+		{
+			line(0.5f + side * 0.36f, 0.2f, 0.5f + side * 0.36f, 0.5f); line(0.5f + side * 0.36f, 0.5f, 0.5f + side * 0.25f, 0.75f);
+			line(0.5f + side * 0.25f, 0.75f, 0.5f, 0.94f);
+		}
+		break;
+	case Tag:
+		line(0.08f, 0.26f, 0.62f, 0.26f); line(0.62f, 0.26f, 0.92f, 0.5f); line(0.92f, 0.5f, 0.62f, 0.74f); line(0.62f, 0.74f, 0.08f, 0.74f); line(0.08f, 0.74f, 0.08f, 0.26f);
+		line(0.24f, 0.5f, 0.52f, 0.5f); dot(0.7f, 0.5f, 0.05f);
 		break;
 	case Rotate:
 		// clockwise, open at the upper right
@@ -463,6 +782,164 @@ void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size
 		line(0.66f, 0.22f, 0.68f, 0.02f); line(0.66f, 0.22f, 0.46f, 0.26f);
 		break;
 	}
+}
+
+// Digit in a box that is half as wide as high
+void PaintDigit(SymbolCanvas &canvas, const int32_t digit, const float left, const float top, const float hgt)
+{
+	static constexpr std::array<std::array<signed char, 24>, 10> Strokes // corners in a grid of 4 x 8, -1: end
+	{{
+		{1, 0, 3, 0, 4, 1, 4, 7, 3, 8, 1, 8, 0, 7, 0, 1, 1, 0, -1},
+		{0, 2, 2, 0, 2, 8, -1},
+		{0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 0, 8, 4, 8, -1},
+		{0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 3, 4, 1, 4, 3, 4, 4, 5, 4, 7, 3, 8, -1},
+		{3, 8, 3, 0, 0, 5, 4, 5, -1},
+		{4, 0, 0, 0, 0, 4, 1, 3, 3, 3, 4, 4, 4, 7, 3, 8, 1, 8, 0, 7, -1},
+		{3, 0, 1, 1, 0, 4, 0, 7, 1, 8, 3, 8, 4, 7, 4, 5, 3, 4, 1, 4, 0, 5, -1},
+		{0, 0, 4, 0, 1, 8, -1},
+		{1, 4, 0, 3, 0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 3, 4, 1, 4, -1},
+		{4, 4, 3, 5, 1, 5, 0, 4, 0, 1, 1, 0, 3, 0, 4, 1, 4, 4, 3, 8, -1}
+	}};
+	const auto paint = [&](const auto &points)
+	{
+		const float unit{hgt / 8};
+		for (std::size_t i{2}; i + 1 < points.size() && points[i] >= 0; i += 2)
+			canvas.Line(left + points[i - 2] * unit, top + points[i - 1] * unit, left + points[i] * unit, top + points[i + 1] * unit);
+	};
+	paint(Strokes[digit]);
+	if (digit == 3) paint(std::array<signed char, 7>{3, 8, 1, 8, 0, 7, -1});
+	if (digit == 8) paint(std::array<signed char, 13>{1, 4, 0, 5, 0, 7, 1, 8, 3, 8, 4, 7, -1});
+	if (digit == 8) paint(std::array<signed char, 7>{4, 7, 4, 5, 3, 4, -1});
+}
+
+// Pictures of the symbols that have been needed up to now
+struct PictureKey
+{
+	int32_t symbol, size;
+	uint32_t clr, fill;
+	bool badge, crossed;
+	auto operator<=>(const PictureKey &) const = default;
+};
+std::map<PictureKey, std::unique_ptr<C4FacetExSurface>> pictures;
+
+template<typename Paint> C4FacetEx MakePicture(const float size, PictureKey key, const Paint &paint)
+{
+	// As many pixels as the screen has there
+	key.size = std::clamp(static_cast<int32_t>(std::lround(size * Application.GetScale())), 32, 512);
+	auto &picture = pictures[key];
+	if (!picture)
+	{
+		picture = std::make_unique<C4FacetExSurface>();
+		// Large pictures have finer strokes
+		PictureCanvas canvas{key.size, ScreenCanvas::StrokeWidth * std::sqrt(std::min(1.0f, StartupSymbol::PictureSize / size))};
+		paint(canvas);
+		if (!canvas.Store(*picture)) picture->Clear();
+	}
+	return static_cast<const C4FacetEx &>(*picture);
+}
+}
+
+void StartupSymbol::Draw(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr)
+{
+	ScreenCanvas canvas{sfc, x, y, size, clr};
+	PaintSymbol(canvas, type);
+}
+
+void StartupSymbol::DrawColored(C4Surface *sfc, Type type, float x, float y, float size, uint32_t clr, uint32_t fill)
+{
+	ScreenCanvas canvas{sfc, x, y, size, clr, fill | 0xff000000};
+	PaintSymbol(canvas, type);
+}
+
+C4FacetEx StartupSymbol::GetPicture(const Type type, const uint32_t clr, const uint32_t fill, const bool crossed, const float size)
+{
+	return MakePicture(size, {type, 0, clr, fill, false, crossed}, [&](PictureCanvas &canvas)
+	{
+		canvas.Begin(clr, fill ? fill | 0xff000000 : 0, 0.06f, 0.06f, 0.88f);
+		PaintSymbol(canvas, type);
+		if (crossed) canvas.Line(0.06f, 0.94f, 0.94f, 0.06f);
+	});
+}
+
+C4FacetEx StartupSymbol::GetSwitch(const Type type, const bool on)
+{
+	return GetPicture(type, on ? C4GUI::MenuDesign::TextPrimary : C4GUI::MenuDesign::TextSecondary, 0, !on);
+}
+
+C4FacetEx StartupSymbol::GetBadge(const Type type, const uint32_t clr)
+{
+	return MakePicture(PictureSize, {type, 0, clr, 0, true, false}, [&](PictureCanvas &canvas)
+	{
+		canvas.Begin(0xe0121924);
+		canvas.Dot(0.5f, 0.5f, 0.48f);
+		canvas.Begin(clr, 0, 0.23f, 0.23f, 0.54f);
+		PaintSymbol(canvas, type);
+	});
+}
+
+C4FacetEx StartupSymbol::GetNumber(const int32_t number, const uint32_t clr)
+{
+	return MakePicture(PictureSize, {-1 - number, 0, clr, 0, false, false}, [&](PictureCanvas &canvas)
+	{
+		canvas.Begin(clr);
+		const float pi = float(M_PI);
+		for (int corner = 0; corner < 4; ++corner)
+		{
+			const float x = corner == 0 || corner == 3 ? 0.74f : 0.26f, y = corner < 2 ? 0.74f : 0.26f;
+			for (int i = 0; i < 6; ++i)
+			{
+				const float a = pi / 2 * (corner + i / 6.0f), b = pi / 2 * (corner + (i + 1) / 6.0f);
+				canvas.Line(x + 0.18f * std::cos(a), y + 0.18f * std::sin(a), x + 0.18f * std::cos(b), y + 0.18f * std::sin(b));
+			}
+		}
+		canvas.Line(0.26f, 0.08f, 0.74f, 0.08f); canvas.Line(0.26f, 0.92f, 0.74f, 0.92f);
+		canvas.Line(0.08f, 0.26f, 0.08f, 0.74f); canvas.Line(0.92f, 0.26f, 0.92f, 0.74f);
+		const std::string digits{std::to_string(number)};
+		constexpr float Hgt{0.42f}, Wdt{Hgt / 2}, Gap{0.12f};
+		float x = 0.5f - (digits.size() * (Wdt + Gap) - Gap) / 2;
+		for (const char digit : digits)
+		{
+			if (Inside(digit, '0', '9')) PaintDigit(canvas, digit - '0', x, 0.5f - Hgt / 2, Hgt);
+			x += Wdt + Gap;
+		}
+	});
+}
+
+void StartupSymbol::ClearPictures()
+{
+	pictures.clear();
+}
+
+namespace
+{
+struct DefSymbol
+{
+	const char *id;
+	StartupSymbol::Type symbol;
+	uint32_t clr{C4GUI::MenuDesign::TextPrimary};
+};
+
+// Definitions of the game contents that are nothing but a symbol in a menu
+constexpr DefSymbol def_symbols[]
+{
+	{"CXTX", StartupSymbol::Menu}, {"CXCN", StartupSymbol::Hammer}, {"CXIV", StartupSymbol::Hand}, {"CXIN", StartupSymbol::Question},
+	{"CXHM", StartupSymbol::Home}, {"CXCP", StartupSymbol::Axe}, {"CXCM", StartupSymbol::Hammer}, {"CXRL", StartupSymbol::Leave},
+	{"CXEC", StartupSymbol::Bolt, C4GUI::MenuDesign::Energy}, {"DSCN", StartupSymbol::ArrowDown},
+	{"RSR1", StartupSymbol::Gear}, {"RSR2", StartupSymbol::Cross, C4GUI::MenuDesign::Error}, {"RSR6", StartupSymbol::Gear, C4GUI::MenuDesign::Accent},
+	{"WKS2", StartupSymbol::Cross, C4GUI::MenuDesign::Error},
+	{"MCMS", StartupSymbol::Bolt, C4GUI::MenuDesign::Accent}, {"MCMQ", StartupSymbol::Bolt, C4GUI::MenuDesign::Accent}, {"MCMC", StartupSymbol::Rotate},
+	{"MCMX", StartupSymbol::Cross, C4GUI::MenuDesign::Error},
+	{"MI_A", StartupSymbol::Sword}, {"MI_D", StartupSymbol::Shield}, {"MI_G", StartupSymbol::Eye}, {"MI_R", StartupSymbol::Home},
+	{"SV69", StartupSymbol::ArrowRight},
+};
+}
+
+C4FacetEx StartupSymbol::GetDefPicture(const std::string_view id)
+{
+	if (id.size() == 4 && id.starts_with("MCM") && Inside(id[3], '1', '5')) return GetNumber(id[3] - '0', C4GUI::MenuDesign::TextPrimary);
+	for (const auto &entry : def_symbols)
+		if (id == entry.id) return GetPicture(entry.symbol, entry.clr);
+	return {};
 }
 
 void StartupSymbol::DrawFolder(C4Surface *sfc, float x, float y, float size)
@@ -591,6 +1068,24 @@ const IconSymbol icon_symbols[] =
 	{ C4GUI::Ico_OfficialServer, StartupSymbol::Star, IconSymbol::Plain },
 	{ C4GUI::Ico_Star, StartupSymbol::Star, IconSymbol::Plain },
 	{ C4GUI::Ico_RegJoinOnly, StartupSymbol::Lock, IconSymbol::Plain },
+	{ C4GUI::Ico_Clonk, StartupSymbol::Players, IconSymbol::Plain },
+	{ C4GUI::Ico_Player, StartupSymbol::Players, IconSymbol::Plain },
+	{ C4GUI::Ico_UnknownPlayer, StartupSymbol::Question, IconSymbol::Plain },
+	{ C4GUI::Ico_Host, StartupSymbol::Server, IconSymbol::Plain },
+	{ C4GUI::Ico_Client, StartupSymbol::Device, IconSymbol::Plain },
+	{ C4GUI::Ico_UnknownClient, StartupSymbol::Question, IconSymbol::Plain },
+	{ C4GUI::Ico_ObserverClient, StartupSymbol::Eye, IconSymbol::Plain },
+	{ C4GUI::Ico_View, StartupSymbol::Eye, IconSymbol::Plain },
+	{ C4GUI::Ico_Inactive, StartupSymbol::Settings, IconSymbol::Off },
+	{ C4GUI::Ico_Sound, StartupSymbol::Sound, IconSymbol::Plain },
+	{ C4GUI::Ico_NoSound, StartupSymbol::Sound, IconSymbol::Off },
+	{ C4GUI::Ico_Keyboard, StartupSymbol::Keyboard, IconSymbol::Plain },
+	{ C4GUI::Ico_Gamepad, StartupSymbol::Games, IconSymbol::Plain },
+	{ C4GUI::Ico_MouseOn, StartupSymbol::Mouse, IconSymbol::On },
+	{ C4GUI::Ico_MouseOff, StartupSymbol::Mouse, IconSymbol::Off },
+	{ C4GUI::Ico_Close, StartupSymbol::Cross, IconSymbol::Plain },
+	{ C4GUI::Ico_MeleeLeague, StartupSymbol::Sword, IconSymbol::Plain },
+	{ C4GUI::Ico_Ready, StartupSymbol::Check, IconSymbol::Plain },
 };
 
 const IconSymbol *FindIconSymbol(int32_t icon)
@@ -633,6 +1128,19 @@ bool StartupSymbol::DrawIcon(C4Surface *sfc, int32_t icon, float x, float y, flo
 	// switched off: crossed out, so the state does not depend on the color alone
 	if (off) C4GUI::MenuDesign::DrawStroke(sfc, x + size * 0.06f, y + size * 0.94f, x + size * 0.94f, y + size * 0.06f, std::max(1.5f, size * 0.085f), clr);
 	return true;
+}
+
+C4FacetEx StartupSymbol::GetIconPicture(const int32_t icon)
+{
+	switch (icon)
+	{
+	case C4GUI::Ico_NetWait: return GetPicture(Network);
+	case C4GUI::Ico_Disconnect: return GetSwitch(Network, false);
+	case C4GUI::Ico_Error: return GetPicture(Warning, ErrorColor);
+	}
+	if ((icon & ~0xff) == C4GUI::Ico_Symbol) return GetPicture(Type(icon & 0xff));
+	const auto *const entry = FindIconSymbol(icon);
+	return entry ? GetSwitch(entry->symbol, entry->state != IconSymbol::Off) : C4FacetEx{};
 }
 
 /* Rail */

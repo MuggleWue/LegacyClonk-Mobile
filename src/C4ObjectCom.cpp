@@ -27,6 +27,8 @@
 #include <C4ObjectMenu.h>
 #include <C4Player.h>
 #include <C4SoundSystem.h>
+#include "C4GuiDesign.h"
+#include "C4StartupRail.h"
 
 bool SimFlightHitsLiquid(C4Fixed fcx, C4Fixed fcy, C4Fixed xdir, C4Fixed ydir);
 
@@ -928,15 +930,27 @@ bool ComDirLike(int32_t iComDir, int32_t iSample)
 	return false;
 }
 
+// A key with the symbol of a control on it
+static void DrawKey(const C4Facet &cgo, const int32_t control, const bool pressed)
+{
+	using namespace C4GUI;
+	static constexpr StartupSymbol::Type Symbols[]
+	{
+		StartupSymbol::ArrowLeft, StartupSymbol::Stop, StartupSymbol::ArrowRight,
+		StartupSymbol::ArrowThrow, StartupSymbol::ArrowUp, StartupSymbol::ArrowDig,
+		StartupSymbol::ArrowLeft, StartupSymbol::ArrowDown, StartupSymbol::ArrowRight,
+		StartupSymbol::Settings, StartupSymbol::Star, StartupSymbol::Bolt
+	};
+	const float size{static_cast<float>(std::min(cgo.Wdt, cgo.Hgt))};
+	MenuDesign::DrawGlass(cgo.Surface, cgo.X + 1, cgo.Y + 1, cgo.Wdt - 2, cgo.Hgt - 2, pressed ? MenuDesign::Selection : MenuDesign::Panel, pressed ? MenuDesign::Accent : MenuDesign::Stroke, size / 4);
+	if (Inside<int32_t>(control, 0, std::size(Symbols) - 1))
+		StartupSymbol::Draw(cgo.Surface, Symbols[control], cgo.X + (cgo.Wdt - size * 0.5f) / 2, cgo.Y + (cgo.Hgt - size * 0.5f) / 2, size * 0.5f,
+			control < CON_Throw ? MenuDesign::Accent : MenuDesign::TextPrimary);
+}
+
 void DrawCommandKey(C4Facet &cgo, int32_t iCom, bool fPressed, const char *szText)
 {
-	// Draw key
-	Game.GraphicsResource.fctKey.Draw(cgo, false, fPressed);
-	// Draw control symbol
-	if (iCom == COM_PlayerMenu)
-		Game.GraphicsResource.fctOKCancel.Draw(cgo, true, 1, 1);
-	else
-		Game.GraphicsResource.fctCommand.Draw(cgo, true, Com2Control(iCom), ((iCom & COM_Double) != 0));
+	DrawKey(cgo, Com2Control(iCom), fPressed);
 	// Use smaller font on smaller buttons
 	CStdFont &rFont = (cgo.Hgt <= C4MN_SymbolSize) ? Game.GraphicsResource.FontTiny : Game.GraphicsResource.FontRegular;
 	// Draw text
@@ -946,10 +960,7 @@ void DrawCommandKey(C4Facet &cgo, int32_t iCom, bool fPressed, const char *szTex
 
 void DrawControlKey(C4Facet &cgo, int32_t iControl, bool fPressed, const char *szText)
 {
-	// Draw key
-	Game.GraphicsResource.fctKey.Draw(cgo, false, fPressed);
-	// Draw control symbol
-	Game.GraphicsResource.fctCommand.Draw(cgo, true, iControl);
+	DrawKey(cgo, iControl, fPressed);
 	// Use smaller font on smaller buttons
 	CStdFont &rFont = (cgo.Hgt <= C4MN_SymbolSize) ? Game.GraphicsResource.FontRegular : Game.GraphicsResource.FontTiny;
 	// Draw text

@@ -69,6 +69,8 @@ public:
 		bool Load(C4Group *pFromGrp, const StdStrBuf *psFilename, bool fLoadEx); // load as child if pFromGrp, else directly from filename
 		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) { return true; } // load custom data for entry type (e.g. scenario title fallback in Scenario.txt)
 		virtual C4Facet GetScenePicture() const { return {}; } // scene of the round, if the app has one
+		virtual const char *GetOriginalFilename() const { return sFilename.getData(); } // saved games and records: the round they come from
+		virtual bool HasOwnTitle() const { return false; }
 		virtual bool LoadCustomPre(C4Group &rGrp) { return true; } // preload stuff that's early in the group (Scenario.txt)
 		virtual bool Start() = 0; // start/open entry
 		virtual Folder *GetIsFolder() { return nullptr; } // return this if this is a folder
@@ -116,6 +118,8 @@ public:
 
 		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override; // do fallbacks for title and icon; check whether scenario is valid
 		virtual C4Facet GetScenePicture() const override;
+		virtual const char *GetOriginalFilename() const override;
+		virtual bool HasOwnTitle() const override { return C4S.Head.SaveGame; }
 		virtual bool LoadCustomPre(C4Group &rGrp) override; // load scenario core
 		virtual bool Start() override; // launch scenario!
 

@@ -110,6 +110,13 @@ namespace
 	constexpr const char *ScenePicturesFile{"ScenarioIcons.png"};
 	constexpr const char *SceneListFile{"ScenarioIcons.txt"};
 	constexpr int32_t ScenePictureSize{128};
+	constexpr const char *RoundPicturesGroup{"RoundPictures.c4g"};
+
+	// Whether the path ends with this name of a group, which can have a folder before it
+	bool EndsWithGroup(const std::string_view path, const std::string_view name)
+	{
+		return path.ends_with(name) && (path.size() == name.size() || path[path.size() - name.size() - 1] == '/');
+	}
 }
 
 void C4StartupGraphics::LoadScenePictures()
@@ -147,12 +154,33 @@ C4Facet C4StartupGraphics::GetScenePicture(const char *const scenarioFilename) c
 	std::ranges::replace(name, '\\', '/');
 	for (std::size_t i{0}; i < scenePictures.size(); ++i)
 	{
-		const std::string &scenario{scenePictures[i].scenario};
-		if (!name.ends_with(scenario)) continue;
-		// The whole name of the folder has to match
-		if (name.size() == scenario.size() || name[name.size() - scenario.size() - 1] == '/') return GetScenePicture(i);
+		if (EndsWithGroup(name, scenePictures[i].scenario)) return GetScenePicture(i);
 	}
 	return {};
+}
+
+bool C4StartupGraphics::LoadRoundPicture(C4FacetExSurface &target, const char *const filename) const
+{
+	if (!filename) return false;
+	std::string path{filename};
+	std::ranges::replace(path, '\\', '/');
+	for (const auto &[scenario, icon] : scenePictures)
+	{
+		const std::size_t slash{scenario.find('/')};
+		if (slash == std::string::npos) continue;
+		const std::string folder{scenario.substr(0, slash)};
+		const bool isRound{EndsWithGroup(path, scenario)};
+		if (!isRound && !EndsWithGroup(path, folder)) continue;
+
+		// Worlds.c4f/Goldmine.c4s is in Worlds_Goldmine.jpg, and the folder itself in Worlds.jpg
+		std::string picture{folder.substr(0, folder.rfind('.'))};
+		if (isRound) picture += '_' + scenario.substr(slash + 1, scenario.rfind('.') - slash - 1);
+		picture += ".jpg";
+		C4Group group, pictures;
+		return group.Open(C4CFN_Mobile) && pictures.OpenAsChild(&group, RoundPicturesGroup)
+			&& target.Load(pictures, picture.c_str(), C4FCT_Full, C4FCT_Full, false, true);
+	}
+	return false;
 }
 
 C4Facet C4StartupGraphics::GetScenarioIcon(int32_t icon) const

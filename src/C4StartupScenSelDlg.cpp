@@ -542,7 +542,9 @@ bool C4ScenarioListLoader::Entry::Load(C4Group *pFromGrp, const StdStrBuf *psFil
 		}
 		DefDesc.Close();
 		// load title
-		if (!fctTitle.Load(Group, C4CFN_ScenarioTitlePNG, C4FCT_Full, C4FCT_Full, false, true))
+		// Saved games have a picture of the moment when they were saved
+		if ((HasOwnTitle() || !C4Startup::Get()->Graphics.LoadRoundPicture(fctTitle, GetOriginalFilename()))
+			&& !fctTitle.Load(Group, C4CFN_ScenarioTitlePNG, C4FCT_Full, C4FCT_Full, false, true))
 			fctTitle.Load(Group, C4CFN_ScenarioTitle, C4FCT_Full, C4FCT_Full, true, true);
 		fExLoaded = true;
 		// load author
@@ -713,10 +715,12 @@ bool C4ScenarioListLoader::Scenario::LoadCustomPre(C4Group &rGrp)
 
 C4Facet C4ScenarioListLoader::Scenario::GetScenePicture() const
 {
-	const auto &graphics = C4Startup::Get()->Graphics;
-	// Saved games and records show the round they come from
-	if (C4S.Head.SaveGame || C4S.Head.Replay) return graphics.GetScenePicture(C4S.Head.Origin.getData());
-	return graphics.GetScenePicture(sFilename.getData());
+	return C4Startup::Get()->Graphics.GetScenePicture(GetOriginalFilename());
+}
+
+const char *C4ScenarioListLoader::Scenario::GetOriginalFilename() const
+{
+	return C4S.Head.SaveGame || C4S.Head.Replay ? C4S.Head.Origin.getData() : sFilename.getData();
 }
 
 bool C4ScenarioListLoader::Scenario::LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded)

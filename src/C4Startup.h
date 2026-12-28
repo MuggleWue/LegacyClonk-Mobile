@@ -92,6 +92,8 @@ public:
 
 	// The scene of a round of the game content. Returns an empty facet for others.
 	C4Facet GetScenePicture(const char *scenarioFilename) const;
+	// Large picture of a round or a folder of the game; false if the app has none
+	bool LoadRoundPicture(C4FacetExSurface &target, const char *filename) const;
 	// For rounds without a picture, by the number in their Scenario.txt
 	C4Facet GetScenarioIcon(int32_t icon) const;
 

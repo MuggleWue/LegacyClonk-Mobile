@@ -31,6 +31,7 @@
 #include <C4FullScreen.h>
 #include <C4GameOverDlg.h>
 #include <C4ObjectMenu.h>
+#include "C4StartupRail.h"
 
 static constexpr std::int32_t C4FOW_Def_View_RangeX{500};
 
@@ -1167,7 +1168,10 @@ void C4Player::DrawHostility(C4Facet &cgo, int32_t iIndex)
 		// Other player and hostile
 		if (pPlr != this)
 			if (Hostility.GetIDCount(pPlr->Number + 1))
-				Game.GraphicsResource.fctMenu.GetPhase(7).Draw(cgo);
+				{
+				C4Facet badge{cgo.GetFraction(60, 60, C4FCT_Right, C4FCT_Bottom)};
+				StartupSymbol::GetBadge(StartupSymbol::Sword, C4GUI::MenuDesign::Error).Draw(badge, true);
+			}
 	}
 }
 
