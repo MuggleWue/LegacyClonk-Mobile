@@ -18,6 +18,7 @@
 /* Main class to run the game */
 
 #include <C4Game.h>
+#include "C4GuiDesign.h"
 #include "C4Moderation.h"
 #include <C4Version.h>
 #include <C4Network2Reference.h>
@@ -47,6 +48,7 @@
 #include <C4GameLobby.h>
 #include <C4ChatDlg.h>
 #include "C4KeyboardInput.h"
+#include "C4StartupRail.h"
 #include "C4Thread.h"
 
 #include <StdFile.h>
@@ -1786,10 +1788,10 @@ void C4Game::DrawCursors(C4FacetEx &cgo, int32_t iPlayer)
 								texthgt += texthgt;
 							}
 
-							Application.DDraw->TextOut(text.c_str(), GraphicsResource.FontRegular, 1.0, cgo.Surface,
+							C4GUI::MenuDesign::DrawMessage(cgo.Surface, text.c_str(), GraphicsResource.FontRegular,
 								cox,
-								coy - cursor->Def->Shape.Hgt / 2 - static_cast<int>(fctCursor.Hgt / scale) - 2 - texthgt,
-								0xffff0000, ACenter);
+								coy - cursor->Def->Shape.Hgt / 2 - static_cast<int>(fctCursor.Hgt / scale) - 2 - C4GUI::MenuDesign::MessagePaddingY - texthgt,
+								C4GUI::MenuDesign::TextPrimary, ACenter);
 						}
 					}
 				}
@@ -2023,7 +2025,7 @@ bool C4Game::SaveGameTitle(C4Group &hGroup)
 		const auto srcHeight = static_cast<std::uint32_t>(screenshot->GetHeight());
 		const auto srcSize = std::max(srcWidth, srcHeight);
 
-		constexpr std::uint32_t titleSize{400};
+		constexpr std::uint32_t titleSize{640};
 		const std::uint32_t titleWidth{RoundedDivision(titleSize * srcWidth, srcSize)};
 		const std::uint32_t titleHeight{RoundedDivision(titleSize * srcHeight, srcSize)};
 		const StdBitmap thumbnail{screenshot->Scaled(titleWidth, titleHeight)};
@@ -4187,7 +4189,7 @@ bool C4Game::DrawTextSpecImage(C4FacetExSurface &fctTarget, const char *szSpec, 
 	}
 	else if (SEqual2(szSpec, "Ico:Settlement"))
 	{
-		static_cast<C4Facet &>(fctTarget) = GraphicsResource.fctScore;
+		static_cast<C4Facet &>(fctTarget) = StartupSymbol::GetPicture(StartupSymbol::Chart);
 		return true;
 	}
 	// unknown spec

@@ -46,9 +46,6 @@ private:
 	C4GUI::CallbackButton<C4StartupAboutDlg> *btnAdvance;
 	std::vector<std::vector<C4GUI::Element *>> aboutPages;
 
-	void CreateTextWindowWithText(std::vector<C4GUI::Element *> &page, C4Rect &rect, const std::string &text, const std::string &title = "");
-	void DrawPersonList(std::vector<C4GUI::Element *> &page, struct PersonList &, const char *title, C4Rect &rect, uint8_t flags = 0);
-	C4GUI::Label *DrawCaption(C4Rect &, const char *);
 	void SwitchPage(uint32_t number);
 	void SetPageVisibility(uint32_t number, bool visible);
 public:

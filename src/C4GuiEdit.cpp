@@ -556,8 +556,9 @@ void Edit::OnGetFocus(bool fByMouse)
 	iSelectionStart = 0; iSelectionEnd = iCursorPos = SLen(Text);
 	// begin with a flashing cursor
 	dwLastInputTime = timeGetTime();
-	// the keyboard covers half of the screen, so only show it if the text is what the player asked for
-	if (fByMouse || (GetDlg() && GetDlg()->IsTopPlacementDialog())) ShowKeyboard();
+	// the keyboard covers half of the screen, so only show it if the text is what the player asked for.
+	// After a tap, MouseInput does it: asking twice within a moment may cancel the first request.
+	if (!fByMouse && GetDlg() && GetDlg()->IsTopPlacementDialog()) ShowKeyboard();
 }
 
 void Edit::OnLooseFocus()

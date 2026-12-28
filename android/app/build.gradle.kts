@@ -149,6 +149,7 @@ val packGameData by tasks.registering {
     inputs.dir(File(repository, "planet"))
     inputs.files(File(repository, "tools/pack_game_data.py"), File(repository, "src/C4Components.h"), File(repository, "src/C4Group.cpp"))
     inputs.dir(File(repository, "tools/music"))
+    inputs.dir(File(repository, "highres"))
     inputs.property("content", content ?: "")
     val assets = file("src/main/assets")
     outputs.dir(assets)

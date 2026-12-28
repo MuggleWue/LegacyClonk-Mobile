@@ -158,6 +158,7 @@ public:
 	DisplayMode UseDisplayMode;
 	bool ShowFolderMaps; // if true, folder maps are shown
 	bool GlassEffects; // blur the background of menus
+	bool DetailedGraphics; // draw game graphics and materials with more details, see C4SharpGraphics.h
 
 	void CompileFunc(StdCompiler *pComp);
 };

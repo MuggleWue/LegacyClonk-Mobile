@@ -783,6 +783,11 @@ public:
 	void SetIcon(Icons icoNewIconIndex);
 	virtual void DrawElement(C4FacetEx &cgo) override;
 
+	// A picture of its own replaces the icon.
+	void SetFacet(const C4Facet &facet) { iIcon = Ico_None; Picture::SetFacet(facet); }
+	C4FacetExSurface &GetMFacet() { iIcon = Ico_None; return Picture::GetMFacet(); }
+	bool EnsureOwnSurface() { iIcon = Ico_None; return Picture::EnsureOwnSurface(); }
+
 private:
 	Icons iIcon{Ico_None};
 

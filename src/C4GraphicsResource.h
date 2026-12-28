@@ -47,11 +47,6 @@ public:
 	C4GroupSet Files;
 	uint8_t GamePalette[256 * 3];
 	uint8_t AlphaPalette[256 * 3];
-	C4FacetExID fctPlayer;
-	C4FacetExID fctFlag;
-	C4FacetExID fctCrew;
-	C4FacetExID fctScore;
-	C4FacetExID fctWealth;
 	C4FacetExID fctRank;
 	int32_t iNumRanks;
 	C4FacetExID fctFire;
@@ -62,18 +57,11 @@ public:
 	C4FacetExID fctCursors[8];
 	bool fOldStyleCursor; // if set, offsets need to be applied to some cursor facets
 	C4FacetExID fctSelectMark;
-	C4FacetExID fctOptions;
-	C4FacetExID fctMenu;
 	C4FacetExID fctUpperBoard;
 	C4FacetExID fctLogo;
 	C4FacetExID fctConstruction;
 	C4FacetExID fctEnergy;
-	C4FacetExID fctMagic;
-	C4FacetExID fctArrow;
-	C4FacetExID fctExit;
-	C4FacetExID fctHand;
 	C4FacetExID fctGamepad;
-	C4FacetExID fctBuild;
 	C4FacetExID fctEnergyBars;
 	C4Facet fctCursor;
 	C4Facet fctDropTarget;
@@ -83,10 +71,10 @@ public:
 	C4Facet fctCommand;
 	C4Facet fctKey;
 	C4Facet fctOKCancel;
-	C4FacetExID fctCrewClr; // ColorByOwner-surface of fctCrew
-	C4FacetExID fctFlagClr; // ColorByOwner-surface of fctFlag
-	C4FacetExID fctPlayerClr; // ColorByOwner-surface of fctPlayer
-	C4FacetExID fctPlayerGray; // grayed out version of fctPlayer
+	C4FacetExID fctCrewClr; // symbol of a team or crew; its body has the color of the owner
+	C4FacetExID fctFlagClr; // symbol of a flag in the color of the owner
+	C4FacetExID fctPlayerClr; // symbol of a player in the color of the owner
+	C4FacetExID fctPlayerPictureClr; // the same for the large pictures of the players
 
 	// fonts
 	CStdFont FontTiny;     // used for logs
@@ -113,6 +101,7 @@ protected:
 	bool LoadFile(C4FacetExID &fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt = C4FCT_Full, int32_t iHgt = C4FCT_Full, bool fNoWarnIfNotFound = false);
 	bool LoadFile(C4Surface &sfc, const char *szName, C4GroupSet &rGfxSet, int32_t &ridCurrSfc);
 	std::size_t GetCursorIndex() const; // index of the cursor in fctCursors that fits the current resolution
+	bool CreateSymbols(); // symbols that can have the color of a player
 	bool LoadCursorGfx(); // load only the cursor that fits the current resolution
 	void ApplyCursorGfx();
 

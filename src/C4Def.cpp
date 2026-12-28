@@ -28,6 +28,7 @@
 #include <C4Wrappers.h>
 #include <C4Object.h>
 #include "C4Network2Res.h"
+#include "C4StartupRail.h"
 
 #include <algorithm>
 #include <ranges>
@@ -824,6 +825,14 @@ bool C4Def::ColorizeByMaterial(C4MaterialMap &rMats, uint8_t bGBM)
 
 void C4Def::Draw(C4Facet &cgo, bool fSelected, uint32_t iColor, C4Object *pObj, int32_t iPhaseX, int32_t iPhaseY)
 {
+	// Some definitions are only a symbol in menus.
+	if (!pObj || (!pObj->PictureRect.Wdt && !pObj->pGfxOverlay))
+		if (C4FacetEx symbol{StartupSymbol::GetDefPicture(C4IdText(id))}; symbol.Surface)
+		{
+			symbol.Draw(cgo, true);
+			return;
+		}
+
 	// default: def picture rect
 	C4Rect fctPicRect = PictureRect;
 	C4Facet fctPicture;
@@ -1324,6 +1333,11 @@ void C4Def::ResetIncludeDependencies()
 
 void C4Def::Picture2Facet(C4FacetExSurface &cgo, uint32_t color, int32_t xPhase)
 {
+	if (const C4FacetEx symbol{StartupSymbol::GetDefPicture(C4IdText(id))}; symbol.Surface)
+	{
+		cgo.Set(symbol);
+		return;
+	}
 	const auto scaledRect = C4Rect{PictureRect.x + xPhase * PictureRect.Wdt, PictureRect.y, PictureRect.Wdt, PictureRect.Hgt}.Scaled(Scale);
 	cgo.Set(Graphics.GetBitmap(color), scaledRect.x, scaledRect.y, scaledRect.Wdt, scaledRect.Hgt);
 }

@@ -28,7 +28,9 @@
 #include "C4Sailfish.h"
 #endif
 
-#include <C4Game.h> // only for single use of Game.GraphicsResource.fctOKCancel below...
+#include <C4Game.h>
+#include "C4GuiDesign.h"
+#include "C4StartupRail.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -470,8 +472,8 @@ void C4PortraitSelDlg::ListItem::DrawElement(C4FacetEx &cgo)
 	C4Facet cgoPicture(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, ImagePreviewSize, ImagePreviewSize);
 	if (fError || !sFilename)
 	{
-		C4Facet &fctNoneImg = Game.GraphicsResource.fctOKCancel;
-		fctNoneImg.Draw(cgoPicture.Surface, cgoPicture.X + (cgoPicture.Wdt - fctNoneImg.Wdt) / 2, cgoPicture.Y + (cgoPicture.Hgt - fctNoneImg.Hgt) / 2, 1, 0);
+		constexpr float size{ImagePreviewSize / 2.0f};
+		StartupSymbol::Draw(cgoPicture.Surface, StartupSymbol::Cross, cgoPicture.X + (cgoPicture.Wdt - size) / 2, cgoPicture.Y + (cgoPicture.Hgt - size) / 2, size, C4GUI::MenuDesign::TextSecondary);
 	}
 	else
 	{

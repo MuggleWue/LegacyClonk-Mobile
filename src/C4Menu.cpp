@@ -42,14 +42,10 @@ const int32_t C4MN_InfoCaption_Delay = 90;
 #include "C4Mobile.h"
 #include "C4TouchGestures.h"
 #include "C4GuiDesign.h"
+#include "C4StartupRail.h"
 
 void DrawMenuSymbol(int32_t iMenu, C4Facet &cgo, int32_t iOwner, C4Object *cObj)
 {
-	C4Facet ccgo;
-
-	uint32_t dwColor = 0;
-	if (ValidPlr(iOwner)) dwColor = Game.Players.Get(iOwner)->ColorDw;
-
 	switch (iMenu)
 	{
 	case C4MN_Construction:
@@ -62,14 +58,10 @@ void DrawMenuSymbol(int32_t iMenu, C4Facet &cgo, int32_t iOwner, C4Object *cObj)
 	}
 	break;
 	case C4MN_Buy:
-		Game.GraphicsResource.fctFlagClr.DrawClr(ccgo = cgo.GetFraction(75, 75), true, dwColor);
-		Game.GraphicsResource.fctWealth.Draw(ccgo = cgo.GetFraction(100, 50, C4FCT_Left, C4FCT_Bottom));
-		Game.GraphicsResource.fctArrow.Draw(ccgo = cgo.GetFraction(70, 70, C4FCT_Right, C4FCT_Center), false, 0);
+		StartupSymbol::GetPicture(StartupSymbol::Cart).Draw(cgo, true);
 		break;
 	case C4MN_Sell:
-		Game.GraphicsResource.fctFlagClr.DrawClr(ccgo = cgo.GetFraction(75, 75), true, dwColor);
-		Game.GraphicsResource.fctWealth.Draw(ccgo = cgo.GetFraction(100, 50, C4FCT_Left, C4FCT_Bottom));
-		Game.GraphicsResource.fctArrow.Draw(ccgo = cgo.GetFraction(70, 70, C4FCT_Right, C4FCT_Center), false, 1);
+		StartupSymbol::GetPicture(StartupSymbol::Coins, C4GUI::MenuDesign::Gold).Draw(cgo, true);
 		break;
 	}
 }
@@ -872,7 +864,7 @@ void C4Menu::DrawElement(C4FacetEx &cgo)
 		break;
 	case C4MN_Extra_Value:
 	{
-		if (pDef) Game.GraphicsResource.fctWealth.DrawValue(cgoExtra, iValue, 0, 0, C4FCT_Right);
+		if (pDef) StartupSymbol::GetPicture(StartupSymbol::Coins, C4GUI::MenuDesign::Gold).DrawValue(cgoExtra, iValue, 0, 0, C4FCT_Right);
 		// Flag parent object's owner's wealth display
 		C4Player *pParentPlr = Game.Players.Get(GetControllingPlayer());
 		if (pParentPlr) pParentPlr->ViewWealth = C4ViewDelay;
@@ -882,7 +874,7 @@ void C4Menu::DrawElement(C4FacetEx &cgo)
 	case C4MN_Extra_LiveMagicValue:
 		if (pDef)
 		{
-			Game.GraphicsResource.fctMagic.DrawValue2(cgoExtra, iValue, iUseExtraData, 0, 0, C4FCT_Right);
+			StartupSymbol::GetPicture(StartupSymbol::Bolt, C4GUI::MenuDesign::Accent).DrawValue2(cgoExtra, iValue, iUseExtraData, 0, 0, C4FCT_Right);
 		}
 		break;
 	case C4MN_Extra_ComponentsMagic:
@@ -892,7 +884,7 @@ void C4Menu::DrawElement(C4FacetEx &cgo)
 		{
 			// DrawValue2 kills the facet...
 			int32_t iOriginalX = cgoExtra.X;
-			Game.GraphicsResource.fctMagic.DrawValue2(cgoExtra, iValue, iUseExtraData, 0, 0, C4FCT_Right);
+			StartupSymbol::GetPicture(StartupSymbol::Bolt, C4GUI::MenuDesign::Accent).DrawValue2(cgoExtra, iValue, iUseExtraData, 0, 0, C4FCT_Right);
 			cgoExtra.Wdt = cgoExtra.X - iOriginalX - 5;
 			cgoExtra.X = iOriginalX;
 			pItem->Components.Draw(cgoExtra, -1, Game.Defs, C4D_All, true, C4FCT_Right | C4FCT_Triple | C4FCT_Half);

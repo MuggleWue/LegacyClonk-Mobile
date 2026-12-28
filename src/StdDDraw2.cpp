@@ -32,6 +32,7 @@
 #include <limits.h>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 // Global access pointer
 CStdDDraw *lpDDraw = nullptr;
@@ -563,7 +564,7 @@ bool CStdDDraw::CalculateClipper(int *const iX, int *const iY, int *const iWdt, 
 }
 
 void CStdDDraw::BlitLandscape(C4Surface *sfcSource, C4Surface *sfcSource2, C4Surface *sfcSource3, int fx, int fy,
-	C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt)
+	C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt, const C4SharpLandscape *)
 {
 	Blit(sfcSource, float(fx), float(fy), float(wdt), float(hgt), sfcTarget, static_cast<float>(tx), static_cast<float>(ty), static_cast<float>(wdt), static_cast<float>(hgt), false);
 }
@@ -608,7 +609,14 @@ bool CStdDDraw::Blit(C4Surface *sfcSource, float fx, float fy, float fwdt, float
 		return Blit8(sfcSource, static_cast<int>(fx), static_cast<int>(fy), static_cast<int>(fwdt), static_cast<int>(fhgt), sfcTarget, static_cast<int>(tx), static_cast<int>(ty), static_cast<int>(twdt), static_cast<int>(thgt), fSrcColKey, pTransform);
 	// calc stretch
 
-	const auto scalingCorrection = (pApp->GetScale() != 1.f && !noScalingCorrection ? 0.5f : 0.f);
+	auto scalingCorrection = (pApp->GetScale() != 1.f && !noScalingCorrection ? 0.5f : 0.f);
+#ifndef USE_CONSOLE
+	// Detailed pictures only have to stay away from the next frame of an animation by half of their own, smaller pixels
+	const auto useSharp = [](C4Surface *const surface) { return surface && surface->GetSharp() && surface->GetSharp()->Use(*surface); };
+	const bool mainSharp{useSharp(sfcSource->pMainSfc)};
+	if (useSharp(sfcSource)) scalingCorrection /= sfcSource->GetSharp()->GetFactor();
+	else if (mainSharp) scalingCorrection /= sfcSource->pMainSfc->GetSharp()->GetFactor();
+#endif
 	if (scalingCorrection != 0)
 	{
 		if (fwdt > 1)
@@ -749,6 +757,79 @@ bool CStdDDraw::Blit(C4Surface *sfcSource, float fx, float fy, float fwdt, float
 	return true;
 }
 
+#ifndef USE_CONSOLE
+// Reads the detailed version of a surface, for pictures that are not drawn directly to the screen
+class C4SharpSource
+{
+public:
+	// pixelSize: of the target, in pixels of the source
+	C4SharpSource(C4Surface &source, const float pixelSize)
+		: source{source}, size{pixelSize}
+	{
+		if (source.GetSharp()) image = source.GetSharp()->GetImage();
+		if (source.pMainSfc && source.pMainSfc->GetSharp()) mainImage = source.pMainSfc->GetSharp()->GetImage();
+	}
+
+	explicit operator bool() const { return image || mainImage; }
+
+	void Draw(C4Surface &target, const int x, const int y, const float sourceX, const float sourceY, const bool transparency) const
+	{
+		uint32_t color{Get(source, image.get(), sourceX, sourceY)};
+		// The same order as in C4Surface::GetPixDw
+		if (source.pMainSfc)
+		{
+			if (color >> 24 != 0xff)
+			{
+				if (lpDDraw->dwBlitMode & C4GFXBLIT_CLRSFC_MOD2) ModulateClrMOD2(color, source.ClrByOwnerClr);
+				else ModulateClr(color, source.ClrByOwnerClr);
+				if (lpDDraw->BlitModulated && !(lpDDraw->dwBlitMode & C4GFXBLIT_CLRSFC_OWNCLR)) ModulateClr(color, lpDDraw->BlitModulateClr);
+			}
+			if (color >> 24)
+			{
+				uint32_t mainColor{Get(*source.pMainSfc, mainImage.get(), sourceX, sourceY)};
+				Modulate(mainColor);
+				if (color >> 24 != 0xff) BltAlpha(mainColor, color);
+				color = mainColor;
+			}
+		}
+		else
+		{
+			Modulate(color);
+		}
+
+		if (transparency)
+		{
+			uint32_t previous{target.GetPixDw(x, y, false)};
+			if (lpDDraw->dwBlitMode & C4GFXBLIT_ADDITIVE) BltAlphaAdd(previous, color);
+			else BltAlpha(previous, color);
+			color = previous;
+		}
+		target.SetPixDw(x, y, color);
+	}
+
+private:
+	uint32_t Get(C4Surface &surface, const C4SharpImage *const sharp, const float x, const float y) const
+	{
+		if (sharp) return sharp->Sample(x * sharp->Factor, y * sharp->Factor, size * sharp->Factor);
+		C4Surface *const mainSurface{std::exchange(surface.pMainSfc, nullptr)};
+		const uint32_t color{surface.GetPixDw(static_cast<int>(x), static_cast<int>(y), false)};
+		surface.pMainSfc = mainSurface;
+		return color;
+	}
+
+	static void Modulate(uint32_t &color)
+	{
+		if (!lpDDraw->BlitModulated) return;
+		if (lpDDraw->dwBlitMode & C4GFXBLIT_MOD2) ModulateClrMOD2(color, lpDDraw->BlitModulateClr);
+		else ModulateClr(color, lpDDraw->BlitModulateClr);
+	}
+
+	C4Surface &source;
+	std::shared_ptr<const C4SharpImage> image, mainImage;
+	float size;
+};
+#endif
+
 bool CStdDDraw::Blit8(C4Surface *sfcSource, int fx, int fy, int fwdt, int fhgt,
 	C4Surface *sfcTarget, int tx, int ty, int twdt, int thgt,
 	bool fSrcColKey, CBltTransform *pTransform)
@@ -764,6 +845,9 @@ bool CStdDDraw::Blit8(C4Surface *sfcSource, int fx, int fy, int fwdt, int fhgt,
 		sfcSource->Unlock(); return false;
 	}
 	// transformed, emulated blit
+#ifndef USE_CONSOLE
+	const C4SharpSource sharp{*sfcSource, static_cast<float>(fwdt) / twdt};
+#endif
 	// Calculate transform target rect
 	CBltTransform Transform;
 	Transform.SetMoveScale(tx - static_cast<float>(fx) * twdt / fwdt, ty - static_cast<float>(fy) * thgt / fhgt, static_cast<float>(twdt) / fwdt, static_cast<float>(thgt) / fhgt);
@@ -788,6 +872,15 @@ bool CStdDDraw::Blit8(C4Surface *sfcSource, int fx, int fy, int fwdt, int fhgt,
 			TransformBack.TransformPoint(ffx, ffy);
 			int ifx = static_cast<int>(ffx), ify = static_cast<int>(ffy);
 			if (ifx < fx || ify < fy || ifx >= fx + fwdt || ify >= fy + fhgt) continue;
+#ifndef USE_CONSOLE
+			if (sharp)
+			{
+				float sourceX{x + 0.5f}, sourceY{y + 0.5f};
+				TransformBack.TransformPoint(sourceX, sourceY);
+				sharp.Draw(*sfcTarget, x, y, sourceX, sourceY, fSrcColKey);
+				continue;
+			}
+#endif
 			sfcTarget->BltPix(x, y, sfcSource, ifx, ify, !!fSrcColKey);
 		}
 	// Unlock the surfaces
@@ -829,6 +922,18 @@ bool CStdDDraw::BlitRotate(C4Surface *sfcSource, int fx, int fy, int fwdt, int f
 	switch (iAngle)
 	{
 	case 0:
+#ifndef USE_CONSOLE
+		if (twdt != fwdt || thgt != fhgt)
+		{
+			if (const C4SharpSource sharp{*sfcSource, static_cast<float>(fwdt) / twdt}; sharp)
+			{
+				for (ycnt = std::max(-ty, 0); ycnt < std::min(thgt, sfcTarget->Hgt - ty); ycnt++)
+					for (xcnt = std::max(-tx, 0); xcnt < std::min(twdt, sfcTarget->Wdt - tx); xcnt++)
+						sharp.Draw(*sfcTarget, tx + xcnt, ty + ycnt, fx + (xcnt + 0.5f) * fwdt / twdt, fy + (ycnt + 0.5f) * fhgt / thgt, fTransparency);
+				break;
+			}
+		}
+#endif
 		for (ycnt = 0; ycnt < thgt; ycnt++)
 			if (Inside(cpcy = ty + tcy - thgt / 2 + ycnt, 0, sfcTarget->Hgt - 1))
 				for (xcnt = 0; xcnt < twdt; xcnt++)

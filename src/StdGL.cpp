@@ -20,6 +20,8 @@
 #include "C4Config.h"
 #include "C4Glass.h"
 #include "C4Log.h"
+#include "C4SharpGraphics.h"
+#include "C4SharpLandscape.h"
 #include "C4Surface.h"
 #include "Standard.h"
 #include "StdApp.h"
@@ -41,6 +43,10 @@ namespace
 	constexpr GLuint UnitMask{1};
 	constexpr GLuint UnitLiquid{2};
 	constexpr GLuint UnitGamma{3};
+	// Without sampler objects
+	constexpr GLuint UnitCells{4};
+	constexpr GLuint UnitTable{5};
+	constexpr GLuint UnitMaterials{6};
 
 	constexpr const char *VertexSource = R"(
 		layout(location = 0) in vec3 position;
@@ -87,7 +93,7 @@ namespace
 
 		// No function: some drivers do not know the size of a sampler that was passed as a parameter.
 		#define sharpTexture(source, position, softness) \
-			textureLod(source, sharpPosition(vec2(textureSize(source, 0)), position, softness), 0.0)
+			texture(source, sharpPosition(vec2(textureSize(source, 0)), position, softness))
 
 		vec3 applyGamma(vec3 c)
 		{
@@ -127,8 +133,126 @@ namespace
 		uniform vec4 modulation;
 		uniform float liquidScale; // 0 without animation
 
+		// See C4SharpLandscape
+		uniform bool detailed;
+		uniform vec2 origin; // of the texture in the landscape
+		uniform sampler2D cellSampler; // material and light of each pixel
+		uniform highp usampler2D tableSampler; // properties of the materials
+		uniform highp sampler2DArray materialSampler;
+
+		ivec2 getCell(ivec2 position, ivec2 last)
+		{
+			return ivec2(texelFetch(cellSampler, clamp(position, ivec2(0), last), 0).rg * 255.0 + 0.5);
+		}
+
+		vec4 getMaterial(int material, float light, vec2 position, vec2 dx, vec2 dy)
+		{
+			vec4 color = vec4(texelFetch(tableSampler, ivec2(material, 0), 0)) / 255.0;
+			ivec4 info = ivec4(texelFetch(tableSampler, ivec2(material, 1), 0));
+			ivec4 width = ivec4(texelFetch(tableSampler, ivec2(material, 2), 0));
+			ivec4 height = ivec4(texelFetch(tableSampler, ivec2(material, 3), 0));
+			// The same as CPattern::PatternClr
+			if (info.r > 0)
+			{
+				vec2 size = vec2(width.r + width.g * 256, height.r + height.g * 256);
+				vec4 pixel = textureGrad(materialSampler, vec3(position / size, float(info.r - 1)), dx / size, dy / size);
+				if ((info.a & 1) != 0) pixel.rgb = pixel.bbb;
+				color = min(vec4(color.rgb * pixel.rgb * 2.0, color.a + pixel.a), 1.0);
+			}
+			if (info.g > 0)
+			{
+				vec2 size = vec2(width.b + width.a * 256, height.b + height.a * 256);
+				vec4 pixel = textureGrad(materialSampler, vec3(position / size, float(info.g - 1)), dx / size, dy / size);
+				if ((info.a & 2) != 0) pixel.rgb = pixel.bbb;
+				color = min(vec4(color.rgb * pixel.rgb * 2.0, color.a + pixel.a), 1.0);
+			}
+			color.rgb = clamp(color.rgb + light / 255.0, 0.0, 1.0);
+			if (liquidScale > 0.0 && (info.a & 4) != 0)
+			{
+				vec3 liquid = textureLod(liquidSampler, vTexture.xy * liquidScale, 0.0).rgb - 0.5;
+				color.rgb = clamp(color.rgb + dot(liquid, modulation.rgb), 0.0, 1.0);
+			}
+			return color;
+		}
+
+		// Returns false for pixels that only have a color
+		bool getDetailed(out vec4 result)
+		{
+			ivec2 last = textureSize(cellSampler, 0) - 1;
+			vec2 position = vTexture.xy * vec2(last + 1);
+			vec2 dx = dFdx(position), dy = dFdy(position);
+			vec2 corner = floor(position - 0.5);
+			vec2 part = position - 0.5 - corner;
+			ivec2 first = ivec2(corner);
+			ivec2 a = getCell(first, last), b = getCell(first + ivec2(1, 0), last);
+			ivec2 c = getCell(first + ivec2(0, 1), last), d = getCell(first + ivec2(1, 1), last);
+			ivec4 materials = ivec4(a.x, b.x, c.x, d.x);
+			vec4 lights = vec4(a.y, b.y, c.y, d.y);
+			if (any(equal(lights, vec4(0.0)))) return false;
+			lights -= 128.0;
+			vec4 weights = vec4((1.0 - part.x) * (1.0 - part.y), part.x * (1.0 - part.y), (1.0 - part.x) * part.y, part.x * part.y);
+			vec2 landscapePosition = position + origin;
+
+			if (materials == materials.xxxx)
+			{
+				if (materials.x == 0) result = vec4(0.0, 0.0, 0.0, 1.0);
+				else
+				{
+					if ((texelFetch(tableSampler, ivec2(materials.x, 1), 0).a & 8u) != 0u) return false;
+					result = getMaterial(materials.x, dot(lights, weights), landscapePosition, dx, dy);
+				}
+				return true;
+			}
+
+			// At an edge, all pixels around decide which material is here. That rounds the steps between them.
+			vec2 center = floor(position);
+			vec2 offset = position - center - 0.5;
+			vec3 weightX = vec3(0.5 * (0.5 - offset.x) * (0.5 - offset.x), 0.75 - offset.x * offset.x, 0.5 * (0.5 + offset.x) * (0.5 + offset.x));
+			vec3 weightY = vec3(0.5 * (0.5 - offset.y) * (0.5 - offset.y), 0.75 - offset.y * offset.y, 0.5 * (0.5 + offset.y) * (0.5 + offset.y));
+			vec4 votes = vec4(0.0);
+			for (int y = 0; y < 3; ++y)
+			{
+				for (int x = 0; x < 3; ++x)
+				{
+					int material = getCell(ivec2(center) + ivec2(x - 1, y - 1), last).x;
+					votes += vec4(equal(materials, ivec4(material))) * weightX[x] * weightY[y];
+				}
+			}
+			float most = max(max(votes.x, votes.y), max(votes.z, votes.w));
+			int best = votes.x == most ? materials.x : votes.y == most ? materials.y : votes.z == most ? materials.z : materials.w;
+			votes *= vec4(notEqual(materials, ivec4(best)));
+			float second = max(max(votes.x, votes.y), max(votes.z, votes.w));
+			int other = votes.x == second ? materials.x : votes.y == second ? materials.y : votes.z == second ? materials.z : materials.w;
+
+			vec4 color[2];
+			for (int i = 0; i < 2; ++i)
+			{
+				int material = i == 0 ? best : other;
+				if (material == 0)
+				{
+					color[i] = vec4(0.0, 0.0, 0.0, 1.0);
+					continue;
+				}
+				if ((texelFetch(tableSampler, ivec2(material, 1), 0).a & 8u) != 0u) return false;
+				vec4 share = vec4(equal(materials, ivec4(material))) * (weights + 0.001);
+				color[i] = getMaterial(material, dot(lights, share) / dot(share, vec4(1.0)), landscapePosition, dx, dy);
+			}
+			// Soft for one pixel of the screen. Transparent colors do not count.
+			float share = clamp(0.5 + (most - second) / (3.0 * max(length(dx), 0.0001)), 0.5, 1.0);
+			vec2 opacity = vec2(1.0 - color[0].a, 1.0 - color[1].a) * vec2(share, 1.0 - share);
+			float sum = opacity.x + opacity.y;
+			result = vec4(sum > 0.0 ? (color[0].rgb * opacity.x + color[1].rgb * opacity.y) / sum : vec3(0.0), 1.0 - sum);
+			return true;
+		}
+
 		void main()
 		{
+			vec4 result;
+			if (detailed && getDetailed(result))
+			{
+				fragColor = vec4(applyGamma(result.rgb * vColor.rgb), min(result.a + vColor.a, 1.0));
+				return;
+			}
 			vec4 pixel = sharpTexture(textureSampler, vTexture.xy, 0.0);
 			if (liquidScale > 0.0)
 			{
@@ -250,6 +374,7 @@ void CStdGL::Default()
 void CStdGL::Clear()
 {
 	NoPrimaryClipper();
+	C4SharpPicture::Shutdown();
 	if (pTexMgr) pTexMgr->IntUnlock();
 	InvalidateDeviceObjects();
 	NoPrimaryClipper();
@@ -273,6 +398,7 @@ void CStdGL::PageFlip()
 	Flush();
 	// end the scene and present it
 	pCurrCtx->PageFlip();
+	C4SharpPicture::BeginFrame();
 	glass->BeginFrame();
 }
 
@@ -363,13 +489,18 @@ void CStdGL::AddQuad(const State &state, const std::array<Vertex, 4> &corners)
 {
 	State newState{state};
 	// Shapes without a texture do not care which one is bound
-	if (!newState.texture && !currentState.landscape) newState.texture = currentState.texture;
+	if (!newState.texture && !currentState.landscape)
+	{
+		newState.texture = currentState.texture;
+		newState.detailed = currentState.detailed;
+	}
 
 	if (!vertices.empty() && !(newState == currentState))
 	{
 		// Shapes may have been collected before the first texture was needed
 		State textured{currentState};
 		textured.texture = newState.texture;
+		textured.detailed = newState.detailed;
 		if (currentState.texture || !(textured == newState)) Flush();
 	}
 	if (vertices.size() >= MaxQuads * 4) Flush();
@@ -417,6 +548,17 @@ void CStdGL::Flush()
 	{
 		glUniform4fv(program.GetUniform("modulation"), 1, liquidModulation.data());
 		glUniform1f(program.GetUniform("liquidScale"), currentState.liquid ? currentState.liquidScale : 0.0f);
+		glUniform1i(program.GetUniform("detailed"), currentState.cells != 0);
+		if (currentState.cells)
+		{
+			glUniform2f(program.GetUniform("origin"), currentState.originX, currentState.originY);
+			glActiveTexture(GL_TEXTURE0 + UnitCells);
+			glBindTexture(GL_TEXTURE_2D, currentState.cells);
+			glActiveTexture(GL_TEXTURE0 + UnitTable);
+			glBindTexture(GL_TEXTURE_2D, currentState.table);
+			glActiveTexture(GL_TEXTURE0 + UnitMaterials);
+			glBindTexture(GL_TEXTURE_2D_ARRAY, currentState.materials);
+		}
 		if (currentState.liquid)
 		{
 			glActiveTexture(GL_TEXTURE0 + UnitMask);
@@ -428,9 +570,11 @@ void CStdGL::Flush()
 
 	glActiveTexture(GL_TEXTURE0 + UnitTexture);
 	glBindTexture(GL_TEXTURE_2D, currentState.texture);
+	if (currentState.detailed) glBindSampler(UnitTexture, detailSampler);
 
 	glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, currentState.additive ? GL_ONE : GL_SRC_ALPHA);
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(vertices.size() / 4 * 6), GL_UNSIGNED_SHORT, nullptr);
+	if (currentState.detailed) glBindSampler(UnitTexture, spriteSampler);
 	vertices.clear();
 	glBindVertexArray(0);
 }
@@ -468,10 +612,12 @@ void CStdGL::PerformBlt(CBltData &rBltData, C4TexRef *const pTex,
 	if (fMod2 && !fAnyModNotBlack) fMod2 = false;
 
 	State state;
-	state.texture = pTex->texName;
+	state.detailed = pTex->sharpName != 0;
+	state.texture = state.detailed ? pTex->sharpName : pTex->texName;
 	state.additive = dwBlitMode & C4GFXBLIT_ADDITIVE;
 
 	const float *const texture{rBltData.TexPos.mat};
+	const float scaleU{state.detailed ? pTex->sharpScaleX : 1.0f}, scaleV{state.detailed ? pTex->sharpScaleY : 1.0f};
 	std::array<Vertex, 4> corners;
 	for (std::size_t i{0}; i < corners.size(); ++i)
 	{
@@ -480,8 +626,8 @@ void CStdGL::PerformBlt(CBltData &rBltData, C4TexRef *const pTex,
 		const float x{vertex.ftx}, y{vertex.fty};
 		corner = MakeVertex(x, y, vertex.dwModClr, fMod2 ? TextureMode::Mod2 : TextureMode::Modulate);
 		corner.texture = {
-			texture[0] * x + texture[1] * y + texture[2],
-			texture[3] * x + texture[4] * y + texture[5],
+			(texture[0] * x + texture[1] * y + texture[2]) * scaleU,
+			(texture[3] * x + texture[4] * y + texture[5]) * scaleV,
 			texture[6] * x + texture[7] * y + texture[8]
 		};
 		if (rBltData.pTransform)
@@ -499,7 +645,7 @@ void CStdGL::PerformBlt(CBltData &rBltData, C4TexRef *const pTex,
 
 void CStdGL::BlitLandscape(C4Surface *const sfcSource, C4Surface *const sfcSource2,
 	C4Surface *const sfcLiquidAnimation, const int fx, const int fy,
-	C4Surface *const sfcTarget, const int tx, const int ty, const int wdt, const int hgt)
+	C4Surface *const sfcTarget, const int tx, const int ty, const int wdt, const int hgt, const C4SharpLandscape *const sharp)
 {
 	// safety
 	if (!sfcSource || !sfcTarget || !wdt || !hgt) return;
@@ -554,6 +700,14 @@ void CStdGL::BlitLandscape(C4Surface *const sfcSource, C4Surface *const sfcSourc
 			const int iBlitX = iTexSize * iX;
 			const int iBlitY = iTexSize * iY;
 			state.texture = pTex->texName;
+			if (sharp)
+			{
+				state.cells = sharp->GetCells(iY * sfcSource->iTexX + iX);
+				state.table = sharp->GetTable();
+				state.materials = sharp->GetTextures();
+				state.originX = static_cast<float>(iBlitX);
+				state.originY = static_cast<float>(iBlitY);
+			}
 			if (state.liquid)
 			{
 				state.liquidMask = (*(sfcSource2->ppTex + iY * sfcSource2->iTexX + iX))->texName;
@@ -819,6 +973,9 @@ bool CStdGL::RestoreDeviceObjects()
 		}
 		glUniform1i(landscapeProgram.GetUniform("maskSampler"), UnitMask);
 		glUniform1i(landscapeProgram.GetUniform("liquidSampler"), UnitLiquid);
+		glUniform1i(landscapeProgram.GetUniform("cellSampler"), UnitCells);
+		glUniform1i(landscapeProgram.GetUniform("tableSampler"), UnitTable);
+		glUniform1i(landscapeProgram.GetUniform("materialSampler"), UnitMaterials);
 
 		const auto createSampler = [](GLuint &sampler, const GLint wrap, const GLuint unit)
 		{
@@ -831,6 +988,9 @@ bool CStdGL::RestoreDeviceObjects()
 		};
 		createSampler(spriteSampler, GL_CLAMP_TO_EDGE, UnitTexture);
 		glBindSampler(UnitMask, spriteSampler);
+		createSampler(detailSampler, GL_CLAMP_TO_EDGE, UnitTexture);
+		glSamplerParameteri(detailSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glBindSampler(UnitTexture, spriteSampler);
 		createSampler(liquidSampler, GL_REPEAT, UnitLiquid);
 
 		// 256 entries for each color channel
@@ -891,12 +1051,13 @@ bool CStdGL::InvalidateDeviceObjects()
 		spriteProgram.Clear();
 		landscapeProgram.Clear();
 		glDeleteSamplers(1, &spriteSampler);
+		glDeleteSamplers(1, &detailSampler);
 		glDeleteSamplers(1, &liquidSampler);
 		glDeleteTextures(1, &gammaTexture);
 		glDeleteVertexArrays(1, &vertexArray);
 		glDeleteBuffers(1, &vertexBuffer);
 		glDeleteBuffers(1, &indexBuffer);
-		spriteSampler = liquidSampler = gammaTexture = vertexArray = vertexBuffer = indexBuffer = 0;
+		spriteSampler = detailSampler = liquidSampler = gammaTexture = vertexArray = vertexBuffer = indexBuffer = 0;
 	}
 
 	gammaDisabled = false;

@@ -51,7 +51,8 @@ C4GoalDisplay::GoalPicture::GoalPicture(const C4Rect &rcBounds, C4ID idGoal, boo
 	C4Def *pDrawDef = Game.Defs.ID2Def(idGoal);
 	if (pDrawDef)
 	{
-		Picture.Create(C4PictureSize, C4PictureSize);
+		const auto pictureSize = static_cast<int32_t>(C4PictureSize * Application.GetScale());
+		Picture.Create(pictureSize, pictureSize);
 		// get an object instance to draw (optional; may be zero)
 		C4Object *pGoalObj = Game.Objects.FindInternal(idGoal);
 		// draw goal def!

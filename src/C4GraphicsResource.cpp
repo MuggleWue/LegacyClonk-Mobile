@@ -19,6 +19,8 @@
 #include "C4GuiResource.h"
 #include <C4GraphicsResource.h>
 
+#include "C4StartupRail.h"
+
 #include <C4Gui.h>
 #include <C4Log.h>
 #include <C4Game.h>
@@ -47,11 +49,6 @@ void C4GraphicsResource::Default()
 	idSfcControl = 0;
 	idPalGrp = 0;
 
-	fctPlayer.Default();
-	fctFlag.Default();
-	fctCrew.Default();
-	fctScore.Default();
-	fctWealth.Default();
 	fctRank.Default();
 	fctFire.Default();
 	fctBackground.Default();
@@ -59,17 +56,11 @@ void C4GraphicsResource::Default()
 	fctCaptain.Default();
 	fctMouseCursor.Default();
 	fctSelectMark.Default();
-	fctMenu.Default();
 	fctUpperBoard.Default();
 	fctLogo.Default();
 	fctConstruction.Default();
 	fctEnergy.Default();
-	fctMagic.Default();
-	fctArrow.Default();
-	fctExit.Default();
-	fctHand.Default();
 	fctGamepad.Default();
-	fctBuild.Default();
 	fctEnergyBars.Default();
 
 	std::fill(GamePalette, std::end(GamePalette), 0);
@@ -77,6 +68,7 @@ void C4GraphicsResource::Default()
 	fctCrewClr.Default();
 	fctFlagClr.Default();
 	fctPlayerClr.Default();
+	fctPlayerPictureClr.Default();
 
 	fctCursor.Default();
 	fctDropTarget.Default();
@@ -106,13 +98,9 @@ void C4GraphicsResource::Clear()
 	fctCrewClr.Clear();
 	fctFlagClr.Clear();
 	fctPlayerClr.Clear();
-	fctPlayerGray.Clear();
+	fctPlayerPictureClr.Clear();
+	StartupSymbol::ClearPictures();
 
-	fctPlayer.Clear();
-	fctFlag.Clear();
-	fctCrew.Clear();
-	fctScore.Clear();
-	fctWealth.Clear();
 	fctRank.Clear();
 	fctFire.Clear();
 	fctBackground.Clear();
@@ -120,17 +108,11 @@ void C4GraphicsResource::Clear()
 	fctCaptain.Clear();
 	fctMouseCursor.Clear();
 	fctSelectMark.Clear();
-	fctMenu.Clear();
 	fctUpperBoard.Clear();
 	fctLogo.Clear();
 	fctConstruction.Clear();
 	fctEnergy.Clear();
-	fctMagic.Clear();
-	fctArrow.Clear();
-	fctExit.Clear();
-	fctHand.Clear();
 	fctGamepad.Clear();
-	fctBuild.Clear();
 	fctEnergyBars.Clear();
 
 	// unhook deflist from font
@@ -208,27 +190,15 @@ bool C4GraphicsResource::Init()
 	// Facet bitmap resources
 	if (!LoadFile(fctFire,            "Fire",         Files, C4FCT_Height))         return false;
 	if (!LoadFile(fctBackground,      "Background",   Files))                       return false;
-	if (!LoadFile(fctFlag,            "Flag",         Files))                       return false; // (new format)
-	if (!LoadFile(fctCrew,            "Crew",         Files))                       return false; // (new format)
-	if (!LoadFile(fctScore,           "Score",        Files))                       return false; // (new)
-	if (!LoadFile(fctWealth,          "Wealth",       Files))                       return false; // (new)
-	if (!LoadFile(fctPlayer,          "Player",       Files))                       return false; // (new format)
 	if (!LoadFile(fctRank,            "Rank",         Files, C4FCT_Height))         return false;
 	if (!LoadFile(fctCaptain,         "Captain",      Files))                       return false;
 	if (!LoadCursorGfx())                                                           return false;
 	if (!LoadFile(fctSelectMark,      "SelectMark",   Files, C4FCT_Height))         return false;
-	if (!LoadFile(fctMenu,            "Menu",         Files, 35, 35))               return false;
 	if (!LoadFile(fctLogo,            "Logo",         Files))                       return false;
 	if (!LoadFile(fctConstruction,    "Construction", Files))                       return false; // (new)
 	if (!LoadFile(fctEnergy,          "Energy",       Files))                       return false; // (new)
-	if (!LoadFile(fctMagic,           "Magic",        Files))                       return false; // (new)
-	if (!LoadFile(fctOptions,         "Options",      Files, C4FCT_Height))         return false;
 	if (!LoadFile(fctUpperBoard,      "UpperBoard",   Files))                       return false;
-	if (!LoadFile(fctArrow,           "Arrow",        Files, C4FCT_Height))         return false;
-	if (!LoadFile(fctExit,            "Exit",         Files))                       return false;
-	if (!LoadFile(fctHand,            "Hand",         Files, C4FCT_Height))         return false;
 	if (!LoadFile(fctGamepad,         "Gamepad",      Files, 80))                   return false;
-	if (!LoadFile(fctBuild,           "Build",        Files))                       return false;
 	if (!LoadFile(fctEnergyBars,      "EnergyBars",   Files))                       return false;
 	if (!LoadFile(sfcLiquidAnimation, "Liquid",       Files, idSfcLiquidAnimation)) return false;
 	if (!ReloadResolutionDependentFiles()) return false;
@@ -241,35 +211,7 @@ bool C4GraphicsResource::Init()
 		fctEnergyBars.Set(fctEnergyBars.Surface, 0, 0, bar_wdt, bar_hgt);
 	}
 
-	// create ColorByOwner overlay surfaces
-	if (fctCrew.idSourceGroup != fctCrewClr.idSourceGroup)
-	{
-		if (!fctCrewClr.CreateClrByOwner(fctCrew.Surface)) { LogFatalNTr("ClrByOwner error! (1)"); return false; }
-		fctCrewClr.Wdt = fctCrew.Wdt;
-		fctCrewClr.Hgt = fctCrew.Hgt;
-		fctCrewClr.idSourceGroup = fctCrew.idSourceGroup;
-	}
-	if (fctFlag.idSourceGroup != fctFlagClr.idSourceGroup)
-	{
-		if (!fctFlagClr.CreateClrByOwner(fctFlag.Surface)) { LogFatalNTr("ClrByOwner error! (1)"); return false; }
-		fctFlagClr.Wdt = fctFlag.Wdt;
-		fctFlagClr.Hgt = fctFlag.Hgt;
-		fctFlagClr.idSourceGroup = fctFlag.idSourceGroup;
-	}
-	if (fctPlayer.idSourceGroup != fctPlayerGray.idSourceGroup)
-	{
-		fctPlayerGray.Create(fctPlayer.Wdt, fctPlayer.Hgt);
-		fctPlayer.Draw(fctPlayerGray);
-		fctPlayerGray.Grayscale(30);
-		fctPlayerGray.idSourceGroup = fctPlayer.idSourceGroup;
-	}
-	if (fctPlayer.idSourceGroup != fctPlayerClr.idSourceGroup)
-	{
-		if (!fctPlayerClr.CreateClrByOwner(fctPlayer.Surface)) { LogFatalNTr("ClrByOwner error! (1)"); return false; }
-		fctPlayerClr.Wdt = fctPlayer.Wdt;
-		fctPlayerClr.Hgt = fctPlayer.Hgt;
-		fctPlayerClr.idSourceGroup = fctPlayer.idSourceGroup;
-	}
+	if (!CreateSymbols()) { LogFatalNTr("ClrByOwner error! (1)"); return false; }
 
 	// get number of ranks
 	int32_t Q; fctRank.GetPhaseNum(iNumRanks, Q);
@@ -290,6 +232,21 @@ bool C4GraphicsResource::Init()
 	fInitialized = true;
 
 	return true;
+}
+
+bool C4GraphicsResource::CreateSymbols()
+{
+	const auto create = [](C4FacetExID &target, const StartupSymbol::Type symbol, const float size)
+	{
+		if (target.Surface) return true;
+		// The surface keeps the color of the owner apart from the rest: that is everything blue in the picture.
+		const C4FacetEx picture{StartupSymbol::GetPicture(symbol, 0xffffffff, 0xff0000ff, false, size)};
+		return picture.Surface && target.CreateClrByOwner(picture.Surface);
+	};
+	return create(fctCrewClr, StartupSymbol::Group, StartupSymbol::PictureSize)
+		&& create(fctFlagClr, StartupSymbol::Flag, StartupSymbol::PictureSize)
+		&& create(fctPlayerClr, StartupSymbol::Players, StartupSymbol::PictureSize)
+		&& create(fctPlayerPictureClr, StartupSymbol::Players, 160);
 }
 
 bool C4GraphicsResource::LoadCursorGfx()
