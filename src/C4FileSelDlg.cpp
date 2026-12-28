@@ -22,6 +22,12 @@
 #include "C4GuiResource.h"
 #include <C4FileSelDlg.h>
 
+#include "C4Mobile.h"
+#include "C4StartupPortraitDlg.h"
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
+
 #include <C4Game.h> // only for single use of Game.GraphicsResource.fctOKCancel below...
 
 #include <format>
@@ -105,7 +111,7 @@ bool C4FileSelDlg::DefaultListItem::UserToggleCheck()
 // C4FileSelDlg
 
 C4FileSelDlg::C4FileSelDlg(const char *szRootPath, const char *szTitle, C4FileSel_BaseCB *pSelCallback, bool fInitElements)
-	: C4GUI::Dialog(BoundBy(C4GUI::GetScreenWdt() * 2 / 3 + 10, 300, 600), BoundBy(C4GUI::GetScreenHgt() * 2 / 3 + 10, 220, 500), szTitle, false),
+	: C4GUI::Dialog(BoundBy(C4GUI::GetScreenWdt() * 2 / 3 + 10, 300, 600), BoundBy(C4GUI::GetScreenHgt() * 9 / 10, 220, 500), szTitle, false),
 	pLocationComboBox(nullptr), pFileListBox(nullptr), pSelectionInfoBox(nullptr), btnOK(nullptr), pLocations(nullptr), iLocationCount(0), pSelection(nullptr), pSelCallback(pSelCallback)
 {
 	sTitle.Copy(szTitle);
@@ -260,9 +266,9 @@ void C4FileSelDlg::UpdateFileList()
 	}
 	// list now done
 	EndFileListUpdate();
-	// path into title
+	// path into title. The names of the folders are enough on phones
 	const char *szPath = sPath.getData();
-	SetTitle(*szPath ? std::format("{} [{}]", sTitle.getData(), szPath).c_str() : sTitle.getData());
+	SetTitle(*szPath && !C4Mobile::IsTouchInput() ? std::format("{} [{}]", sTitle.getData(), szPath).c_str() : sTitle.getData());
 	// initial no-selection
 	UpdateSelection();
 }
@@ -418,7 +424,7 @@ bool C4DefinitionSelDlg::SelectDefinitions(C4GUI::Screen *pOnScreen, std::vector
 // C4PortraitSelDlg::ListItem
 
 C4PortraitSelDlg::ListItem::ListItem(const char *szFilename) : C4FileSelDlg::ListItem(szFilename)
-, fError(false), fLoaded(false)
+, fError(false)
 {
 	CStdFont *pUseFont = &(C4GUI::GetRes()->MiniFont);
 	// determine label text
@@ -440,38 +446,14 @@ C4PortraitSelDlg::ListItem::ListItem(const char *szFilename) : C4FileSelDlg::Lis
 
 void C4PortraitSelDlg::ListItem::Load()
 {
-	if (sFilename)
-	{
-		// safety
-		fLoaded = false;
-		// load image file
-		C4Group SrcGrp;
-		StdStrBuf sParentPath;
-		GetParentPath(sFilename.getData(), &sParentPath);
-		bool fLoadError = true;
-		if (SrcGrp.Open(sParentPath.getData()))
-			if (fctLoadedImage.Load(SrcGrp, ::GetFilename(sFilename.getData())))
-			{
-				// image loaded. Can only be put into facet by main thread, because those operations aren't thread safe
-				fLoaded = true;
-				fLoadError = false;
-			}
-		SrcGrp.Close();
-		fError = fLoadError;
-	}
+	if (!sFilename) return;
+	// Photos are large, so they are scaled down while they are read
+	C4PictureCutout picture;
+	fError = !picture.Load(sFilename.getData(), static_cast<int>(ImagePreviewSize * std::max(1.0f, Application.GetScale()))) || !picture.CopyTo(fctImage);
 }
 
 void C4PortraitSelDlg::ListItem::DrawElement(C4FacetEx &cgo)
 {
-	// Scale down newly loaded image?
-	if (fLoaded)
-	{
-		fLoaded = false;
-		if (!fctImage.CopyFromSfcMaxSize(fctLoadedImage.GetFace(), ImagePreviewSize))
-			fError = true;
-		fctLoadedImage.GetFace().Clear();
-		fctLoadedImage.Clear();
-	}
 	// Draw picture
 	CStdFont *pUseFont = &(C4GUI::GetRes()->MiniFont);
 	C4Facet cgoPicture(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, ImagePreviewSize, ImagePreviewSize);
@@ -525,34 +507,25 @@ void C4PortraitSelDlg::ImageLoader::Execute()
 
 // C4PortraitSelDlg
 
-C4PortraitSelDlg::C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback, bool fSetPicture, bool fSetBigIcon)
-	: C4FileSelDlg(Config.General.ExePath, LoadResStr(C4ResStrTableKey::IDS_MSG_SELECT, LoadResStr(C4ResStrTableKey::IDS_TYPE_PORTRAIT)).c_str(), pSelCallback, false)
-	, pCheckSetPicture(nullptr), pCheckSetBigIcon(nullptr), fDefSetPicture(fSetPicture), fDefSetBigIcon(fSetBigIcon)
+C4PortraitSelDlg::C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback)
+	: C4FileSelDlg(Config.General.ExePath, LoadResStr(C4ResStrTableKey::IDS_BTN_CHOOSEPICTURE), pSelCallback, false)
 {
-	char path[_MAX_PATH + 1];
-	// add common picture locations
-	StdStrBuf strLocation;
-	SCopy(Config.AtUserPath(""), path, _MAX_PATH); TruncateBackslash(path);
-	AddLocation(std::format(C4ENGINECAPTION " {}", LoadResStr(C4ResStrTableKey::IDS_TEXT_USERPATH)).c_str(), path);
+#ifdef LC_PLATFORM_SAILFISH
+	// The folders that the app is allowed to read
+	const std::string home{C4Sailfish::GetHomeFolder()};
+	AddCheckedLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_CAMERA), (home + "/Pictures/Camera").c_str());
+	AddCheckedLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_MYPICTURES), (home + "/Pictures").c_str());
+	AddCheckedLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_DOWNLOADS), C4Sailfish::GetDownloadsFolder().c_str());
+	// There is always one folder to look at
+	if (!GetLocationCount()) AddLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_MYPICTURES), (home + "/Pictures").c_str());
+#else
+	AddLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_HOMEFOLDER), getenv("HOME"));
 	AddCheckedLocation(std::format(C4ENGINECAPTION " {}", LoadResStr(C4ResStrTableKey::IDS_TEXT_PROGRAMDIRECTORY)).c_str(), Config.General.ExePath);
-	AddCheckedLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_HOMEFOLDER), getenv("HOME"));
-	FormatWithNull(path, "{}" DirSep "Desktop", getenv("HOME"));
-	AddCheckedLocation(LoadResStr(C4ResStrTableKey::IDS_TEXT_DESKTOP), path);
+#endif
 	// build dialog
 	InitElements();
 	// select last location
 	SetCurrentLocation(Config.Startup.LastPortraitFolderIdx, false);
-}
-
-void C4PortraitSelDlg::AddExtraOptions(const C4Rect &rcOptionsRect)
-{
-	C4GUI::ComponentAligner caOptions(rcOptionsRect, C4GUI_DefDlgIndent, C4GUI_DefDlgSmallIndent, false);
-	CStdFont *pUseFont = &(C4GUI::GetRes()->TextFont);
-	AddElement(new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_IMPORTIMAGEAS), caOptions.GetGridCell(0, 3, 0, 1, -1, pUseFont->GetLineHeight(), true), ALeft));
-	AddElement(pCheckSetPicture = new C4GUI::CheckBox(caOptions.GetGridCell(1, 3, 0, 1, -1, pUseFont->GetLineHeight(), true), LoadResStr(C4ResStrTableKey::IDS_TEXT_PLAYERIMAGE), fDefSetPicture));
-	pCheckSetPicture->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_CHANGESTHEIMAGEYOUSEEINTH));
-	AddElement(pCheckSetBigIcon = new C4GUI::CheckBox(caOptions.GetGridCell(2, 3, 0, 1, -1, pUseFont->GetLineHeight(), true), LoadResStr(C4ResStrTableKey::IDS_TEXT_LOBBYICON), fDefSetPicture));
-	pCheckSetBigIcon->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_CHANGESTHEIMAGEYOUSEEINTH2));
 }
 
 void C4PortraitSelDlg::OnClosed(bool fOK)
@@ -585,41 +558,16 @@ void C4PortraitSelDlg::OnIdle()
 	if (!(i++ % 10)) ImageLoader.Execute();
 }
 
-bool C4PortraitSelDlg::SelectPortrait(C4GUI::Screen *pOnScreen, std::string &selection, bool *pfSetPicture, bool *pfSetBigIcon)
+bool C4PortraitSelDlg::SelectPortrait(C4GUI::Screen *pOnScreen, std::string &selection)
 {
-	// copy some default potraits to UserPath (but only try this once, no real error handling)
-	if (!Config.General.UserPortraitsWritten)
-	{
-		LogNTr(spdlog::level::trace, "Copying default portraits to user path...");
-		C4Group hGroup;
-		if (hGroup.Open(Config.AtExePath(C4CFN_Graphics)))
-		{
-			hGroup.Extract("Portrait1.png", Config.AtUserPath("Clonk.png"));
-			hGroup.Extract("PortraitBandit.png", Config.AtUserPath("Bandit.png"));
-			hGroup.Extract("PortraitIndianChief.png", Config.AtUserPath("IndianChief.png"));
-			hGroup.Extract("PortraitKing.png", Config.AtUserPath("King.png"));
-			hGroup.Extract("PortraitKnight.png", Config.AtUserPath("Knight.png"));
-			hGroup.Extract("PortraitMage.png", Config.AtUserPath("Mage.png"));
-			hGroup.Extract("PortraitPiranha.png", Config.AtUserPath("Piranha.png"));
-			hGroup.Extract("PortraitSheriff.png", Config.AtUserPath("Sheriff.png"));
-			hGroup.Extract("PortraitWipf.png", Config.AtUserPath("Wipf.png"));
-			hGroup.Close();
-		}
-		Config.General.UserPortraitsWritten = true;
-	}
 	// let the user select a portrait by showing a modal selection dialog
-	C4PortraitSelDlg *pDlg = new C4PortraitSelDlg(nullptr, *pfSetPicture, *pfSetBigIcon);
+	C4PortraitSelDlg *pDlg = new C4PortraitSelDlg(nullptr);
 	bool fResult = pOnScreen->ShowModalDlg(pDlg, false);
 	if (fResult)
 	{
 		std::vector<std::string> s{pDlg->GetSelection({}, false)};
-		fResult = !s.empty();
-		if (fResult)
-		{
-			selection = *s.begin();
-		}
-		*pfSetPicture = pDlg->IsSetPicture();
-		*pfSetBigIcon = pDlg->IsSetBigIcon();
+		fResult = !s.empty() && !s.front().empty();
+		if (fResult) selection = s.front();
 	}
 	if (C4GUI::IsGUIValid()) delete pDlg;
 	return fResult;

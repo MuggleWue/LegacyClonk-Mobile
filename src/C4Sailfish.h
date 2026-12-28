@@ -57,6 +57,7 @@ namespace C4Sailfish
 	std::string GetDataFolder();
 	std::string GetUserFolder();
 	std::string GetDownloadsFolder();
+	std::string GetHomeFolder(); // of the user, not of the game
 	// Call before the environment variable HOME changes: the libraries of the system find their settings there.
 	void KeepHomeFolder();
 }

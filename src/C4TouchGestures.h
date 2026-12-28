@@ -52,7 +52,7 @@ public:
 	static bool IsTouchPlayer(std::int32_t player);
 
 private:
-	enum class Role { None, Finished, Movement, Action, Jump, Pair, Region, Menu };
+	enum class Role { None, Finished, Movement, Action, Jump, Pair, Region, Menu, MenuZoom };
 	enum class MenuState { Pressed, Scrolling, Dragging, ContextClick };
 	enum Direction { Left, Right, Upward, Downward, DirectionCount };
 
@@ -99,6 +99,7 @@ private:
 
 	bool StartMenu(Finger &finger);
 	void MoveMenu(Finger &finger);
+	void ZoomMenu(); // after one of two fingers on a picture has moved
 	void EndMenu(Finger &finger, bool cancel);
 	void MenuPointer(const Finger &finger, std::int32_t button, std::uint32_t flags = 0) const;
 	bool StartRegion(Finger &finger, C4Viewport &viewport);

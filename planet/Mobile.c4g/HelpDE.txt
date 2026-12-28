@@ -27,6 +27,10 @@ Text=Ein Gebäude mit deiner Flagge ist deine Heimatbasis. Dort kaufst du Dinge u
 Name=Energie
 Text=Viele Gebäude brauchen Energie. Windrad, Kraftwerk und andere Gebäude erzeugen sie. Mit einem Leitungsbausatz verbindest du Erzeuger und Verbraucher.||Beim Windrad hängt die Leistung vom Wind ab. Das Kraftwerk verbrennt Kohle, Holz oder Öl.
 
+[Basics_Player]
+Name=Dein Spieler
+Text=Unter 'Spieler' im Startmenü legst du Spieler an und wählst Namen, Farbe und Bild. Mit 'Bild ändern' nimmst du ein Foto von deinem Gerät. Verschiebe es mit einem Finger und vergrößere es mit zwei Fingern.||In Netzwerkspielen sehen die Mitspieler Namen, Farbe und Bild.
+
 [Basics_Crew]
 Name=Mannschaft
 Text=Oft steuerst du mehrere Clonks. Oben rechts steht, wie viele du hast. Tippe darauf, um zum nächsten Clonk zu wechseln.||Clonks sammeln Erfahrung und steigen im Rang auf. Sie bleiben deinem Spieler erhalten und werden mit der Zeit stärker.

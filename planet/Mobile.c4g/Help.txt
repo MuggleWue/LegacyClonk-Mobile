@@ -27,6 +27,9 @@ Picture=4
 See=WMIL,POWR,LNKT
 Picture=5
 
+[Basics_Player]
+Symbol=Player
+
 [Basics_Crew]
 Picture=0
 

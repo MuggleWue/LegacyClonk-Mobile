@@ -137,6 +137,12 @@ CStdFont::CStdFont()
 #endif
 }
 
+namespace
+{
+	// Free pixels around each character in the font surface, so that scaled text doesn't show parts of the neighbors
+	constexpr int CharacterSpacing{2};
+}
+
 bool CStdFont::AddSurface()
 {
 	// add new surface as render target; copy old ones
@@ -211,7 +217,7 @@ bool CStdFont::AddRenderedChar(uint32_t dwChar, C4Facet *pfctTarget)
 	}
 	// linebreak/ new surface check
 	int width = std::max<int>(slot->advance.x / 64, (std::max)(slot->bitmap_left, 0) + slot->bitmap.width) + shadowSize;
-	if (!CheckRenderedCharSpace(width, iGfxLineHgt)) return false;
+	if (!CheckRenderedCharSpace(width + CharacterSpacing, iGfxLineHgt + CharacterSpacing)) return false;
 	// offset from the top
 	int at_y = iCurrentSfcY + dwDefFontHeight * (*pVectorFont)->ascender / (*pVectorFont)->units_per_EM - slot->bitmap_top;
 	int at_x = iCurrentSfcX + (std::max)(slot->bitmap_left, 0);
@@ -257,7 +263,7 @@ bool CStdFont::AddRenderedChar(uint32_t dwChar, C4Facet *pfctTarget)
 #endif // end of freetype rendering
 
 	// advance texture position
-	iCurrentSfcX += pfctTarget->Wdt;
+	iCurrentSfcX += pfctTarget->Wdt + CharacterSpacing;
 	return true;
 }
 

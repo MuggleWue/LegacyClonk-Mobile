@@ -465,7 +465,7 @@ void ScrollBar::DrawElement(C4FacetEx &cgo)
 		// slider: filled up to a dot at the position
 		const float cy = y0 + rcBounds.Hgt / 2.0f, dotX = x0 + 4 + length * position;
 		MenuDesign::DrawInset(cgo.Surface, x0 + 4, cy - Track / 2, length, Track, MenuDesign::Button, 0, Track / 2);
-		MenuDesign::DrawInset(cgo.Surface, x0 + 4, cy - Track / 2, dotX - x0 - 4, Track, MenuDesign::Accent, 0, Track / 2);
+		MenuDesign::DrawInset(cgo.Surface, x0 + 4, cy - Track / 2, dotX - x0 - 4, Track, sliderColor ? sliderColor : MenuDesign::Accent, 0, Track / 2);
 		const float radius = std::min(9.0f, rcBounds.Hgt / 2.0f);
 		MenuDesign::DrawDot(cgo.Surface, std::clamp(dotX, x0 + radius, x0 + rcBounds.Wdt - radius), cy, radius, 0xffffffff);
 	}

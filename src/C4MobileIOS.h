@@ -20,6 +20,10 @@
 
 #include <string>
 
+#ifdef __OBJC__
+#import <UIKit/UIKit.h>
+#endif
+
 // System functions of the iPhone and iPad app; windows and events are handled by SDL
 namespace C4MobileIOS
 {
@@ -27,4 +31,9 @@ float GetSystemDisplayScale();
 C4SafeInsets GetSystemInsets();
 std::string GetDataFolder();
 std::string GetUserFolder();
+
+#ifdef __OBJC__
+// The one that is visible, to show pages of the system
+UIViewController *GetTopViewController();
+#endif
 }

@@ -810,6 +810,11 @@ void C4Sailfish::KeepHomeFolder()
 	setenv("XDG_DATA_HOME", (home + "/.local/share").c_str(), 0);
 }
 
+std::string C4Sailfish::GetHomeFolder()
+{
+	return home;
+}
+
 std::string C4Sailfish::GetDownloadsFolder()
 {
 	return home + "/Downloads";

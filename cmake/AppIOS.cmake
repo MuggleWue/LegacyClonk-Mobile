@@ -14,8 +14,8 @@ if (NOT LC_IOS_BUILD_NUMBER)
 	set(LC_IOS_BUILD_NUMBER "${LC_APP_VERSION}")
 endif ()
 
-target_sources(clonk PRIVATE src/C4MobileIOS.h src/C4MobileIOS.mm)
-target_link_libraries(clonk "-framework UIKit" "-framework Foundation")
+target_sources(clonk PRIVATE src/C4MobileIOS.h src/C4MobileIOS.mm src/C4ImagePickerIOS.mm)
+target_link_libraries(clonk "-framework UIKit" "-framework PhotosUI" "-framework Foundation")
 target_compile_definitions(clonk PRIVATE GLES_SILENCE_DEPRECATION)
 set_target_properties(clonk PROPERTIES
 	OUTPUT_NAME LegacyClonk

@@ -37,6 +37,13 @@ UIWindow *GetWindow()
 }
 }
 
+UIViewController *C4MobileIOS::GetTopViewController()
+{
+	UIViewController *controller = GetWindow().rootViewController;
+	while (controller.presentedViewController) controller = controller.presentedViewController;
+	return controller;
+}
+
 float C4MobileIOS::GetSystemDisplayScale()
 {
 	UIScreen *const screen = GetWindow().windowScene.screen ?: UIScreen.mainScreen;
@@ -68,8 +75,7 @@ std::string C4MobileIOS::GetUserFolder()
 bool C4Mobile::ExportFile(const std::string &source, std::string &target)
 {
 	target.clear();
-	UIViewController *parent = GetWindow().rootViewController;
-	while (parent.presentedViewController) parent = parent.presentedViewController;
+	UIViewController *const parent = C4MobileIOS::GetTopViewController();
 	NSString *const path = [NSFileManager.defaultManager stringWithFileSystemRepresentation:source.c_str() length:source.size()];
 	// The path may be relative to the folder of the game
 	NSURL *const url = [NSURL fileURLWithPath:path].absoluteURL;

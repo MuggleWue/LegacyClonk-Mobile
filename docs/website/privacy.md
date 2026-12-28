@@ -7,7 +7,7 @@ other: /datenschutz/
 ---
 # Privacy policy for LegacyClonk Mobile
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 This policy applies to the app LegacyClonk Mobile and to these web pages.
 
@@ -28,6 +28,7 @@ This policy applies to the app LegacyClonk Mobile and to these web pages.
 The app stores on your device:
 
 - players with their name, color, picture and progress
+- the part of a photo that you choose as the picture of a player. The app only sees the photo you choose and keeps neither its location nor other additional information. On Sailfish OS, it shows the folders Pictures and Downloads for this.
 - saved games, recordings, screenshots and settings
 - game data that you receive from others in a network game
 - your nickname for network games, the name of your device in the network and the last password used for a network game

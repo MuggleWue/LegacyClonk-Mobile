@@ -120,6 +120,8 @@ src/C4IDList.cpp
 src/C4IDList.h
 src/C4Id.cpp
 src/C4Id.h
+src/C4ImagePicker.cpp
+src/C4ImagePicker.h
 src/C4InfoCore.cpp
 src/C4InfoCore.h
 src/C4InputValidation.cpp
@@ -298,6 +300,8 @@ src/C4StartupOptionsDlg.cpp
 src/C4StartupOptionsDlg.h
 src/C4StartupPlrSelDlg.cpp
 src/C4StartupPlrSelDlg.h
+src/C4StartupPortraitDlg.cpp
+src/C4StartupPortraitDlg.h
 src/C4StartupRail.cpp
 src/C4StartupRail.h
 src/C4StartupScenSelDlg.cpp

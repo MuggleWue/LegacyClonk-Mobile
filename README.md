@@ -23,6 +23,11 @@ The engine can still be built on Linux and macOS, but only to develop and test i
 
 These builds are not published. The CI (`.github/workflows/ci.yml`) builds them for every pull request and starts the server.
 
+## Players
+
+Players can have their own picture: tap Players > New (or Properties) > Change picture, choose a photo, then move it with one finger and zoom with two.
+Android and iOS show their own photo picker, so the app needs no permission and only gets the chosen photo. Sailfish OS lists the folders Pictures and Downloads (`src/C4ImagePicker.h`, `src/C4StartupPortraitDlg.h`).
+
 ## Network games
 
 ### Playing in the same Wi-Fi

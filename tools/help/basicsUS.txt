@@ -27,6 +27,10 @@ Text=A structure with your flag is your home base. There you buy things and hire
 Name=Energy
 Text=Many structures need energy. Wind generators, power plants and other structures produce it. Connect producers and consumers with a line kit.||The output of a wind generator depends on the wind. A power plant burns coal, wood or oil.
 
+[Basics_Player]
+Name=Your Player
+Text=Create players under 'Players' in the start menu and choose their name, color and picture. Tap 'Change picture' to use a photo from your device. Move it with one finger and enlarge it with two fingers.||In network games, the others see the name, color and picture.
+
 [Basics_Crew]
 Name=Crew
 Text=You often control several Clonks. The number at the top right shows how many you have. Tap it to switch to the next Clonk.||Clonks gain experience and rise in rank. They stay with your player and become stronger over time.

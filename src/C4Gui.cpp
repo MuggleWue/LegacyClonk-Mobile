@@ -848,6 +848,13 @@ bool Screen::IsTouchScrollable() const
 	return false;
 }
 
+bool Screen::TouchZoom(const float factor)
+{
+	for (Element *element{Mouse.pDragElement ? Mouse.pDragElement : Mouse.pMouseOverElement}; element; element = element->GetParent())
+		if (element->OnTouchZoom(factor)) return true;
+	return false;
+}
+
 const Element *Screen::GetDoubleTapTarget() const
 {
 	for (Element *element{Mouse.pMouseOverElement}; element; element = element->GetParent())

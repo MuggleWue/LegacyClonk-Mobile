@@ -450,6 +450,7 @@ public:
 	virtual void MouseEnter(CMouse &rMouse) {} // called when mouse cursor enters element region
 	virtual void MouseLeave(CMouse &rMouse) {} // called when mouse cursor leaves element region
 
+	virtual bool OnTouchZoom(float factor) { return false; } // two fingers move apart (factor > 1) or together; returns whether the element can do that
 	virtual void StartDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam); // called by element in MouseInput: start dragging
 	virtual void DoDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam);    // called by mouse: dragging process
 	virtual void StopDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam);  // called by mouse: mouse released after dragging process
@@ -877,6 +878,7 @@ public:
 class ScrollBar : public Element
 {
 protected:
+	uint32_t sliderColor{0}; // 0 for the default
 	bool fScrolling; // if set, scrolling is currently enabled
 	bool fAutoHide; // if set, bar is made invisible if scrolling is not possible anyway
 	int32_t iScrollThumbSize; // height(/width) of scroll thumb
@@ -926,6 +928,8 @@ public:
 	~ScrollBar();
 
 	// change style
+	void SetSliderColor(uint32_t color) { sliderColor = color; } // of the filled part
+
 	void SetDecoration(ScrollBarFacets *pToGfx, bool fAutoHide)
 	{
 		pCustomGfx = pToGfx; this->fAutoHide = fAutoHide;
@@ -1786,6 +1790,7 @@ public:
 	bool IsTouchTarget(int32_t iX, int32_t iY);
 	// Whether the element below the finger is in a list or text that can be moved
 	bool IsTouchScrollable() const;
+	bool TouchZoom(float factor); // two fingers on the touched element; returns whether it can be zoomed
 	// The list entry below the finger, if there is one
 	const Element *GetDoubleTapTarget() const;
 	bool IsActive() { return !!GetTopDialog(); } // return whether GUI is active

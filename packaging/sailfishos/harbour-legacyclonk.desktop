@@ -10,4 +10,4 @@ X-Nemo-Application-Type=no-invoker
 [X-Sailjail]
 OrganizationName=io.github.mugglewue
 ApplicationName=legacyclonk
-Permissions=Internet;Audio;Downloads
+Permissions=Internet;Audio;Downloads;Pictures

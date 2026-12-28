@@ -75,7 +75,6 @@ public:
 	bool FirstStart;
 	std::string LastReleaseNotesVersion; // "What's new" was shown for this version
 	bool fUTF8;
-	bool UserPortraitsWritten; // set when default portraits have been copied to the UserPath (this is only done once)
 	bool UseWhiteIngameChat;
 	bool UseWhiteLobbyChat;
 	bool ShowLogTimestamps;

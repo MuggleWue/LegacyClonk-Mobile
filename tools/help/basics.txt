@@ -29,6 +29,9 @@ See=FLAG,GOLD,HUT2
 Picture=WMIL
 See=WMIL,POWR,LNKT
 
+[Basics_Player]
+Symbol=Player
+
 [Basics_Crew]
 Picture=CLNK
 

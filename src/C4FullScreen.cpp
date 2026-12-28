@@ -100,9 +100,12 @@ namespace
 		return timeGetTime() - (SDL_GetTicks() - timestamp);
 	}
 
+	int32_t mouseMotions{0}; // since the last touch
+
 	void HandleFinger(const uint32_t type, const int64_t id, const float x, const float y, const uint32_t timestamp)
 	{
 		C4Mobile::SetTouchInput(true);
+		mouseMotions = 0;
 		const uint32_t time{GetEventTime(timestamp)};
 		if (type == SDL_FINGERDOWN)
 			TouchGestures.Down(id, x, y, time);
@@ -117,7 +120,9 @@ namespace
 	{
 		if (!C4Mobile::IsTouchSimulated())
 		{
-			C4Mobile::SetTouchInput(false);
+			// SDL reports a single motion when a window appears, also without a mouse
+			constexpr int32_t MinMotions{3};
+			if (e.type != SDL_MOUSEMOTION || ++mouseMotions >= MinMotions) C4Mobile::SetTouchInput(false);
 			return false;
 		}
 

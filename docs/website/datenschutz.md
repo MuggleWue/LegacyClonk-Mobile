@@ -7,7 +7,7 @@ other: /privacy/
 ---
 # Datenschutzerklärung für LegacyClonk Mobile
 
-Stand: 27. Dezember 2026
+Stand: 28. Dezember 2026
 
 Diese Erklärung gilt für die App LegacyClonk Mobile und für diese Internetseiten.
 
@@ -28,6 +28,7 @@ Diese Erklärung gilt für die App LegacyClonk Mobile und für diese Internetsei
 Die App speichert auf deinem Gerät:
 
 - Spieler mit Name, Farbe, Bild und Spielfortschritt
+- den Ausschnitt eines Fotos, den du als Bild für einen Spieler auswählst. Die App sieht nur das Foto, das du auswählst, und übernimmt daraus weder Aufnahmeort noch andere Zusatzangaben. Unter Sailfish OS zeigt sie dafür die Ordner Bilder und Downloads an.
 - Spielstände, Aufzeichnungen, Bildschirmfotos und Einstellungen
 - Spieldaten, die du bei einem Netzwerkspiel von anderen erhältst
 - deinen Kurznamen für Netzwerkspiele, den Namen deines Geräts im Netzwerk und das zuletzt benutzte Passwort für ein Netzwerkspiel
