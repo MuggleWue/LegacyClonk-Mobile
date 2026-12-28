@@ -101,7 +101,7 @@ private:
 	C4GameOptionsList *pOptionsList;
 	ScenDesc *pScenarioInfo;
 	C4GUI::TextWindow *pChatBox;
-	C4GUI::Label *pRightTabLbl;
+	C4GUI::WoodenLabel *pRightTabLbl;
 	C4GUI::Tabular *pRightTab;
 	C4GUI::Edit *pEdt; // chat input
 	C4GUI::CallbackButton<MainDlg> *btnRun; // host only

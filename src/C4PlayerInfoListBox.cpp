@@ -17,6 +17,7 @@
 
 // player listbox used in lobby and game over dlg
 
+#include "C4Mobile.h"
 #include "C4GuiDesign.h"
 #include "C4GuiComboBox.h"
 #include "C4ReportDlg.h"
@@ -767,6 +768,15 @@ C4Network2Client *C4PlayerInfoListBox::PlayerListItem::GetNetClient() const
 
 // ClientListItem
 
+namespace
+{
+	// Rows with a button must be large enough for a finger
+	int32_t GetRowHeight()
+	{
+		return std::max<int32_t>(C4GUI::GetRes()->TextFont.GetLineHeight(), C4Mobile::IsTouchInput() ? 40 : 0);
+	}
+}
+
 C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForListBox, const C4ClientCore &rClientInfo, ListItem *pInsertBefore)
 	: ListItem(pForListBox), idClient(rClientInfo.getID()), dwClientClr(0xffffff), tLastSoundTime(0)
 {
@@ -777,9 +787,10 @@ C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForLis
 	idListItemID.id = idClient;
 	// get height
 	int32_t iIconSize = C4GUI::GetRes()->TextFont.GetLineHeight();
+	const int32_t rowHeight{GetRowHeight()}, offset{(rowHeight - iIconSize) / 2};
 	// create subcomponents
-	pStatusIcon = new C4GUI::Icon(C4Rect(0, 0, iIconSize, iIconSize), GetCurrentStatusIcon());
-	pNameLabel = new C4GUI::Label(rClientInfo.getName(), iIconSize + IconLabelSpacing, 0, ALeft, dwClientClr | C4GUI_MessageFontAlpha, nullptr, true, false);
+	pStatusIcon = new C4GUI::Icon(C4Rect(0, offset, iIconSize, iIconSize), GetCurrentStatusIcon());
+	pNameLabel = new C4GUI::Label(rClientInfo.getName(), iIconSize + IconLabelSpacing, offset, ALeft, dwClientClr | C4GUI_MessageFontAlpha, nullptr, true, false);
 	pPingLabel = nullptr;
 	C4GUI::CallbackButton<ClientListItem, C4GUI::IconButton> *btnAddPlayer = nullptr;
 	if (IsLocalClientPlayer())
@@ -790,7 +801,7 @@ C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForLis
 	// calc own bounds
 	C4Rect rcOwnBounds = pNameLabel->GetBounds();
 	rcOwnBounds.Wdt += rcOwnBounds.x; rcOwnBounds.x = 0;
-	rcOwnBounds.Hgt += rcOwnBounds.y; rcOwnBounds.y = 0;
+	rcOwnBounds.Hgt = rowHeight; rcOwnBounds.y = 0;
 	SetBounds(rcOwnBounds);
 	// add components
 	AddElement(pStatusIcon); AddElement(pNameLabel);
@@ -826,7 +837,7 @@ void C4PlayerInfoListBox::ClientListItem::SetPing(int32_t iToPing)
 	// create ping label if necessary
 	if (!pPingLabel)
 	{
-		pPingLabel = new C4GUI::Label(text.c_str(), GetBounds().Wdt, 0, ARight, C4GUI_MessageFontClr);
+		pPingLabel = new C4GUI::Label(text.c_str(), GetBounds().Wdt, (GetBounds().Hgt - C4GUI::GetRes()->TextFont.GetLineHeight()) / 2, ARight, C4GUI_MessageFontClr);
 		pPingLabel->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PING));
 		AddElement(pPingLabel);
 	}
@@ -1202,9 +1213,10 @@ C4PlayerInfoListBox::ScriptPlayersListItem::ScriptPlayersListItem(C4PlayerInfoLi
 	idListItemID.id = 0;
 	// get height
 	int32_t iIconSize = C4GUI::GetRes()->TextFont.GetLineHeight();
+	const int32_t rowHeight{GetRowHeight()}, offset{(rowHeight - iIconSize) / 2};
 	// create subcomponents
-	pIcon = new C4GUI::Icon(C4Rect(0, 0, iIconSize, iIconSize), C4GUI::Ico_Record);
-	pNameLabel = new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_SCRIPTPLAYERS), iIconSize + IconLabelSpacing, 0, ALeft);
+	pIcon = new C4GUI::Icon(C4Rect(0, offset, iIconSize, iIconSize), C4GUI::Ico_Record);
+	pNameLabel = new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_SCRIPTPLAYERS), iIconSize + IconLabelSpacing, offset, ALeft);
 	btnAddPlayer = nullptr;
 	if (Game.Control.isCtrlHost())
 	{
@@ -1213,7 +1225,7 @@ C4PlayerInfoListBox::ScriptPlayersListItem::ScriptPlayersListItem(C4PlayerInfoLi
 	// calc own bounds
 	C4Rect rcOwnBounds = pNameLabel->GetBounds();
 	rcOwnBounds.Wdt += rcOwnBounds.x; rcOwnBounds.x = 0;
-	rcOwnBounds.Hgt += rcOwnBounds.y; rcOwnBounds.y = 0;
+	rcOwnBounds.Hgt = rowHeight; rcOwnBounds.y = 0;
 	SetBounds(rcOwnBounds);
 	// add components
 	AddElement(pIcon); AddElement(pNameLabel);

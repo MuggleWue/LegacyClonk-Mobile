@@ -1277,6 +1277,15 @@ bool C4NetIOSimpleUDP::Init(uint16_t inPort)
 		return false;
 	}
 
+#ifdef __APPLE__
+	// Here, only this option allows a second socket on the same port
+	if (fAllowReUse && ::setsockopt(sock, SOL_SOCKET, SO_REUSEPORT, reinterpret_cast<char *>(&fAllowReUse), sizeof(fAllowReUse)) == SOCKET_ERROR)
+	{
+		SetError("could not set reuse options", true);
+		return false;
+	}
+#endif
+
 	// bind socket
 	iPort = inPort;
 	const addr_t naddr{addr_t::Any, iPort};

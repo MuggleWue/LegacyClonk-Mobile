@@ -21,7 +21,8 @@
 #include <random>
 #include <string>
 
-// The conversion for Android has to do the same as the iconv of the C library
+// The conversion for Android and Sailfish OS has to do the same as the iconv of glibc.
+// Apple's iconv treats damaged and foreign characters differently, so the results for them are also written down here.
 
 namespace
 {
@@ -79,6 +80,32 @@ TEST_CASE("All characters of the game become Unicode and back", "[iconv]")
 
 TEST_CASE("Damaged and foreign texts are refused at the same place", "[iconv]")
 {
+	struct Case
+	{
+		const char *Text;
+		Result Expected;
+	};
+	for (const auto &[text, expected] : {
+		Case{"Gr\xc3\xbc\xc3\x9f" "e", {"Gr\xfc\xdf" "e", 0, false}},
+		Case{"abc\xc3", {"abc", 1, true}},
+		Case{"abc\xe2\x82", {"abc", 2, true}},
+		Case{"\xe2\x82\xac", {"\x80", 0, false}},
+		Case{"a\xf0\x9f\x98\x80" "b", {"a", 5, true}},
+		Case{"\xc0\x80", {"", 2, true}},
+		Case{"\xed\xa0\x80", {"", 3, true}},
+		Case{"\xf4\x90\x80\x80", {"", 4, true}},
+		Case{"\xff", {"", 1, true}},
+		Case{"\x80", {"", 1, true}},
+		Case{"\xe2\x28\xa1", {"", 3, true}}
+	})
+	{
+		const Result result{Run(text, 20, [](auto... args) { return StdIconv::Convert(StdIconv::Open("CP1252", "UTF-8"), args...); })};
+		CHECK(result.Text == expected.Text);
+		CHECK(result.Rest == expected.Rest);
+		CHECK(result.Failed == expected.Failed);
+	}
+
+#ifdef __GLIBC__
 	for (const char *const text : {"Gr\xc3\xbc\xc3\x9f" "e", "abc\xc3", "abc\xe2\x82", "\xe2\x82\xac", "a\xf0\x9f\x98\x80" "b", "\xc0\x80", "\xed\xa0\x80", "\xf4\x90\x80\x80", "\xff", "\x80", "\xe2\x28\xa1"})
 	{
 		for (const std::size_t space : {0, 1, 2, 3, 20}) Compare("CP1252", "UTF-8", text, space);
@@ -91,6 +118,7 @@ TEST_CASE("Damaged and foreign texts are refused at the same place", "[iconv]")
 		for (char &c : text) c = static_cast<char>(random() % 4 ? 0x80 + random() % 128 : 1 + random() % 127);
 		Compare("CP1252", "UTF-8", text, 40);
 	}
+#endif
 }
 
 TEST_CASE("Unknown character sets are refused", "[iconv]")

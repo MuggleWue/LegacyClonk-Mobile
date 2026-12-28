@@ -77,6 +77,24 @@ uint32_t MakeColorReadableOnBlack(uint32_t &rdwClr)
 	return rdwClr;
 }
 
+uint32_t GetReadableTextColor(const uint32_t color)
+{
+	const auto luminance = [](const uint32_t c) { return ((c >> 16 & 255) * 54 + (c >> 8 & 255) * 183 + (c & 255) * 19) / 256; };
+	uint32_t result{color & 0xffffff};
+	// Mixing in white keeps the hue
+	constexpr uint32_t MinLuminance{140}, Steps{16};
+	for (uint32_t step{0}; step < Steps && luminance(result) < MinLuminance; ++step)
+	{
+		result = 0;
+		for (const int shift : {16, 8, 0})
+		{
+			const uint32_t part{color >> shift & 255};
+			result |= (part + (255 - part) * (step + 1) / Steps) << shift;
+		}
+	}
+	return result | 0xff000000;
+}
+
 void DynBarFacet::SetHorizontal(C4Surface &rBySfc, int iHeight, int iBorderWidth)
 {
 	if (!iHeight) iHeight = rBySfc.Hgt;

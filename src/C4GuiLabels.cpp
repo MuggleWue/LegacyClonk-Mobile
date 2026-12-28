@@ -58,7 +58,7 @@ Label::Label(std::string_view lblText, int32_t iX0, int32_t iTop, int32_t iAlign
 	: Element(), dwFgClr(dwFClr), x0(iX0), iAlign(iAlign), pFont(pFont), cHotkey(0), fAutosize(true), fMarkup(fMarkup), pClickFocusControl(nullptr)
 {
 	// make color readable
-	if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwFgClr);
+	if (fMakeReadableOnBlack) dwFgClr = GetReadableTextColor(dwFgClr);
 	// default font
 	if (!this->pFont) this->pFont = &GetRes()->TextFont;
 	// set top
@@ -71,7 +71,7 @@ Label::Label(std::string_view lblText, const C4Rect &rcBounds, int32_t iAlign, u
 	: Element(), dwFgClr(dwFClr), iAlign(iAlign), pFont(pFont), cHotkey(0), fAutosize(fAutosize), fMarkup(fMarkup), pClickFocusControl(nullptr)
 {
 	// make color readable
-	if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwFgClr);
+	if (fMakeReadableOnBlack) dwFgClr = GetReadableTextColor(dwFgClr);
 	this->rcBounds = rcBounds;
 	// default font
 	if (!this->pFont) this->pFont = &GetRes()->TextFont;
@@ -173,7 +173,7 @@ void Label::SetHyperlink(const char *szURL)
 void WoodenLabel::DrawElement(C4FacetEx &cgo)
 {
 	// headings outside of a title bar have a line below them
-	if (!pParent || pParent != GetDlg() || rcBounds.y >= 0)
+	if (underlined && (!pParent || pParent != GetDlg() || rcBounds.y >= 0))
 	{
 		MenuDesign::DrawBox(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + rcBounds.Hgt - 1 + cgo.TargetY, rcBounds.Wdt, 1, 0x40ffffff);
 	}
@@ -301,7 +301,7 @@ void MultilineLabel::UpdateHeight()
 void MultilineLabel::AddLine(const char *szLine, CStdFont *pFont, uint32_t dwClr, bool fDoUpdate, bool fMakeReadableOnBlack, CStdFont *pCaptionFont)
 {
 	// make color readable
-	if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwClr);
+	if (fMakeReadableOnBlack) dwClr = GetReadableTextColor(dwClr);
 	// forward to line buffer
 	if (szLine) Lines.AppendLines(szLine, pFont, dwClr, pCaptionFont);
 	// adjust height

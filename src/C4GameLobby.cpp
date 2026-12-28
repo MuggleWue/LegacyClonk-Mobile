@@ -219,6 +219,7 @@ MainDlg::MainDlg(bool fHost)
 	// players / ressources sidebar
 	C4GUI::ComponentAligner caRight(caMain.GetFromRight(iClientListWdt), iIndentX3, iIndentY4);
 	pRightTabLbl = new C4GUI::WoodenLabel("", caRight.GetFromTop(TabButtonSize + 4), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont, ALeft);
+	pRightTabLbl->SetUnderlined(false);
 	caRight.ExpandTop(iIndentY4 * 2 + 1); // undo margin, so client list is located directly under label
 	pRightTab = new C4GUI::Tabular(caRight.GetAll(), C4GUI::Tabular::tbNone);
 	C4GUI::Tabular::Sheet *pPlayerSheet = pRightTab->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYERS, -1, -1).c_str());
@@ -226,6 +227,7 @@ MainDlg::MainDlg(bool fHost)
 	C4GUI::Tabular::Sheet *pOptionsSheet = pRightTab->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_OPTIONS));
 	C4GUI::Tabular::Sheet *pScenarioSheet = pRightTab->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_SCENARIO));
 	pPlayerList = new C4PlayerInfoListBox(pPlayerSheet->GetContainedClientRect(), C4PlayerInfoListBox::PILBM_LobbyClientSort);
+	pPlayerList->SetDecoration(false, nullptr, true); // the sidebar has a frame
 	pPlayerSheet->AddElement(pPlayerList);
 
 	const C4Rect resSheetBounds{pResSheet->GetContainedClientRect()};
@@ -273,7 +275,9 @@ MainDlg::MainDlg(bool fHost)
 	C4GUI::ComponentAligner caCenter(caMain.GetAll(), iIndentX2, iIndentY3);
 	// chat input box
 	C4GUI::ComponentAligner caChat(caCenter.GetFromBottom(C4GUI::Edit::GetDefaultEditHeight()), 0, 0);
-	pLbl = new C4GUI::WoodenLabel(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT), caChat.GetFromLeft(C4GUI::GetRes()->TextFont.GetTextWidth(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT)) + 16), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont);
+	const auto chatLabel = new C4GUI::WoodenLabel(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT), caChat.GetFromLeft(C4GUI::GetRes()->TextFont.GetTextWidth(LoadResStr(C4ResStrTableKey::IDS_CTL_CHAT)) + 16), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont);
+	chatLabel->SetUnderlined(false);
+	pLbl = chatLabel;
 	pEdt = new C4GUI::CallbackEdit<MainDlg>(caChat.GetAll(), this, &MainDlg::OnChatInput);
 	pEdt->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CHAT)); pLbl->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CHAT));
 	pLbl->SetClickFocusControl(pEdt);

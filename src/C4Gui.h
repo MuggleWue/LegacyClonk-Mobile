@@ -238,7 +238,8 @@ class MenuHandler; class ContextHandler;
 bool ExpandHotkeyMarkup(StdStrBuf &sText, char &rcHotkey);
 
 // make color readable on black: max alpha to 0x1f, max color hues
-uint32_t MakeColorReadableOnBlack(uint32_t &rdwClr);
+uint32_t MakeColorReadableOnBlack(uint32_t &rdwClr); // also used by scripts, so the result must stay the same as in LegacyClonk
+uint32_t GetReadableTextColor(uint32_t color); // brighter if the color is too dark for text on glass
 
 struct FLOAT_RECT
 {
@@ -543,7 +544,7 @@ public:
 	void SetText(std::string_view toText, bool fAllowHotkey = true); // update text
 	const char *GetText() { return sText.getData(); } // retrieve current text
 	void SetClickFocusControl(Control *pToCtrl) { pClickFocusControl = pToCtrl; }
-	void SetColor(uint32_t dwToClr, bool fMakeReadableOnBlack = true) { dwFgClr = fMakeReadableOnBlack ? MakeColorReadableOnBlack(dwToClr) : dwToClr; } // update label color
+	void SetColor(uint32_t dwToClr, bool fMakeReadableOnBlack = true) { dwFgClr = fMakeReadableOnBlack ? GetReadableTextColor(dwToClr) : dwToClr; } // update label color
 	void SetX0(int32_t iToX0);
 	void SetAutosize(bool fToVal) { fAutosize = fToVal; }
 	void SetHyperlink(const char *szURL); // make blue and underlined and open this URL when clicked
@@ -567,7 +568,10 @@ protected:
 	virtual int32_t GetLeftIndent() override { return fctIcon.Surface ? rcBounds.Hgt : 0; }
 	int32_t GetRightIndent() const { return iRightIndent; }
 
+	bool underlined{true};
+
 public:
+	void SetUnderlined(bool on) { underlined = on; }
 	WoodenLabel(const char *szLblText, const C4Rect &rcBounds, uint32_t dwFClr = 0xffffffff, CStdFont *pFont = nullptr, int32_t iAlign = ACenter, bool fMarkup = true)
 		: Label(szLblText, rcBounds, iAlign, dwFClr, pFont, true, true, fMarkup), tAutoScrollDelay(0), tLastChangeTime(0), iScrollPos(0), iScrollDir(0), iRightIndent(0)
 	{
