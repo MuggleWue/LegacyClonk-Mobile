@@ -31,6 +31,8 @@
 #include "C4ResStrTable.h"
 #include <StdDDraw2.h>
 
+#include <zlib.h>
+
 #include <algorithm>
 #include <cstdint>
 #include <memory>
@@ -84,6 +86,9 @@ C4Surface &C4Surface::operator=(C4Surface &&other)
 #ifndef USE_CONSOLE
 #endif
 	swap(fIsBackground, other.fIsBackground);
+#ifndef USE_CONSOLE
+	swap(sharp, other.sharp);
+#endif
 
 	return *this;
 }
@@ -216,8 +221,32 @@ bool C4Surface::CreateTextures()
 	return true;
 }
 
+void C4Surface::PixelsChanged()
+{
+#ifndef USE_CONSOLE
+	if (sharp) [[unlikely]] sharp.reset();
+#endif
+}
+
+void C4Surface::SetSharp([[maybe_unused]] const C4SharpKey &key)
+{
+#ifndef USE_CONSOLE
+	sharp = ppTex ? C4SharpPicture::Find(key, Wdt, Hgt) : nullptr;
+#endif
+}
+
+C4SharpPicture *C4Surface::GetSharp() const
+{
+#ifndef USE_CONSOLE
+	return sharp.get();
+#else
+	return nullptr;
+#endif
+}
+
 void C4Surface::FreeTextures()
 {
+	PixelsChanged();
 	if (ppTex)
 	{
 		// clear all textures
@@ -295,6 +324,9 @@ bool C4Surface::CreateColorByOwner(C4Surface *pBySurface)
 	if (!Create(pBySurface->Wdt, pBySurface->Hgt, false)) return false;
 	// set main surface
 	pMainSfc = pBySurface;
+#ifndef USE_CONSOLE
+	const auto key = pMainSfc->sharp ? std::optional{pMainSfc->sharp->GetKey()} : std::nullopt;
+#endif
 	// lock it
 	if (!pMainSfc->Lock()) return false;
 	if (!Lock()) { pMainSfc->Unlock(); return false; }
@@ -314,6 +346,13 @@ bool C4Surface::CreateColorByOwner(C4Surface *pBySurface)
 	// unlock
 	Unlock();
 	pMainSfc->Unlock();
+#ifndef USE_CONSOLE
+	if (key && key->Part == C4SharpPart::Whole)
+	{
+		pMainSfc->SetSharp({key->Checksum, key->FileSize, C4SharpPart::WithoutOwnerColor});
+		SetSharp({key->Checksum, key->FileSize, C4SharpPart::OwnerColor});
+	}
+#endif
 	// success
 	return true;
 }
@@ -769,6 +808,7 @@ bool C4Surface::SetPixDw(int iX, int iY, uint32_t dwClr)
 	if ((iX < ClipX) || (iX > ClipX2) || (iY < ClipY) || (iY > ClipY2)) return true;
 	// get+lock affected texture
 	if (!ppTex) return false;
+	PixelsChanged();
 	// if color is fully transparent, ensure it's black
 	if (dwClr >> 24 == 0xff) dwClr = 0xff000000;
 	C4TexRef *pTexRef;
@@ -784,6 +824,7 @@ bool C4Surface::BltPix(int iX, int iY, C4Surface *sfcSource, int iSrcX, int iSrc
 	// lock target
 	C4TexRef *pTexRef;
 	if (!GetLockTexAt(&pTexRef, iX, iY)) return false;
+	PixelsChanged();
 
 	uint32_t *pPix = reinterpret_cast<uint32_t *>(reinterpret_cast<uint8_t *>(pTexRef->texLock.pBits) + iY * pTexRef->texLock.Pitch + iX * 4);
 	// get source pix as dword
@@ -809,6 +850,8 @@ void C4Surface::ClearBoxDw(int iX, int iY, int iWdt, int iHgt)
 {
 	// lock
 	if (!Locked) return;
+	PixelsChanged();
+	if (pMainSfc) pMainSfc->PixelsChanged();
 	// clip to target size
 	if (iX < 0) { iWdt += iX; iX = 0; }
 	if (iY < 0) { iHgt += iY; iY = 0; }
@@ -855,6 +898,7 @@ void C4Surface::ClearBoxDw(int iX, int iY, int iWdt, int iHgt)
 
 bool C4Surface::CopyBytes(uint8_t *pImageData)
 {
+	PixelsChanged();
 	// copy image data directly into textures
 	C4TexRef **ppCurrTex = ppTex, *pTex = *ppTex;
 	int iSrcPitch = Wdt * 4; int iLineTotal = 0;
@@ -974,6 +1018,7 @@ bool C4Surface::ReadPNG(C4Group &hGroup)
 		LogNTr(spdlog::level::err, "Could not create surface from PNG file: {}", e.what());
 		bmp.reset();
 	}
+	const C4SharpKey sharpKey{static_cast<std::uint32_t>(crc32(0, pData.get(), iSize)), static_cast<std::uint32_t>(iSize)};
 	// free file data
 	pData.reset();
 	// abort if loading wasn't successful
@@ -1030,6 +1075,7 @@ bool C4Surface::ReadPNG(C4Group &hGroup)
 	}
 	// unlock
 	Unlock();
+	SetSharp(sharpKey);
 	// Success
 	return true;
 }
@@ -1062,6 +1108,9 @@ bool C4Surface::Copy(C4Surface &fromSfc)
 	{
 		Clear(); return false;
 	}
+#ifndef USE_CONSOLE
+	if (fromSfc.sharp && !fromSfc.pMainSfc) SetSharp(fromSfc.sharp->GetKey());
+#endif
 	// Success
 	return true;
 }
@@ -1106,7 +1155,11 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 	}
 
 	// unlock
-	if (locked) Unlock();
+	if (locked)
+	{
+		Unlock();
+		SetSharp({static_cast<std::uint32_t>(crc32(0, pData.get(), static_cast<uInt>(size))), static_cast<std::uint32_t>(size)});
+	}
 	// return if there is a surface; damaged pictures are shown as far as they could be read
 	return locked;
 }
@@ -1167,12 +1220,42 @@ C4TexRef::~C4TexRef()
 		pGL->Flush();
 		glDeleteTextures(1, &texName);
 	}
+	ClearSharp();
 #endif
 	delete[] texLock.pBits;
 	texLock.pBits = nullptr;
 	// remove from texture manager
 	pTexMgr->UnregTex(this);
 }
+
+#ifndef USE_CONSOLE
+void C4TexRef::SetSharp(const std::uint8_t *const pixels, const int rowLength, const int width, const int height)
+{
+	ClearSharp();
+	glGenTextures(1, &sharpName);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, sharpName);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 2); // which has the size of the original
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, rowLength);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width * C4SharpPicture::Factor, height * C4SharpPicture::Factor, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+	glGenerateMipmap(GL_TEXTURE_2D);
+	sharpScaleX = static_cast<float>(iSize) / width;
+	sharpScaleY = static_cast<float>(iSize) / height;
+}
+
+void C4TexRef::ClearSharp()
+{
+	if (!sharpName) return;
+	if (pGL && pGL->pCurrCtx)
+	{
+		pGL->Flush();
+		glDeleteTextures(1, &sharpName);
+	}
+	sharpName = 0;
+}
+#endif
 
 bool C4TexRef::LockForUpdate(const C4Rect rect)
 {

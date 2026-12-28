@@ -138,6 +138,10 @@ public:
 	bool Set(class CSurface8 *sfcSource, int iZoom = 0, bool fMonochrome = false); // set and enable pattern
 	void SetColors(uint32_t *pClrs, uint32_t *pAlpha) { this->pClrs = pClrs; this->pAlpha = pAlpha; } // set color triplet for old-style textures
 	void SetZoom(int iZoom) { Zoom = iZoom; }
+	bool IsEmpty() const { return !sfcPattern32 && !sfcPattern8; }
+	class C4Surface *GetSurface() const { return sfcPattern32; } // nullptr for old-style patterns
+	int GetZoom() const { return Zoom; }
+	bool IsMonochrome() const { return Monochrome; }
 	void Clear(); // clear pattern
 	CPattern();
 	~CPattern() { Clear(); }
@@ -250,7 +254,7 @@ public:
 
 	// Blit
 	virtual void BlitLandscape(C4Surface *sfcSource, C4Surface *sfcSource2, C4Surface *sfcLiquidAnimation, int fx, int fy,
-		C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt);
+		C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt, const class C4SharpLandscape *sharp = nullptr);
 	void Blit8Fast(CSurface8 *sfcSource, int fx, int fy,
 		C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt);
 	bool Blit(C4Surface *sfcSource, float fx, float fy, float fwdt, float fhgt,
@@ -338,6 +342,7 @@ protected:
 	virtual void GetDrawArea(int &width, int &height) const;
 	bool CalculateClipper(int *iX, int *iY, int *iWdt, int *iHgt);
 
+	friend class C4SharpSource;
 	friend class C4Surface;
 	friend class C4TexRef;
 	friend class CPattern;

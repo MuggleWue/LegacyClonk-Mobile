@@ -21,6 +21,7 @@
 
 #include <C4Map.h>
 #include <C4MapCreatorS2.h>
+#include <C4SharpLandscape.h>
 #include <C4SolidMask.h>
 #include <C4Object.h>
 #include <C4Physics.h>
@@ -248,6 +249,9 @@ void C4Landscape::Clear(bool fClearMapCreator, bool fClearSky)
 	// clear sky
 	if (fClearSky) Sky.Clear();
 	// clear surfaces, if assigned
+#ifndef USE_CONSOLE
+	sharp.reset();
+#endif
 	delete Surface32;        Surface32        = nullptr;
 	delete AnimationSurface; AnimationSurface = nullptr;
 	delete Surface8;         Surface8         = nullptr;
@@ -271,7 +275,13 @@ void C4Landscape::Draw(C4FacetEx &cgo, int32_t iPlayer)
 	if (Game.GraphicsSystem.ShowSolidMask)
 		Application.DDraw->Blit8Fast(Surface8, cgo.TargetX, cgo.TargetY, cgo.Surface, cgo.X, cgo.Y, cgo.Wdt, cgo.Hgt);
 	else
-		Application.DDraw->BlitLandscape(Surface32, AnimationSurface, &Game.GraphicsResource.sfcLiquidAnimation, cgo.TargetX, cgo.TargetY, cgo.Surface, cgo.X, cgo.Y, cgo.Wdt, cgo.Hgt);
+	{
+		const C4SharpLandscape *details{nullptr};
+#ifndef USE_CONSOLE
+		if (Config.Graphics.DetailedGraphics && sharp && sharp->Prepare(*Surface8->pPal)) details = sharp.get();
+#endif
+		Application.DDraw->BlitLandscape(Surface32, AnimationSurface, &Game.GraphicsResource.sfcLiquidAnimation, cgo.TargetX, cgo.TargetY, cgo.Surface, cgo.X, cgo.Y, cgo.Wdt, cgo.Hgt, details);
+	}
 	if (Modulation) Application.DDraw->DeactivateBlitModulation();
 }
 
@@ -705,6 +715,9 @@ bool C4Landscape::Init(C4Group &hGroup, bool fOverloadCurrent, bool fLoadSky, bo
 			return false;
 		}
 
+#ifndef USE_CONSOLE
+		sharp = std::make_unique<C4SharpLandscape>(*Surface32);
+#endif
 		// Map to landscape
 		if (!MapToLandscape()) return false;
 	}
@@ -723,6 +736,15 @@ bool C4Landscape::Init(C4Group &hGroup, bool fOverloadCurrent, bool fLoadSky, bo
 	UpdatePixCnt(C4Rect(0, 0, Width, Height));
 	ClearMatCount();
 	UpdateMatCnt(C4Rect(0, 0, Width, Height), true);
+
+#ifndef USE_CONSOLE
+	// The colors were loaded from a file
+	if (sharp && Game.C4S.Landscape.ExactLandscape && Surface32->Lock())
+	{
+		ApplyLighting(C4Rect(0, 0, Width, Height), true);
+		Surface32->Unlock(true);
+	}
+#endif
 
 	// Save initial landscape
 	if (!SaveInitial())
@@ -776,6 +798,9 @@ bool C4Landscape::SetPixDw(int32_t x, int32_t y, uint32_t dwPix)
 	}
 	// set in surface
 	const auto ret = Surface32->SetPixDw(x, y, dwPix);
+#ifndef USE_CONSOLE
+	if (sharp) sharp->SetPlain(x, y);
+#endif
 	Surface32->Unlock();
 	return ret;
 }
@@ -1599,6 +1624,9 @@ bool C4Landscape::Load(C4Group &hGroup, bool fLoadSky, bool fSavegame)
 	Surface8->GetSurfaceSize(iWidth, iHeight);
 	Width = iWidth; Height = iHeight;
 	Surface32 = new C4Surface(Width, Height);
+#ifndef USE_CONSOLE
+	sharp = std::make_unique<C4SharpLandscape>(*Surface32);
+#endif
 	if (Config.Graphics.ColorAnimation && Config.Graphics.Shader)
 		AnimationSurface = new C4Surface(Width, Height);
 	// adjust pal
@@ -2814,15 +2842,36 @@ bool C4Landscape::Relight(C4Rect To)
 	return ApplyLighting(To);
 }
 
-bool C4Landscape::ApplyLighting(C4Rect To)
+bool C4Landscape::ApplyLighting(C4Rect To, const bool compareOnly)
 {
 	// clip to landscape size
 	To.Intersect(C4Rect(0, 0, GBackWdt, GBackHgt));
 	// everything clipped?
 	if (To.Wdt <= 0 || To.Hgt <= 0) return true;
 
-	if (!Surface32->LockForUpdate(To)) return false;
-	Surface32->ClearBoxDw(To.x, To.y, To.Wdt, To.Hgt);
+	if (!compareOnly)
+	{
+		if (!Surface32->LockForUpdate(To)) return false;
+		Surface32->ClearBoxDw(To.x, To.y, To.Wdt, To.Hgt);
+	}
+	const auto finish = [this, compareOnly](const int32_t x, const int32_t y, const uint32_t color, [[maybe_unused]] const uint8_t pixel, [[maybe_unused]] const int light)
+	{
+		if (!compareOnly) Surface32->SetPixDw(x, y, color);
+#ifndef USE_CONSOLE
+		if (!sharp) return;
+		// Colors that were set by a script stay as they are
+		if (compareOnly)
+		{
+			const uint32_t current{Surface32->GetPixDw(x, y, false)};
+			if (current != color && !(current >> 24 == 0xff && color >> 24 == 0xff))
+			{
+				sharp->SetPlain(x, y);
+				return;
+			}
+		}
+		sharp->SetPixel(x, y, pixel, light);
+#endif
+	};
 	// do lightning
 	for (int32_t iX = To.x; iX < To.x + To.Wdt; ++iX)
 	{
@@ -2851,15 +2900,20 @@ bool C4Landscape::ApplyLighting(C4Rect To)
 			// Sky
 			if (!pix)
 			{
-				Surface32->SetPixDw(iX, iY, dwBackClr);
+				finish(iX, iY, dwBackClr, 0, 0);
 				continue;
 			}
 
+			int light = 0;
 			if (ShadeMaterials)
 			{
 				// get density
 				int iOwnDens = Pix2Place[pix];
-				if (!iOwnDens) continue;
+				if (!iOwnDens)
+				{
+					finish(iX, iY, 0xff000000, 0, 0);
+					continue;
+				}
 				iOwnDens *= 2;
 				iOwnDens += GetPlacement(iX + 1, iY) + GetPlacement(iX - 1, iY);
 				iOwnDens /= 4;
@@ -2868,22 +2922,27 @@ bool C4Landscape::ApplyLighting(C4Rect To)
 				if (iOwnDens > iCompareDens)
 				{
 					// apply light
-					LightenClrBy(dwBackClr, (std::min)(30, 2 * (iOwnDens - iCompareDens)));
+					light = (std::min)(30, 2 * (iOwnDens - iCompareDens));
+					LightenClrBy(dwBackClr, light);
 				}
 				else if (iOwnDens < iCompareDens && iOwnDens < 30)
 				{
-					DarkenClrBy(dwBackClr, (std::min)(30, 2 * (iCompareDens - iOwnDens)));
+					light = -(std::min)(30, 2 * (iCompareDens - iOwnDens));
+					DarkenClrBy(dwBackClr, -light);
 				}
 				iCompareDens = BelowDensity / 8;
 				if (iOwnDens > iCompareDens)
 				{
-					DarkenClrBy(dwBackClr, (std::min)(30, 2 * (iOwnDens - iCompareDens)));
+					const int dark = (std::min)(30, 2 * (iOwnDens - iCompareDens));
+					DarkenClrBy(dwBackClr, dark);
+					light -= dark;
 				}
 			}
 
-			Surface32->SetPixDw(iX, iY, dwBackClr);
+			finish(iX, iY, dwBackClr, pix, light);
 		}
 	}
+	if (compareOnly) return true;
 	Surface32->Unlock();
 
 	return UpdateAnimationSurface(To);

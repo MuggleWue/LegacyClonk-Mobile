@@ -1555,7 +1555,8 @@ static bool FnCreateMenu(C4AulContext *cthr, C4ID iSymbol, C4Object *pMenuObj, C
 	// Create symbol
 	C4Def *pDef;
 	C4FacetExSurface fctSymbol;
-	fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+	const auto symbolSize = static_cast<int32_t>(C4SymbolSize * Application.GetScale());
+	fctSymbol.Create(symbolSize, symbolSize);
 	if ((pDef = C4Id2Def(iSymbol))) pDef->Draw(fctSymbol);
 
 	// Clear any old menu, init new menu

@@ -688,6 +688,7 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		OnScaleSliderChanged(Config.Graphics.Scale - minScale);
 		pEffectLevelSlider = form.AddSlider(LoadResStrNoAmp(C4ResStrTableKey::IDS_CTL_SMOKE), LoadResStr(C4ResStrTableKey::IDS_MSG_PARTICLES_DESC), &C4StartupOptionsDlg::OnEffectsSliderChange, this, 301, Config.Graphics.SmokeLevel);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_GLASSEFFECTS), LoadResStr(C4ResStrTableKey::IDS_DESC_GLASSEFFECTS), &Config.Graphics.GlassEffects);
+		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_DETAILEDGRAPHICS), LoadResStr(C4ResStrTableKey::IDS_DESC_DETAILEDGRAPHICS), &Config.Graphics.DetailedGraphics);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_MSG_FIREPARTICLES), LoadResStr(C4ResStrTableKey::IDS_MSG_FIREPARTICLES_DESC), &Config.Graphics.FireParticles);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_MSG_AUTOFRAMESKIP), LoadResStr(C4ResStrTableKey::IDS_DESC_AUTOFRAMESKIP), &Config.Graphics.AutoFrameSkip);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_DISABLEGAMMA), LoadResStr(C4ResStrTableKey::IDS_MSG_DISABLEGAMMA_DESC), &Config.Graphics.DisableGamma);

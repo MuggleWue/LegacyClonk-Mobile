@@ -1879,6 +1879,8 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 	if (Menu && Menu->IsActive()) if (!Menu->TryClose(true, false)) return false;
 	// Create menu
 	if (!Menu) Menu = new C4ObjectMenu; else Menu->ClearItems(true);
+	// In pixels of the display
+	const auto symbolSize = static_cast<int32_t>(C4SymbolSize * Application.GetScale());
 	// Open menu
 	switch (iMenu)
 	{
@@ -1888,7 +1890,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// Opening contents menu blocked by RejectContents
 		if (pTarget->Call(PSF_RejectContents)) return false;
 		// Create symbol
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+		fctSymbol.Create(symbolSize, symbolSize);
 		pTarget->Def->Draw(fctSymbol, false, pTarget->Color, pTarget);
 		caption = LoadResStr(C4ResStrTableKey::IDS_OBJ_EMPTY, pTarget->GetName());
 		// Init
@@ -1902,7 +1904,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// No target specified: container is base
 		if (!pTarget) if (!(pTarget = Contained)) break;
 		// Create symbol
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+		fctSymbol.Create(symbolSize, symbolSize);
 		DrawMenuSymbol(C4MN_Buy, fctSymbol, pTarget->Owner, pTarget);
 		// Init menu
 		Menu->Init(fctSymbol, LoadResStr(C4ResStrTableKey::IDS_PLR_NOBUY), this, C4MN_Extra_Value, 0, iMenu);
@@ -1915,7 +1917,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// No target specified: container is base
 		if (!pTarget) if (!(pTarget = Contained)) break;
 		// Create symbol & init
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+		fctSymbol.Create(symbolSize, symbolSize);
 		DrawMenuSymbol(C4MN_Sell, fctSymbol, pTarget->Owner, pTarget);
 		caption = LoadResStr(C4ResStrTableKey::IDS_OBJ_EMPTY, pTarget->GetName());
 		Menu->Init(fctSymbol, caption.c_str(), this, C4MN_Extra_Value, 0, iMenu);
@@ -1931,7 +1933,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// Opening contents menu blocked by RejectContents
 		if (pTarget->Call(PSF_RejectContents)) return false;
 		// Create symbol & init
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+		fctSymbol.Create(symbolSize, symbolSize);
 		pTarget->Def->Draw(fctSymbol, false, pTarget->Color, pTarget);
 		caption = LoadResStr(C4ResStrTableKey::IDS_OBJ_EMPTY, pTarget->GetName());
 		Menu->Init(fctSymbol, caption.c_str(), this, C4MN_Extra_None, 0, iMenu);
@@ -1947,7 +1949,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 
 		// Create symbol & init menu
 		pPlayer = Game.Players.Get(pTarget->Owner);
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+		fctSymbol.Create(symbolSize, symbolSize);
 		pTarget->Def->Draw(fctSymbol, false, pTarget->Color, pTarget);
 		Menu->Init(fctSymbol, pTarget->GetName(), this, C4MN_Extra_None, 0, iMenu, C4MN_Style_Context);
 
@@ -1965,7 +1967,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		// Check valid player
 		if (!(pPlayer = Game.Players.Get(Owner))) break;
 		// Create symbol
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize);
+		fctSymbol.Create(symbolSize, symbolSize);
 		DrawMenuSymbol(C4MN_Construction, fctSymbol, -1, nullptr);
 		// Init menu
 		Menu->Init(fctSymbol, LoadResStr(C4ResStrTableKey::IDS_PLR_NOBKNOW, pPlayer->GetName()).c_str(), this, C4MN_Extra_Components, 0, iMenu);
@@ -1992,7 +1994,7 @@ bool C4Object::ActivateMenu(int32_t iMenu, int32_t iMenuSelect,
 		if (!pTarget) break;
 		pPlayer = Game.Players.Get(pTarget->Owner);
 		// Create symbol & init menu
-		fctSymbol.Create(C4SymbolSize, C4SymbolSize); GfxR->fctOKCancel.Draw(fctSymbol, true, 0, 1);
+		fctSymbol.Create(symbolSize, symbolSize); GfxR->fctOKCancel.Draw(fctSymbol, true, 0, 1);
 		Menu->Init(fctSymbol, pTarget->GetName(), this, C4MN_Extra_None, 0, iMenu, C4MN_Style_Info);
 		Menu->SetPermanent(true);
 		Menu->SetAlignment(C4MN_Align_Free);

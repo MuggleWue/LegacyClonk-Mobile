@@ -272,7 +272,7 @@ void C4StartupPlrSelDlg::PlayerListItem::Load(const StdStrBuf &rsFilename)
 	else
 	{
 		// no custom icon: create default by player color
-		fctIcon.Create(iHeight, iHeight);
+		fctIcon.Create(static_cast<int>(iHeight * Application.GetScale()), static_cast<int>(iHeight * Application.GetScale()));
 		Game.GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
 	}
 	GrabIcon(fctIcon);
@@ -322,7 +322,7 @@ void C4StartupPlrSelDlg::PlayerListItem::UpdateCore(C4PlayerInfoCore &NewCore)
 	{
 		fHasCustomIcon = false;
 		int32_t iHeight = GetBounds().Hgt;
-		C4FacetExSurface fctIcon; fctIcon.Create(iHeight, iHeight);
+		C4FacetExSurface fctIcon; fctIcon.Create(static_cast<int>(iHeight * Application.GetScale()), static_cast<int>(iHeight * Application.GetScale()));
 		Game.GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
 		GrabIcon(fctIcon);
 	}

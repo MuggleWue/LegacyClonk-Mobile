@@ -25,6 +25,7 @@
 #include <StdSurface8.h>
 
 #include <cstdint>
+#include <memory>
 
 const uint8_t GBM        = 128,
               GBM_ColNum = 64,
@@ -75,6 +76,9 @@ public:
 protected:
 	C4Surface *Surface32;
 	C4Surface *AnimationSurface;
+#ifndef USE_CONSOLE
+	std::unique_ptr<class C4SharpLandscape> sharp; // draws Surface32 with more details
+#endif
 	CSurface8 *Surface8;
 	int32_t Pix2Mat[256], Pix2Dens[256], Pix2Place[256];
 	int32_t PixCntPitch;
@@ -240,7 +244,7 @@ protected:
 	CSurface8 *CreateMap(); // create map by landscape attributes
 	CSurface8 *CreateMapS2(C4Group &ScenFile); // create map by def file
 	bool Relight(C4Rect To);
-	bool ApplyLighting(C4Rect To);
+	bool ApplyLighting(C4Rect To, bool compareOnly = false); // compareOnly: does not change Surface32
 	bool UpdateAnimationSurface(C4Rect To);
 	uint32_t GetClrByTex(int32_t iX, int32_t iY);
 	bool Mat2Pal(); // assign material colors to landscape palette

@@ -282,6 +282,10 @@ src/C4Shape.cpp
 src/C4Shape.h
 src/C4Sky.cpp
 src/C4Sky.h
+src/C4SharpGraphics.cpp
+src/C4SharpGraphics.h
+src/C4SharpLandscape.cpp
+src/C4SharpLandscape.h
 src/C4SolidMask.cpp
 src/C4SolidMask.h
 src/C4SoundSystem.cpp
