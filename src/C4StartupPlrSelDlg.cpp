@@ -1487,6 +1487,8 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 					// update activate button text
 					if (pMainDlg)
 					{
+						// Only one player can use the touchscreen. With more, many scenarios would not start.
+						if (C4Mobile::IsTouchInput()) *Config.General.Participants = '\0';
 						pMainDlg->UpdatePlayerList();
 						pMainDlg->SelectItem(filename, true);
 					}
