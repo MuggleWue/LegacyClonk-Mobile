@@ -59,7 +59,6 @@ public:
 	StdStrBuf SaveDemoFolder;
 	StdStrBuf ScreenshotFolder;
 	char MissionAccess[CFG_MaxString + 1];
-	bool FPS;
 	bool Record;
 	bool FairCrew;   // don't use permanent crew physicals
 	int32_t FairCrewStrength; // strength of clonks in fair crew mode
@@ -122,8 +121,6 @@ public:
 
 	int32_t SplitscreenDividers;
 	bool ShowPlayerHUDAlways;
-	bool ShowCommands;
-	bool ShowCommandKeys;
 	bool ShowPortraits;
 	bool AddNewCrewPortraits;
 	bool SaveDefaultPortraits;

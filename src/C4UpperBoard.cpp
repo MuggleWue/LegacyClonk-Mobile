@@ -62,7 +62,6 @@ void C4UpperBoard::Draw(C4Facet &cgo)
 	}
 	text += cTimeString;
 	if (Config.Graphics.ShowClock) text.append("   ").append(cTimeString2);
-	if (Config.General.FPS) text += std::format("   {} FPS", Game.FPS);
 
 	const int32_t wdt{font.GetTextWidth(text.c_str(), false) + 28}, hgt{Height()};
 	const int32_t x{Config.Graphics.ResX / 2}, y{Top()};
