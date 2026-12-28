@@ -33,7 +33,14 @@ public:
 	~C4LoaderScreen() = default;
 
 	bool Init(const char *szLoaderSpec); // inits and loads from global C4Game-class
+	void DrawBackground(C4Facet &cgo); // fills cgo with the picture in its original proportions
 	int SeekLoaderScreens(C4Group &rFromGrp, const char *szWildcard, int iLoaderCount, char *szDstName, C4Group **ppDestGrp);
 
 	void Draw(C4Facet &cgo, int iProgress = 0, class C4LogBuffer *pLog = nullptr, int Process = 0); // draw loader screen (does not page flip!)
+
+private:
+	float focusY{0.5f}; // which part remains visible on wide screens, see C4Facet::DrawCovering
+
+	bool LoadBackground(C4Group &group, const char *filename);
+	void FitToScreen();
 };
