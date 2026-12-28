@@ -1165,6 +1165,20 @@ C4StartupRail::C4StartupRail(const C4Rect &bounds)
 	}
 }
 
+void C4StartupRail::Draw(C4FacetEx &cgo)
+{
+	uint32_t modulation;
+	const bool isFading{lpDDraw->GetBlitModulation(modulation)};
+	if (isFading && C4Startup::IsOpen())
+	{
+		// Both screens have the rail at the same place. Only the one of the new screen is drawn, and it does not fade.
+		if (!C4Startup::Get()->IsCurrentDialog(GetDlg())) return;
+		lpDDraw->DeactivateBlitModulation();
+	}
+	Window::Draw(cgo);
+	if (isFading) lpDDraw->ActivateBlitModulation(modulation);
+}
+
 void C4StartupRail::DrawElement(C4FacetEx &cgo)
 {
 	C4GUI::MenuDesign::DrawGlass(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt,

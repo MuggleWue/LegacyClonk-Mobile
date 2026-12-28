@@ -77,6 +77,8 @@ public:
 	static int32_t GetWidth();
 	C4StartupRail(const C4Rect &bounds);
 
+	void Draw(C4FacetEx &cgo) override; // stays the same while the screens next to it fade
+
 protected:
 	void DrawElement(C4FacetEx &cgo) override;
 };

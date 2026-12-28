@@ -154,7 +154,7 @@ void C4SharpLandscape::LoadLayer(const int layer)
 	std::vector<std::uint8_t> target(static_cast<std::size_t>(layerSize) * layerSize * 4);
 
 	// The original, if there is no detailed version
-	std::shared_ptr<const C4SharpImage> image{surface.GetSharp() ? surface.GetSharp()->GetImage() : nullptr};
+	std::shared_ptr<const C4SharpImage> image{surface.GetSharp() ? surface.GetSharp()->GetImage(false) : nullptr};
 	if (!image)
 	{
 		auto original = std::make_shared<C4SharpImage>();

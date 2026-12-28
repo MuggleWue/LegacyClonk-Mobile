@@ -167,10 +167,8 @@ void C4MusicSystem::PlayScenarioMusic(C4Group &group)
 		Log(C4ResStrTableKey::IDS_PRC_LOCALMUSIC, Config.AtExeRelativePath(musicDir.c_str()));
 	}
 
-	if (Config.Sound.RXMusic)
-	{
-		Game.IsMusicEnabled = true;
-	}
+	// Savegames and hosts of network games send their own value, but the option of this device decides.
+	Game.IsMusicEnabled = Config.Sound.RXMusic;
 
 	SetPlayList(nullptr);
 	if (Game.IsMusicEnabled)
