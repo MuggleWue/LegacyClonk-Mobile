@@ -104,7 +104,7 @@ Text=Put two fingers down at the same time. Spread them to get closer, and pinch
 
 [Touch_Menu]
 Name=Player Menu
-Text=Tap anywhere with three fingers at the same time. The player menu opens. Save, change options and end the round there. The button at the top right opens this menu, too.
+Text=Tap anywhere with three fingers at the same time. The player menu opens. Change options and end the round there.||"Save game" keeps the round with a picture, date and time. To continue, tap "Load game" on the home screen. The saved games are also listed under "Start Game".||The button at the top right opens this menu, too.
 
 [Category_Animals]
 Name=Bestiary

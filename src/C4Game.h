@@ -205,7 +205,7 @@ public:
 	class C4Player *JoinPlayer(const char *szFilename, int32_t iAtClient, const char *szAtClientName, C4PlayerInfo *pInfo);
 	bool DoGameOver();
 	bool CanQuickSave();
-	bool QuickSave(const char *strFilename, const char *strTitle, bool fForceSave = false);
+	bool QuickSave(const char *strFilename, const char *strTitle, const StdBitmap *screenshot);
 	void SetInitProgress(float fToProgress);
 	void OnResolutionChanged(); // update anything that's dependent on screen resolution
 	void InitFullscreenComponents(bool fRunning);
@@ -296,7 +296,7 @@ protected:
 	void LoadScenarioScripts();
 
 public:
-	bool SaveGameTitle(C4Group &hGroup);
+	bool SaveGameTitle(C4Group &hGroup, const StdBitmap *screenshot);
 	bool Preload();
 	bool CanPreload() const;
 

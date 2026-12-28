@@ -27,6 +27,7 @@
 #include <C4Player.h>
 #include <C4GameOverDlg.h>
 #include "C4Mobile.h"
+#include "C4SaveGameDlg.h"
 #include "C4TextEncoding.h"
 #include "C4TouchGestures.h"
 
@@ -359,6 +360,13 @@ bool C4FullScreen::ViewportCheck()
 	}
 	// Done
 	return true;
+}
+
+bool C4FullScreen::ShowSaveDlg()
+{
+	if (!Game.pGUI || C4SaveGameDlg::IsShown() || C4GameOverDlg::IsShown()) return false;
+	if (!Game.CanQuickSave()) return false;
+	return Game.pGUI->ShowRemoveDlg(new C4SaveGameDlg());
 }
 
 bool C4FullScreen::ShowAbortDlg()

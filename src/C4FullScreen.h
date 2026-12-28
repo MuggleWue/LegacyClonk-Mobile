@@ -42,6 +42,7 @@ public:
 		UpdateResolution();
 #endif
 	}
+	bool ShowSaveDlg(); // save the running round
 	bool ShowAbortDlg(); // show game abort dialog (Escape pressed)
 	bool ActivateMenuMain();
 	void CloseMenu();

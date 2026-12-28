@@ -24,6 +24,7 @@
 #include <C4Network2Reference.h>
 
 #include <C4GameSave.h>
+#include "C4SaveGameDlg.h"
 #include <C4Record.h>
 #include <C4Application.h>
 #include <C4Object.h>
@@ -2000,8 +2001,33 @@ bool C4Game::SaveData(C4Group &hGroup, bool fSaveSection, bool fInitial, bool fS
 	return hGroup.Add(C4CFN_Game, copy, false, true);
 }
 
-bool C4Game::SaveGameTitle(C4Group &hGroup)
+bool C4Game::SaveGameTitle(C4Group &hGroup, const StdBitmap *const screenshot)
 {
+	if (screenshot)
+	{
+		const std::uint32_t width{screenshot->GetWidth()}, height{screenshot->GetHeight()}, size{std::max(width, height)};
+		const std::uint32_t iconSize{std::min(size, C4SaveGame::IconSize)};
+		const StdBitmap icon{screenshot->Scaled(std::max(1u, width * iconSize / size), std::max(1u, height * iconSize / size))};
+
+		const auto save = [&hGroup](const StdBitmap &bitmap, const char *const tempName, const char *const name)
+		{
+			// The file is only read when the group is closed, so each picture needs its own
+			const std::string tempFile{Config.AtTempPath(tempName)};
+			try
+			{
+				CPNGFile{tempFile, bitmap.GetWidth(), bitmap.GetHeight(), false}.Encode(bitmap.GetBytes());
+			}
+			catch (const std::runtime_error &)
+			{
+				return false;
+			}
+			hGroup.Delete(name);
+			return !!hGroup.Move(tempFile.c_str(), name);
+		};
+		// The small one is for the list of saved games
+		return save(*screenshot, C4CFN_TempTitle, C4CFN_ScenarioTitlePNG) && save(icon, C4CFN_TempIcon, C4CFN_IconPNG);
+	}
+
 	// Game not running
 	if (!FrameCounter)
 	{
@@ -2010,39 +2036,6 @@ bool C4Game::SaveGameTitle(C4Group &hGroup)
 			hGroup.Add(C4CFN_ScenarioTitle, bpBytes, iSize, false, true);
 		if (ScenarioFile.LoadEntry(C4CFN_ScenarioTitlePNG, &bpBytes, &iSize))
 			hGroup.Add(C4CFN_ScenarioTitlePNG, bpBytes, iSize, false, true);
-	}
-
-	// Fullscreen screenshot
-	else if (Application.Active)
-	{
-		const auto screenshot = Application.DDraw->lpBack->CloneToBitmap(false, !Config.Graphics.Shader, false, Application.GetScale());
-		if (!screenshot)
-		{
-			return false;
-		}
-
-		const auto srcWidth = static_cast<std::uint32_t>(screenshot->GetWidth());
-		const auto srcHeight = static_cast<std::uint32_t>(screenshot->GetHeight());
-		const auto srcSize = std::max(srcWidth, srcHeight);
-
-		constexpr std::uint32_t titleSize{640};
-		const std::uint32_t titleWidth{RoundedDivision(titleSize * srcWidth, srcSize)};
-		const std::uint32_t titleHeight{RoundedDivision(titleSize * srcHeight, srcSize)};
-		const StdBitmap thumbnail{screenshot->Scaled(titleWidth, titleHeight)};
-
-		try
-		{
-			CPNGFile{Config.AtTempPath(C4CFN_TempTitle), titleWidth, titleHeight, false}.Encode(thumbnail.GetBytes());
-		}
-		catch (const std::runtime_error &)
-		{
-			return false;
-		}
-
-		if (!hGroup.Move(Config.AtTempPath(C4CFN_TempTitle), C4CFN_ScenarioTitlePNG))
-		{
-			return false;
-		}
 	}
 
 	return true;
@@ -2119,10 +2112,10 @@ bool C4Game::CanQuickSave()
 	return true;
 }
 
-bool C4Game::QuickSave(const char *strFilename, const char *strTitle, bool fForceSave)
+bool C4Game::QuickSave(const char *strFilename, const char *strTitle, const StdBitmap *const screenshot)
 {
 	// Check
-	if (!fForceSave) if (!CanQuickSave()) return false;
+	if (!CanQuickSave()) return false;
 
 	// Set working directory (should already be in exe path anyway - just to make sure...?)
 	SetWorkingDirectory(Config.General.ExePath);
@@ -2161,14 +2154,16 @@ bool C4Game::QuickSave(const char *strFilename, const char *strTitle, bool fForc
 	Log(C4ResStrTableKey::IDS_HOLD_SAVINGGAME);
 	GraphicsSystem.MessageBoard.EnsureLastMessage();
 
-	// Save to target scenario file
-	C4GameSave *pGameSave;
-	pGameSave = new C4GameSaveSavegame();
-	if (!pGameSave->Save(savePath.c_str()))
+	// Save under another name first: if the app is closed meanwhile, no incomplete game is listed
+	const std::string tempPath{savePath + ".part"};
+	C4GameSaveSavegame gameSave{screenshot};
+	if (!gameSave.Save(tempPath.c_str()) || !gameSave.Close() || !RenameItem(tempPath.c_str(), savePath.c_str()))
 	{
-		Log(C4ResStrTableKey::IDS_GAME_FAILSAVEGAME); delete pGameSave; return false;
+		Log(C4ResStrTableKey::IDS_GAME_FAILSAVEGAME);
+		gameSave.Close();
+		EraseItem(tempPath.c_str());
+		return false;
 	}
-	delete pGameSave;
 
 	// Success
 	Log(C4ResStrTableKey::IDS_CNS_GAMESAVED);

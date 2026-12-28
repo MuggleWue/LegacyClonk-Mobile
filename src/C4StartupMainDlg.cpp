@@ -29,6 +29,7 @@
 #include <C4StartupPlrSelDlg.h>
 #include <C4Startup.h>
 #include "C4StartupRail.h"
+#include "C4SaveGameDlg.h"
 #include <C4Game.h>
 #include <C4Log.h>
 #include "C4TextEncoding.h"
@@ -82,13 +83,18 @@ C4StartupMainDlg::C4StartupMainDlg() : C4StartupDlg(nullptr) // create w/o title
 	{
 		const int32_t wdt{C4StartupChip::GetNeededWidth(text, chipHgt)};
 		chipX -= wdt;
-		AddElement(new C4StartupChip{symbol, text, {chipX, rcClient.Hgt - chipHgt, wdt, chipHgt}, std::move(action)});
+		auto *const chip = new C4StartupChip{symbol, text, {chipX, rcClient.Hgt - chipHgt, wdt, chipHgt}, std::move(action)};
+		AddElement(chip);
 		chipX -= gap;
+		return chip;
 	};
 #if !defined(LC_PLATFORM_IOS) && !defined(LC_PREVIEW_IOS) // players leave apps with the home gesture; Apple does not accept a button for it
 	addChip(StartupSymbol::Exit, LoadResStr(C4ResStrTableKey::IDS_DLG_EXIT), [] { C4Startup::Get()->Exit(); });
 #endif
 	addChip(StartupSymbol::Notes, LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), [this] { C4Startup::ShowReleaseNotes(*GetScreen()); });
+	if (C4SaveGame::Exist())
+		addChip(StartupSymbol::Save, LoadResStrNoAmp(C4ResStrTableKey::IDS_BTN_LOADGAME).c_str(), [] { C4StartupScenSelDlg::SetFirstFolder(Config.General.SaveGameFolder.getData()); C4Startup::Get()->Navigate(C4Startup::SDID_ScenSel); })
+			->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_LOADGAME));
 
 	UpdateParticipants();
 	pPlayersChip->SetContextHandler(new C4GUI::CBContextHandler<C4StartupMainDlg>(this, &C4StartupMainDlg::OnPlayerSelContext));

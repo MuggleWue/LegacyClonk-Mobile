@@ -402,101 +402,6 @@ bool C4MainMenu::ActivateRules(int32_t iPlayer)
 	return true;
 }
 
-bool LooksLikeInteger(const char *szInt)
-{
-	// safety
-	if (!szInt) return false;
-	// check sign
-	if (*szInt == '+' || *szInt == '-') ++szInt;
-	// check int32_t length
-	if (!*szInt) return false;
-	// must contain only digits now
-	char c;
-	while ((c = *(szInt++))) if (!Inside<char>(c, '0', '9')) return false;
-	// it's an int32_t
-	return true;
-}
-
-bool C4MainMenu::ActivateSavegame(int32_t iPlayer)
-{
-	// Check if saving is possible
-	if (!Game.CanQuickSave()) return false;
-
-	// Menu symbol/init
-	char DirPath[_MAX_PATH + 1];
-	char ScenName[_MAX_PATH + 1]; *ScenName = 0;
-
-	InitRefSym(StartupSymbol::GetPicture(StartupSymbol::Save), LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAME), iPlayer);
-	SetAlignment(C4MN_Align_Left | C4MN_Align_Bottom);
-	SetPermanent(true);
-
-	// target file name mask
-	// get folder & filename to store in
-	// some magic is needed to ensure savegames are stored properly into their folders
-	SCopy(GetFilename(Game.ScenarioFilename), DirPath);
-	if (DirPath[strlen(DirPath) - 1] == '\\') DirPath[strlen(DirPath) - 1] = 0;
-	RemoveExtension(DirPath);
-	if (LooksLikeInteger(DirPath))
-	{
-		// ScenTitle.c4f\%d.c4s-names (old-style savegames)
-		// get owning folder
-		if (Game.pParentGroup)
-		{
-			// owning folder determines filename
-			SCopy(GetFilenameOnly(Game.pParentGroup->GetName()), ScenName);
-		}
-		else
-		{
-			// no owning folder known: too bad
-			// make a vague guess based on the scenario title
-			SCopy(GetFilenameOnly(Game.ScenarioFilename), ScenName);
-		}
-	}
-	else
-	{
-		// DirPath is a valid filename for now...
-		SCopy(DirPath, ScenName);
-		// but remove trailing numbers to adjust new-style savegames
-		char *pScenNameEnd = ScenName + SLen(ScenName);
-		while (Inside<char>(*--pScenNameEnd, '0', '9'))
-			if (pScenNameEnd == ScenName)
-			{
-				// should not happen: digit-only-filenames should have been caught earlier
-				SCopy("dbg_error!", ScenName);
-				pScenNameEnd = ScenName + SLen(ScenName) - 1;
-			}
-		pScenNameEnd[1] = 0;
-	}
-
-	// New Style 2007:
-	// * scenarios are saved into ScenName.c4f/ScenName123.c4s to keep umlauts out of filenames
-	// * language titles are stored in folders as title component
-	const std::string filename{std::format("{}.c4f" DirSep "{}{{}}.c4s", +ScenName, +ScenName)};
-
-	// Create menu items
-	std::string filenameIndexed;
-	std::string command;
-	std::string savePath;
-
-	for (int32_t i = 1; i <= 10; i++)
-	{
-		// Index filename
-		filenameIndexed = std::vformat(filename, std::make_format_args(i));
-		// Compose commmand
-		command = std::format("Save:Game:{}:{}", filenameIndexed, Game.Parameters.ScenarioTitle.getData()); // Notice: the language title might contain ':' and thus confuse the segment list - but C4Menu::MenuCommand will try to handle this...
-		// Check free slot
-		savePath = std::format("{}" DirSep "{}", Config.General.SaveGameFolder.getData(), filenameIndexed);
-		bool fFree = !C4Group_IsGroup(savePath.c_str());
-		// add menu item
-		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAME), StartupSymbol::GetNumber(i, fFree ? C4GUI::MenuDesign::TextSecondary : C4GUI::MenuDesign::Accent), command.c_str(), C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAMEINFO));
-	}
-
-	// Go back to options menu on close
-	SetCloseCommand("ActivateMenu:Main");
-
-	return true;
-}
-
 bool C4MainMenu::ActivateHost(int32_t iPlayer)
 {
 	// Menu symbol/init
@@ -650,9 +555,9 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPNEWPLAYER), StartupSymbol::GetPicture(StartupSymbol::Plus), "ActivateMenu:NewPlayer", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPNEWPLAYERINFO));
 	}
 	// Save game (player menu only - should we allow saving games with no players in it?)
-	if (pPlr && (!Game.Network.isEnabled() || Game.Network.isHost()))
+	if (pPlr && (!Game.Network.isEnabled() || (Game.Network.isHost() && !Game.Parameters.isLeague())))
 	{
-		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAME), StartupSymbol::GetPicture(StartupSymbol::Save), "ActivateMenu:Save:Game", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAMEINFO));
+		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAME), StartupSymbol::GetPicture(StartupSymbol::Save), "Save:Game", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPSAVEGAMEINFO));
 	}
 	// Options
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_OPTIONS), StartupSymbol::GetPicture(StartupSymbol::Settings), "ActivateMenu:Options", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MNU_OPTIONSINFO));
@@ -720,7 +625,6 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		if (SEqual(szCommand + 13, "Client")) return ActivateClient(Player);
 		if (SEqual(szCommand + 13, "Options")) return ActivateOptions(Player);
 		if (SEqual(szCommand + 13, "Display")) return ActivateDisplay(Player);
-		if (SEqual(szCommand + 13, "Save:Game")) return ActivateSavegame(Player);
 		if (SEqual(szCommand + 13, "TeamSel")) return pPlr ? pPlr->ActivateMenuTeamSelection(true) : false;
 		if (SEqual(szCommand + 13, "Surrender")) return ActivateSurrender(Player);
 		if (SEqual(szCommand + 13, "Observer")) return ActivateObserver();
@@ -768,12 +672,9 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		return true;
 	}
 	// Save game
-	if (SEqual2(szCommand, "Save:Game:"))
+	if (SEqual(szCommand, "Save:Game"))
 	{
-		char strFilename[_MAX_PATH + 1]; SCopySegment(szCommand, 2, strFilename, ':', _MAX_PATH);
-		char strTitle[_MAX_PATH + 1]; SCopy(szCommand + SCharPos(':', szCommand, 2) + 1, strTitle, _MAX_PATH);
-		Game.QuickSave(strFilename, strTitle);
-		ActivateSavegame(Player);
+		FullScreen.ShowSaveDlg();
 		return true;
 	}
 	// Kick

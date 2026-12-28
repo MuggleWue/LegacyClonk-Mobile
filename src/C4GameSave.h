@@ -30,6 +30,7 @@
 #include <C4Scenario.h>
 #include <C4Group.h>
 #include <C4Components.h>
+#include "StdBitmap.h"
 
 class C4GameSave
 {
@@ -132,8 +133,11 @@ protected:
 
 class C4GameSaveSavegame : public C4GameSave
 {
+private:
+	const StdBitmap *screenshot; // may be null
+
 public:
-	C4GameSaveSavegame() : C4GameSave(false, SyncSavegame) {}
+	explicit C4GameSaveSavegame(const StdBitmap *const screenshot) : C4GameSave(false, SyncSavegame), screenshot(screenshot) {}
 
 protected:
 	// savegame specializations
