@@ -144,6 +144,22 @@ def get_content(folder: Path | None) -> Path:
     return folder
 
 
+def check_font(path: Path) -> None:
+    """The engine does not start with a damaged font, for example after git has converted its line ends"""
+    data = path.read_bytes()
+    count = int.from_bytes(data[4:6], "big")
+    tables = [struct.unpack_from(">4s3I", data, 12 + 16 * i) for i in range(count)] if len(data) >= 12 + 16 * count else []
+    if not tables:
+        raise ValueError(f"{path} is not a font")
+    for name, checksum, offset, size in tables:
+        table = data[offset:offset + size]
+        if name == b"head":
+            table = table[:8] + bytes(4) + table[12:]  # the checksum of the whole file is not part of it
+        table += bytes(-len(table) % 4)
+        if offset + size > len(data) or sum(struct.unpack(f">{len(table) // 4}I", table)) & 0xffffffff != checksum:
+            raise ValueError(f"{path} is damaged in the table {name.decode(errors='replace')}")
+
+
 def prepare(content: Path, work: Path) -> dict[str, Path]:
     """Copies the content and changes it for the apps. Returns the folders to be packed."""
     copy = work / "content"
@@ -156,6 +172,9 @@ def prepare(content: Path, work: Path) -> dict[str, Path]:
             raise ValueError(f"The game content has a {path.name} of its own now")
         shutil.copytree(path, copy / "Tutorial.c4f" / path.name)
     folders = {name: ROOT / "planet" / name for name in ENGINE_GROUPS}
+    for folder in folders.values():
+        for font in folder.glob("*.ttf"):
+            check_font(font)
     folders.update((name, copy / name) for name in CONTENT_GROUPS)
     return folders
 

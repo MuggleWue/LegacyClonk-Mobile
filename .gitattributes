@@ -1,0 +1,16 @@
+# Never convert line ends in these files
+*.ttf binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.bmp binary
+*.PAL binary
+*.ogg binary
+*.wav binary
+*.mid binary
+*.jar binary
+*.c4d binary
+*.c4f binary
+*.c4g binary
+*.c4p binary
+*.c4s binary
