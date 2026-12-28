@@ -4,8 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.view.WindowInsets
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import org.libsdl.app.SDLActivity
 import org.libsdl.app.SDLSurface
@@ -51,6 +56,34 @@ class MainActivity : SDLActivity() {
     override fun createSDLSurface(context: Context): SDLSurface = GameSurface(context) {
         safeInsets = it
         onDisplayChanged()
+    }
+
+    /**
+     * Called by C4Mobile::BeginTextInput. SDL asks for the keyboard only once, at the moment in which it creates the
+     * view for the text. Some devices ignore that, so this asks again until the keyboard is there.
+     */
+    fun ensureKeyboard() = runOnUiThread {
+        keyboardChecks.removeCallbacksAndMessages(null)
+        for (delay in longArrayOf(400, 1000, 2000)) keyboardChecks.postDelayed(::askForKeyboard, delay)
+    }
+
+    private val keyboardChecks = Handler(Looper.getMainLooper())
+
+    private fun askForKeyboard() {
+        // SDL gives its view a size of 0 as soon as the text field is left.
+        val view = currentFocus?.takeIf { it.width > 0 && it.onCheckIsTextEditor() } ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            keyboardChecks.removeCallbacksAndMessages(null)
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(view, 0)
+            return
+        }
+        if (view.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true) {
+            keyboardChecks.removeCallbacksAndMessages(null)
+            return
+        }
+        Log.i("LegacyClonk", "The keyboard did not appear, asking again")
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).restartInput(view)
+        view.windowInsetsController?.show(WindowInsets.Type.ime())
     }
 
     // Called by C4ImagePicker.cpp

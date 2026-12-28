@@ -31,6 +31,8 @@ class GameSurface(context: Context, private val onInsets: (IntArray) -> Unit) : 
     // Only cameras and visible system bars. Menus may lie where the system listens for swipes.
     private fun getCovered(insets: WindowInsets): IntArray {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The keyboard brings the navigation bar along. A new layout would take the text field away from it.
+            if (insets.isVisible(WindowInsets.Type.ime())) known?.let { return it }
             val covered = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             return intArrayOf(covered.left, covered.top, covered.right, covered.bottom)
         }

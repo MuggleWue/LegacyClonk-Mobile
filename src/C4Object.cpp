@@ -17,6 +17,7 @@
 /* That which fills the world with life */
 
 #include <C4Object.h>
+#include "C4GuiDesign.h"
 #include "C4Moderation.h"
 #include <C4Version.h>
 
@@ -2561,7 +2562,7 @@ void C4Object::Draw(C4FacetEx &cgo, int32_t iByPlayer, DrawMode eDrawMode)
 			const std::string message{std::format("{} ({})", +Def->ActMap[Action.Act].Name, Action.Phase)};
 			int32_t cmwdt, cmhgt;
 			Game.GraphicsResource.FontRegular.GetTextExtent(message.c_str(), cmwdt, cmhgt, true);
-			Application.DDraw->TextOut(message.c_str(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, cgo.X + cox - Shape.x, cgo.Y + coy - cmhgt, InLiquid ? 0xfa0000FF : CStdDDraw::DEFAULT_MESSAGE_COLOR, ACenter);
+			Application.DDraw->TextOut(message.c_str(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, cgo.X + cox - Shape.x, cgo.Y + coy - cmhgt, InLiquid ? C4GUI::MenuDesign::ReadableColor(0xfa0000FF) : CStdDDraw::DEFAULT_MESSAGE_COLOR, ACenter);
 		}
 	}
 
@@ -2610,8 +2611,8 @@ void C4Object::DrawTopFace(C4FacetEx &cgo, int32_t iByPlayer, DrawMode eDrawMode
 				iTX = BoundBy<int32_t>(X - cotx, iTWdt / 2, cgo.Wdt - iTWdt / 2);
 				iTY = BoundBy<int32_t>(Y - coty - iTHgt, 0, cgo.Hgt - iTHgt);
 				// Draw
-				Application.DDraw->TextOut(szText, Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, cgo.X + iTX, cgo.Y + iTY,
-					pOwner->ColorDw | 0x7f000000, ACenter);
+				C4GUI::MenuDesign::DrawMessage(cgo.Surface, szText, Game.GraphicsResource.FontRegular, cgo.X + iTX, cgo.Y + iTY,
+					pOwner->ColorDw | 0xff000000, ACenter);
 			}
 		}
 	// TopFace
