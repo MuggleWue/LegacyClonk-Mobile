@@ -28,6 +28,7 @@ A picture is found by the checksum of the original file. Changed or unknown pict
 
 class C4Surface;
 class C4TexRef;
+class C4SharpPicture;
 
 // Which part of the file a surface shows
 enum class C4SharpPart : std::uint32_t
