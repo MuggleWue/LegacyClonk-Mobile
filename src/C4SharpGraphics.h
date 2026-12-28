@@ -76,8 +76,8 @@ public:
 	// To be called whenever the surface is drawn. The picture is loaded in the background; until then, and whenever
 	// the memory is needed for others, the original is shown. Returns whether the textures of the surface have it.
 	bool Use(C4Surface &surface);
-	// Waits until it is loaded. May return nullptr.
-	std::shared_ptr<const C4SharpImage> GetImage();
+	// Waits until it is loaded. May return nullptr. The pictures of materials already have a grain.
+	std::shared_ptr<const C4SharpImage> GetImage(bool addGrain = true);
 	// Of the textures, if Use has returned true
 	int GetFactor() const { return factor; }
 

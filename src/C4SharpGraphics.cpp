@@ -37,6 +37,7 @@
 #include <fstream>
 #include <map>
 #include <mutex>
+#include <random>
 #include <stdexcept>
 #include <thread>
 
@@ -63,6 +64,118 @@ struct FileEntry
 	std::uint32_t ColorSize, OpacitySize; // the latter is 0 if everything is opaque
 };
 static_assert(sizeof(FileEntry) == 32);
+
+// How much of the texture of the original the detailed pictures show, the same as in tools/scenario_icons
+constexpr float PixelStrength{0.9f}, GrainStrength{0.8f}, MaxGrain{0.05f * 255};
+constexpr int NoiseSize{128};
+
+using Plane = std::vector<float>;
+
+// Continues at the other side if wrap is set, otherwise repeats the border
+Plane Blur(const Plane &source, const int width, const int height, const float sigma, const bool wrap)
+{
+	const int radius{static_cast<int>(sigma * 3 + 0.5f)};
+	std::vector<float> weights;
+	float sum{0};
+	for (int i{-radius}; i <= radius; ++i) sum += weights.emplace_back(std::exp(-0.5f * i * i / (sigma * sigma)));
+	for (float &weight : weights) weight /= sum;
+	const auto at = [wrap](const int position, const int size) { return wrap ? (position + size) % size : std::clamp(position, 0, size - 1); };
+
+	Plane rows(source.size()), result(source.size());
+	for (int y{0}; y < height; ++y)
+		for (int x{0}; x < width; ++x)
+			for (int i{-radius}; i <= radius; ++i)
+				rows[y * width + x] += source[y * width + at(x + i, width)] * weights[i + radius];
+	for (int y{0}; y < height; ++y)
+		for (int i{-radius}; i <= radius; ++i)
+		{
+			const float *const row{&rows[at(y + i, height) * width]};
+			for (int x{0}; x < width; ++x) result[y * width + x] += row[x] * weights[i + radius];
+		}
+	return result;
+}
+
+// Fine grain that can be repeated, with a standard deviation of 1
+const Plane &GetNoise()
+{
+	static const Plane noise{[]
+	{
+		Plane random(NoiseSize * NoiseSize);
+		std::minstd_rand generator{1};
+		std::normal_distribution<float> distribution;
+		for (float &value : random) value = distribution(generator);
+		Plane result{Blur(random, NoiseSize, NoiseSize, 0.7f, true)};
+		const Plane coarse{Blur(random, NoiseSize, NoiseSize, 2.2f, true)};
+		float sum{0};
+		for (std::size_t i{0}; i < result.size(); ++i)
+		{
+			result[i] -= coarse[i];
+			sum += result[i] * result[i];
+		}
+		const float deviation{std::sqrt(sum / result.size())};
+		for (float &value : result) value /= deviation;
+		return result;
+	}()};
+	return noise;
+}
+
+// The detailed pictures have clear shapes, but smooth surfaces. This brings back the pixels of the original, and adds
+// a fine grain where the original has a texture. The shapes stay sharp, because the opacity does not change.
+void RestoreTexture(C4SharpImage &image, const bool addGrain)
+{
+	const int factor{image.Factor}, width{image.Width / factor}, height{image.Height / factor};
+	const std::size_t count{static_cast<std::size_t>(width) * height};
+
+	// Made smaller, the detailed picture is the same as the original
+	std::array<Plane, 3> original;
+	for (Plane &plane : original) plane.resize(count);
+	for (int y{0}; y < image.Height; ++y)
+	{
+		const std::uint8_t *source{&image.Pixels[static_cast<std::size_t>(y) * image.Width * 4]};
+		for (int x{0}; x < image.Width; ++x, source += 4)
+			for (int i{0}; i < 3; ++i) original[i][static_cast<std::size_t>(y / factor) * width + x / factor] += source[i];
+	}
+	Plane light(count);
+	for (Plane &plane : original)
+		for (std::size_t i{0}; i < count; ++i)
+		{
+			plane[i] /= factor * factor;
+			light[i] += plane[i] / 3;
+		}
+
+	Plane grain{Blur(light, width, height, 0.9f, false)};
+	for (std::size_t i{0}; i < count; ++i) grain[i] = (light[i] - grain[i]) * (light[i] - grain[i]);
+	grain = Blur(grain, width, height, 1.2f, false);
+	for (float &value : grain) value = std::min(std::sqrt(value), MaxGrain) * (addGrain ? GrainStrength : 0);
+
+	const Plane &noise{GetNoise()};
+	for (int y{0}; y < image.Height; ++y)
+	{
+		const float sourceY{std::clamp((y + 0.5f) / factor - 0.5f, 0.0f, height - 1.0f)};
+		const std::size_t top{static_cast<std::size_t>(sourceY) * width}, bottom{std::min<std::size_t>(top + width, count - width)};
+		const std::size_t row{static_cast<std::size_t>(y / factor) * width};
+		const float partY{sourceY - std::floor(sourceY)};
+		std::uint8_t *target{&image.Pixels[static_cast<std::size_t>(y) * image.Width * 4]};
+		for (int x{0}; x < image.Width; ++x, target += 4)
+		{
+			if (target[3] == 0xff) continue;
+			const float sourceX{std::clamp((x + 0.5f) / factor - 0.5f, 0.0f, width - 1.0f)};
+			const int left{static_cast<int>(sourceX)}, right{std::min(left + 1, width - 1)};
+			const float partX{sourceX - left};
+			const auto smooth = [&](const Plane &plane)
+			{
+				return (plane[top + left] * (1 - partX) + plane[top + right] * partX) * (1 - partY)
+					+ (plane[bottom + left] * (1 - partX) + plane[bottom + right] * partX) * partY;
+			};
+			const float speckle{smooth(grain) * noise[(y % NoiseSize) * NoiseSize + x % NoiseSize]};
+			for (int i{0}; i < 3; ++i)
+			{
+				const float pixel{original[i][row + x / factor] - smooth(original[i])};
+				target[i] = static_cast<std::uint8_t>(std::clamp(target[i] + pixel * PixelStrength + speckle + 0.5f, 0.0f, 255.0f));
+			}
+		}
+	}
+}
 
 class Archive
 {
@@ -92,7 +205,7 @@ public:
 	}
 
 	// Can be called from any thread
-	std::shared_ptr<const C4SharpImage> Load(const C4SharpKey &key)
+	std::shared_ptr<const C4SharpImage> Load(const C4SharpKey &key, const bool addGrain = true)
 	{
 		const FileEntry *const entry{Find(key)};
 		if (!entry) return nullptr;
@@ -140,6 +253,7 @@ public:
 				png.Decode(gray.data());
 				for (std::size_t i{0}; i < count; ++i) image->Pixels[i * 4 + 3] = 0xff - gray[i * 3];
 			}
+			RestoreTexture(*image, addGrain);
 			return image;
 		}
 		catch (const std::exception &e)
@@ -355,12 +469,12 @@ bool C4SharpPicture::Use(C4Surface &surface)
 	return true;
 }
 
-std::shared_ptr<const C4SharpImage> C4SharpPicture::GetImage()
+std::shared_ptr<const C4SharpImage> C4SharpPicture::GetImage(const bool addGrain)
 {
 	if (!Config.Graphics.DetailedGraphics) return nullptr;
 	const auto it = std::find_if(RecentImages.begin(), RecentImages.end(), [this](const auto &recent) { return recent.first == key; });
 	if (it != RecentImages.end()) return it->second;
-	auto image = GetArchive().Load(key);
+	auto image = GetArchive().Load(key, addGrain);
 	RecentImages.emplace_front(key, image);
 	if (RecentImages.size() > KeptImages) RecentImages.pop_back();
 	return image;
