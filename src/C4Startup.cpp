@@ -106,10 +106,10 @@ bool C4StartupGraphics::Init()
 
 namespace
 {
-	// Written by tools/scenario_icons/record_icons.py
+	// Written by tools/scenario_icons/create_pictures.py: sharp versions of the pictures of the game content
 	constexpr const char *ScenePicturesFile{"ScenarioIcons.png"};
 	constexpr const char *SceneListFile{"ScenarioIcons.txt"};
-	constexpr int32_t ScenePictureSize{128};
+	constexpr int32_t ScenePictureSize{104};
 	constexpr const char *RoundPicturesGroup{"RoundPictures.c4g"};
 
 	// Whether the path ends with this name of a group, which can have a folder before it
@@ -127,15 +127,13 @@ void C4StartupGraphics::LoadScenePictures()
 	if (!group.Open(C4CFN_Mobile) || !group.LoadEntryString(SceneListFile, list)) return;
 	if (!fctScenePictures.Load(group, ScenePicturesFile, C4FCT_Full, C4FCT_Full, false, true)) return;
 
-	// Each line is the name of a round, and the number of the standard icon that its picture replaces
+	// Each line is the name of a round and the number of its picture. The first ones are the standard icons.
 	std::istringstream lines{list.getData()};
 	for (std::string line; std::getline(lines, line); )
 	{
 		std::istringstream words{line};
-		ScenePicture picture{{}, -1};
-		if (!(words >> picture.scenario) || picture.scenario.starts_with('#')) continue;
-		if (!(words >> picture.icon)) picture.icon = -1;
-		scenePictures.push_back(std::move(picture));
+		ScenePicture picture;
+		if (words >> picture.scenario >> picture.icon && !picture.scenario.starts_with('#')) scenePictures.push_back(std::move(picture));
 	}
 }
 
@@ -152,9 +150,9 @@ C4Facet C4StartupGraphics::GetScenePicture(const char *const scenarioFilename) c
 	if (!scenarioFilename) return {};
 	std::string name{scenarioFilename};
 	std::ranges::replace(name, '\\', '/');
-	for (std::size_t i{0}; i < scenePictures.size(); ++i)
+	for (const auto &[scenario, icon] : scenePictures)
 	{
-		if (EndsWithGroup(name, scenePictures[i].scenario)) return GetScenePicture(i);
+		if (EndsWithGroup(name, scenario)) return GetScenePicture(icon);
 	}
 	return {};
 }
@@ -172,13 +170,13 @@ bool C4StartupGraphics::LoadRoundPicture(C4FacetExSurface &target, const char *c
 		const bool isRound{EndsWithGroup(path, scenario)};
 		if (!isRound && !EndsWithGroup(path, folder)) continue;
 
-		// Worlds.c4f/Goldmine.c4s is in Worlds_Goldmine.jpg, and the folder itself in Worlds.jpg
+		// Worlds.c4f/Goldmine.c4s is in Worlds_Goldmine.jpg, and the folder itself in Worlds.jpg. Transparent ones are PNG files.
 		std::string picture{folder.substr(0, folder.rfind('.'))};
 		if (isRound) picture += '_' + scenario.substr(slash + 1, scenario.rfind('.') - slash - 1);
-		picture += ".jpg";
 		C4Group group, pictures;
-		return group.Open(C4CFN_Mobile) && pictures.OpenAsChild(&group, RoundPicturesGroup)
-			&& target.Load(pictures, picture.c_str(), C4FCT_Full, C4FCT_Full, false, true);
+		if (!group.Open(C4CFN_Mobile) || !pictures.OpenAsChild(&group, RoundPicturesGroup)) return false;
+		return target.Load(pictures, (picture + ".jpg").c_str(), C4FCT_Full, C4FCT_Full, false, true)
+			|| target.Load(pictures, (picture + ".png").c_str(), C4FCT_Full, C4FCT_Full, false, true);
 	}
 	return false;
 }
@@ -186,10 +184,7 @@ bool C4StartupGraphics::LoadRoundPicture(C4FacetExSurface &target, const char *c
 C4Facet C4StartupGraphics::GetScenarioIcon(int32_t icon) const
 {
 	if (!Inside<int32_t>(icon, 0, C4StartupScenSel_IconCount - 1)) icon = C4StartupScenSel_DefaultIcon_Scenario;
-	if (const auto it = std::ranges::find(scenePictures, icon, &ScenePicture::icon); it != scenePictures.end())
-	{
-		if (const C4Facet picture{GetScenePicture(static_cast<std::size_t>(it - scenePictures.begin()))}; picture.Surface) return picture;
-	}
+	if (const C4Facet picture{GetScenePicture(static_cast<std::size_t>(icon))}; picture.Surface) return picture;
 	return {fctScenSelIcons.Surface, fctScenSelIcons.X + icon * fctScenSelIcons.Wdt, fctScenSelIcons.Y, fctScenSelIcons.Wdt, fctScenSelIcons.Hgt};
 }
 

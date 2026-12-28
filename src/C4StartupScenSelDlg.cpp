@@ -523,7 +523,7 @@ bool C4ScenarioListLoader::Entry::Load(C4Group *pFromGrp, const StdStrBuf *psFil
 		}
 		// load any entryx-type-specific custom data (e.g. fallbacks for scenario title, and icon)
 		if (!LoadCustom(Group, fNameLoaded, fIconLoaded)) return false;
-		// The scene replaces the small icon. The number of the icon stays, because it determines the order.
+		// The sharp picture replaces the small icon. The number of the icon stays, because it determines the order.
 		if (const C4Facet scene{GetScenePicture()}; scene.Surface) fctIcon.Set(scene);
 		// store maker
 		sMaker.Copy(Group.GetMaker());
