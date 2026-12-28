@@ -117,7 +117,12 @@ def main() -> None:
             done.add(path.stem)
             print(f"Enlarging {name}", flush=True)
             with Image.open(path) as picture:
-                enlarge(picture.convert("RGB"), args.models).save(TARGET / f"{path.stem}.jpg", quality=90, subsampling=0, optimize=True)
+                picture = picture.convert("RGB")
+                if path.stem == "LoaderTank":
+                    # The original has a bright line at the right edge
+                    width, height = picture.size
+                    picture.paste(picture.crop((width - 3, 0, width - 2, height)).resize((2, height)), (width - 2, 0))
+                enlarge(picture, args.models).save(TARGET / f"{path.stem}.jpg", quality=90, subsampling=0, optimize=True)
     write_table(args.content)
 
 
