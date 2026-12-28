@@ -486,6 +486,8 @@ const IconSymbol icon_symbols[] =
 	{ C4GUI::Ico_Ex_RecordOff, StartupSymbol::Record, IconSymbol::Off },
 	{ C4GUI::Ico_Ex_FairCrew, StartupSymbol::Group, IconSymbol::On },
 	{ C4GUI::Ico_Ex_NormalCrew, StartupSymbol::Group, IconSymbol::Off },
+	{ C4GUI::Ico_Ex_FairCrewGray, StartupSymbol::Group, IconSymbol::On },
+	{ C4GUI::Ico_Ex_NormalCrewGray, StartupSymbol::Group, IconSymbol::Off },
 	{ C4GUI::Ico_Ex_InternetOn, StartupSymbol::Network, IconSymbol::On },
 	{ C4GUI::Ico_Ex_InternetOff, StartupSymbol::Network, IconSymbol::Off },
 	{ C4GUI::Ico_Ex_LeagueOn, StartupSymbol::League, IconSymbol::On },

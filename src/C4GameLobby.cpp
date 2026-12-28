@@ -217,9 +217,18 @@ MainDlg::MainDlg(bool fHost)
 	pGameOptionButtons = new C4GameOptionButtons(caBottom.GetCentered(caBottom.GetInnerWidth(), std::min<int32_t>(C4GUI_IconExHgt, caBottom.GetHeight())), true, fHost, true);
 
 	// players / ressources sidebar
+	const bool fHasTeams = Game.Teams.IsMultiTeams();
+	const bool fHasChat = C4ChatDlg::IsChatActive();
+	int32_t iBtnNum = 4 + fHasTeams + fHasChat;
+	const int32_t tabButtonsWdt{iBtnNum * (TabButtonSize + 2)};
+	// on small screens, wide enough for the title next to the buttons
+	const int32_t titleWdt{C4GUI::GetRes()->TextFont.GetTextWidth(LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYERS, 10, 10).c_str()) + 20};
+	iClientListWdt = std::max(iClientListWdt, std::min(tabButtonsWdt + titleWdt + 2 * iIndentX3, GetClientRect().Wdt / 2));
 	C4GUI::ComponentAligner caRight(caMain.GetFromRight(iClientListWdt), iIndentX3, iIndentY4);
 	pRightTabLbl = new C4GUI::WoodenLabel("", caRight.GetFromTop(TabButtonSize + 4), C4GUI_CaptionFontClr, &C4GUI::GetRes()->TextFont, ALeft);
 	pRightTabLbl->SetUnderlined(false);
+	pRightTabLbl->SetRightIndent(tabButtonsWdt + 2);
+	pRightTabLbl->SetAutoScrollTime(2000);
 	caRight.ExpandTop(iIndentY4 * 2 + 1); // undo margin, so client list is located directly under label
 	pRightTab = new C4GUI::Tabular(caRight.GetAll(), C4GUI::Tabular::tbNone);
 	C4GUI::Tabular::Sheet *pPlayerSheet = pRightTab->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYERS, -1, -1).c_str());
@@ -239,6 +248,7 @@ MainDlg::MainDlg(bool fHost)
 	}
 
 	pResList = new C4Network2ResDlg(resDlgBounds, false);
+	pResList->SetDecoration(false, nullptr, true);
 	pResSheet->AddElement(pResList);
 
 	if (!Config.General.Preloading)
@@ -250,15 +260,13 @@ MainDlg::MainDlg(bool fHost)
 	}
 
 	pOptionsList = new C4GameOptionsList(pResSheet->GetContainedClientRect(), false, false);
+	pOptionsList->SetDecoration(false, nullptr, true);
 	pOptionsSheet->AddElement(pOptionsList);
 	pScenarioInfo = new ScenDesc(pResSheet->GetContainedClientRect(), false);
 	pScenarioSheet->AddElement(pScenarioInfo);
 	pRightTabLbl->SetContextHandler(new C4GUI::CBContextHandler<C4GameLobby::MainDlg>(this, &MainDlg::OnRightTabContext));
 	pRightTabLbl->SetClickFocusControl(pPlayerList);
 
-	bool fHasTeams = Game.Teams.IsMultiTeams();
-	bool fHasChat = C4ChatDlg::IsChatActive();
-	int32_t iBtnNum = 4 + fHasTeams + fHasChat;
 	if (fHasTeams)
 		btnTeams = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Team, pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pPlayerSheet->GetHotkey(), &MainDlg::OnTabTeams);
 	btnPlayers   = new C4GUI::CallbackButton<MainDlg, C4GUI::IconButton>(C4GUI::Ico_Player,   pRightTabLbl->GetToprightCornerRect(TabButtonSize, TabButtonSize, 2, 2, --iBtnNum), pPlayerSheet->GetHotkey(),  &MainDlg::OnTabPlayers);
