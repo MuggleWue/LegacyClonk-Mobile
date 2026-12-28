@@ -270,7 +270,7 @@ C4MCOverlay::C4MCOverlay(C4MCNode *pOwner, C4MCOverlay &rTemplate, bool fClone) 
 	RX = rTemplate.RX; RY = rTemplate.RY; RWdt = rTemplate.RWdt; RHgt = rTemplate.RHgt;
 	OffX = rTemplate.OffX; OffY = rTemplate.OffY; ROffX = rTemplate.ROffX; ROffY = rTemplate.ROffY;
 	Material = rTemplate.Material;
-	SCopy(rTemplate.Texture, Texture, C4MaxName);
+	SCopy(rTemplate.Texture, Texture, C4M_MaxName);
 	Algorithm = rTemplate.Algorithm;
 	Sub = rTemplate.Sub;
 	ZoomX = rTemplate.ZoomX; ZoomY = rTemplate.ZoomY;
@@ -348,7 +348,7 @@ bool C4MCOverlay::SetField(C4MCParser *pParser, const char *szField, const char 
 				if (!MapCreator->TexMap->CheckTexture(StrPar))
 					throw C4MCParserErr(pParser, C4MCErr_TexNotFound, StrPar);
 				// store
-				SCopy(StrPar, this->*(pAttr->texture), C4MaxName);
+				SCopy(StrPar, this->*(pAttr->texture), C4M_MaxName);
 				break;
 			case C4MCV_Algorithm:
 				// get algo
@@ -469,7 +469,8 @@ bool C4MCOverlay::CheckMask(int32_t iX, int32_t iY)
 					dX += Sin(((dX / 7 + itofix(Seed2) / ZoomX + dY) / j + d) * Rad2Grad) * j / 2;
 					dY += Cos(((dY / 7 + itofix(Seed2) / ZoomY + dX) / j - d) * Rad2Grad) * j / 2;
 				}
-				Seed2 = (Seed * (Seed2 << 3) + 0x4465) & 0xffff;
+				// (unsigned, because overflows have to wrap around)
+				Seed2 = (static_cast<uint32_t>(Seed) * (static_cast<uint32_t>(Seed2) << 3) + 0x4465) & 0xffff;
 			}
 			j += 3;
 		}
@@ -998,7 +999,7 @@ void C4MCParser::ParseTo(C4MCNode *pToNode)
 	C4MCNode *pNewNode = nullptr; // new node
 	bool Done = false; // finished?
 	C4MCNodeType LastOperand; // last first operand of operator
-	char FieldName[C4MaxName]; // buffer for current field to access
+	char FieldName[C4MaxName + 1]; // buffer for current field to access
 	C4MCNode *pCpyNode; // node to copy from
 	// current state
 	enum ParseState
@@ -1131,6 +1132,11 @@ void C4MCParser::ParseTo(C4MCNode *pToNode)
 				pCpyNode = pToNode->GetNodeByName(CurrTokenIdtf);
 				if (!pCpyNode)
 					throw C4MCParserErr(this, C4MCErr_UnknownObj, +CurrTokenIdtf);
+				// a node can't contain itself
+				for (const C4MCNode *node{pToNode}; node; node = node->Owner)
+				{
+					if (node == pCpyNode) throw C4MCParserErr(this, C4MCErr_ReinstSelf, +CurrTokenIdtf);
+				}
 				// create the copy
 				switch (pCpyNode->Type())
 				{
@@ -1363,7 +1369,9 @@ bool AlgoSolid(C4MCOverlay *pOvrl, int32_t iX, int32_t iY)
 bool AlgoRandom(C4MCOverlay *pOvrl, int32_t iX, int32_t iY)
 {
 	// totally random
-	return !((((s ^ (iX << 2) ^ (iY << 5)) ^ ((s >> 16) + 1 + iX + (iY << 2))) / 17) % (a.Evaluate(C4MC_SizeRes) + 2));
+	const int32_t divisor{a.Evaluate(C4MC_SizeRes) + 2};
+	if (!divisor) return false;
+	return !((((s ^ (iX << 2) ^ (iY << 5)) ^ ((s >> 16) + 1 + iX + (iY << 2))) / 17) % divisor);
 }
 
 bool AlgoChecker(C4MCOverlay *pOvrl, int32_t iX, int32_t iY)
@@ -1449,7 +1457,8 @@ bool AlgoMandel(C4MCOverlay *pOvrl, int32_t iX, int32_t iY)
 
 bool AlgoGradient(C4MCOverlay *pOvrl, int32_t iX, int32_t iY)
 {
-	return (abs((iX ^ (iY * 3)) * 2531011L) % 214013L) % z > iX / pOvrl->Wdt;
+	// 64 bit on all devices: long has only 32 bits on some, which would create different maps
+	return (std::abs((iX ^ (iY * 3)) * std::int64_t{2531011}) % 214013) % z > iX / pOvrl->Wdt;
 }
 
 bool AlgoScript(C4MCOverlay *pOvrl, int32_t iX, int32_t iY)

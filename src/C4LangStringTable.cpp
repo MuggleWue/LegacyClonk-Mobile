@@ -76,7 +76,12 @@ void C4LangStringTable::ReplaceStrings(const StdStrBuf &rBuf, StdStrBuf &rTarget
 		// Get name
 		char szStringName[C4MaxName + 1];
 		SCopyUntil(pPos, szStringName, '$', C4MaxName); pPos += SLen(szStringName) + 1;
-		if (*(pPos - 1) != '$') continue;
+		if (*(pPos - 1) != '$')
+		{
+			// end of script reached without terminating character?
+			if (!*(pPos - 1)) break;
+			continue;
+		}
 		// valid?
 		const char *pPos2 = szStringName;
 		while (*pPos2)

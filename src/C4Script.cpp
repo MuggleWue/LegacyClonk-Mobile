@@ -38,7 +38,9 @@
 #include <C4SoundSystem.h>
 
 #include <array>
+#include <charconv>
 #include <cinttypes>
+#include <cstring>
 #include <numbers>
 #include <optional>
 #include <type_traits>
@@ -86,6 +88,37 @@ inline C4String *String(StdStrBuf &&str)
 	return str ? new C4String(std::forward<StdStrBuf>(str), &Game.ScriptEngine.Strings) : nullptr;
 }
 
+// Formats a single value. Invalid format strings of a script must not end the game.
+template<typename... Args>
+static std::string FormatScriptField(C4AulContext *const cthr, const char *const format, const Args &...args)
+{
+	// limit width and precision, as they determine how much memory is needed
+	static constexpr int MaxFieldWidth{65536};
+	for (const char *pos{format}; *pos; )
+	{
+		if (!Inside(*pos, '0', '9'))
+		{
+			++pos;
+			continue;
+		}
+		int width{0};
+		const auto [end, error] = std::from_chars(pos, pos + std::strlen(pos), width);
+		if (error != std::errc{} || width > MaxFieldWidth)
+		{
+			throw C4AulExecError(cthr->Obj, std::format("invalid format \"{}\"", format));
+		}
+		pos = end;
+	}
+	try
+	{
+		return fmt::sprintf(format, args...);
+	}
+	catch (const fmt::format_error &e)
+	{
+		throw C4AulExecError(cthr->Obj, std::format("invalid format \"{}\": {}", format, e.what()));
+	}
+}
+
 static std::string FnStringFormat(C4AulContext *cthr, const char *szFormatPar, C4Value *Par0 = nullptr, C4Value *Par1 = nullptr, C4Value *Par2 = nullptr, C4Value *Par3 = nullptr,
 	C4Value *Par4 = nullptr, C4Value *Par5 = nullptr, C4Value *Par6 = nullptr, C4Value *Par7 = nullptr, C4Value *Par8 = nullptr, C4Value *Par9 = nullptr)
 {
@@ -118,7 +151,7 @@ static std::string FnStringFormat(C4AulContext *cthr, const char *szFormatPar, C
 			case 'd': case 'x': case 'X': case 'c':
 			{
 				if (!Par[cPar]) throw C4AulExecError(cthr->Obj, "format placeholder without parameter");
-				stringBuf += fmt::sprintf(szField, Par[cPar++]->getInt());
+				stringBuf += FormatScriptField(cthr, szField, Par[cPar++]->getInt());
 				cpFormat += SLen(szField);
 				break;
 			}
@@ -158,7 +191,7 @@ static std::string FnStringFormat(C4AulContext *cthr, const char *szFormatPar, C
 					if (!pStr) throw C4AulExecError(cthr->Obj, "string format placeholder without string");
 					szStr = pStr->Data.getData();
 				}
-				stringBuf += fmt::sprintf(szField, szStr);
+				stringBuf += FormatScriptField(cthr, szField, szStr);
 				cpFormat += SLen(szField);
 				break;
 			}
@@ -1575,10 +1608,9 @@ static bool FnAddMenuItem(C4AulContext *cthr, C4String *szCaption, C4String *szC
 		const char *sep = strstr(s, "%s");
 		if (sep)
 		{
-			strncpy(caption, s, std::min<intptr_t>(sep - s, 256));
-			caption[std::min<intptr_t>(sep - s, 256)] = 0;
-			strncat(caption, pDef->GetName(), 256);
-			strncat(caption, sep + 2, 256);
+			SCopy(s, caption, std::min<size_t>(sep - s, 256));
+			SAppend(pDef->GetName(), caption, 256);
+			SAppend(sep + 2, caption, 256);
 		}
 		else
 		{
@@ -1644,8 +1676,15 @@ static bool FnAddMenuItem(C4AulContext *cthr, C4String *szCaption, C4String *szC
 		if (pFound != nullptr)
 			*(pFound - 1) = 's';
 		// Compose left-click command
-		command = fmt::sprintf(dummy, parameter, 0);
-		command2 = fmt::sprintf(dummy, parameter, 1);
+		try
+		{
+			command = fmt::sprintf(dummy, parameter, 0);
+			command2 = fmt::sprintf(dummy, parameter, 1);
+		}
+		catch (const fmt::format_error &e)
+		{
+			throw C4AulExecError(cthr->Obj, std::format("invalid menu command \"{}\": {}", +dummy, e.what()));
+		}
 	}
 
 	// Old style: function name with id and parameter
@@ -2477,6 +2516,7 @@ static bool FnGainMissionAccess(C4AulContext *cthr, C4String *szPassword)
 
 static void FnLog(C4AulContext *cthr, C4String *szMessage, C4Value iPar0, C4Value iPar1, C4Value iPar2, C4Value iPar3, C4Value iPar4, C4Value iPar5, C4Value iPar6, C4Value iPar7, C4Value iPar8)
 {
+	const C4LogOnScreen onScreen; // rounds tell the players what happens
 	LogNTr(FnStringFormat(cthr, FnStringPar(szMessage), &iPar0, &iPar1, &iPar2, &iPar3, &iPar4, &iPar5, &iPar6, &iPar7, &iPar8));
 }
 
@@ -3342,13 +3382,14 @@ static C4ValueInt FnMul(C4AulContext *cthr, C4ValueInt iVal1, C4ValueInt iVal2)
 static C4ValueInt FnDiv(C4AulContext *cthr, C4ValueInt iVal1, C4ValueInt iVal2)
 {
 	if (!iVal2) return 0;
-	return (iVal1 / iVal2);
+	// (64 bit, because the quotient of the smallest integer and -1 doesn't fit into an integer)
+	return static_cast<C4ValueInt>(static_cast<std::int64_t>(iVal1) / iVal2);
 }
 
 static C4ValueInt FnMod(C4AulContext *cthr, C4ValueInt iVal1, C4ValueInt iVal2)
 {
 	if (!iVal2) return 0;
-	return (iVal1 % iVal2);
+	return static_cast<C4ValueInt>(static_cast<std::int64_t>(iVal1) % iVal2);
 }
 
 static C4ValueInt FnPow(C4AulContext *cthr, C4ValueInt iVal1, C4ValueInt iVal2)

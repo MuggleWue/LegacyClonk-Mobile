@@ -148,6 +148,98 @@ namespace
 	}
 }
 
+#ifndef _WIN32
+namespace
+{
+	struct IFAddrs
+	{
+		ifaddrs *addrs;
+
+		IFAddrs()
+		{
+			if (::getifaddrs(&addrs) != 0) addrs = nullptr;
+		}
+
+		~IFAddrs() { if (addrs) ::freeifaddrs(addrs); }
+
+		IFAddrs(const IFAddrs &) = delete;
+		IFAddrs &operator=(const IFAddrs &) = delete;
+
+		explicit operator bool() const { return addrs != nullptr; }
+	};
+
+	// Whether this is the IPv4 address of a network with broadcasts, like Wi-Fi.
+	bool IsBroadcastInterface(const ifaddrs &addr)
+	{
+		constexpr unsigned int need{IFF_UP | IFF_RUNNING | IFF_BROADCAST};
+		return addr.ifa_addr && addr.ifa_addr->sa_family == AF_INET && (addr.ifa_flags & need) == need;
+	}
+}
+#endif
+
+std::vector<C4Network2HostAddress> C4NetIO::GetBroadcastAddresses()
+{
+	std::vector<C4Network2HostAddress> result;
+
+#ifndef _WIN32
+	if (const IFAddrs ifa{})
+	{
+		for (const auto *addr = ifa.addrs; addr; addr = addr->ifa_next)
+		{
+			// (null for networks without broadcast address)
+			if (!IsBroadcastInterface(*addr) || !addr->ifa_broadaddr) continue;
+
+			const C4Network2HostAddress host{addr->ifa_broadaddr};
+			if (!host.IsNull() && std::find(result.cbegin(), result.cend(), host) == result.cend())
+			{
+				result.push_back(host);
+			}
+		}
+	}
+#endif
+
+	return result;
+}
+
+std::vector<C4Network2HostAddress> C4NetIO::GetNeighborAddresses(const std::uint32_t ownAddress, std::uint32_t netmask)
+{
+	std::vector<C4Network2HostAddress> result;
+	if (~netmask >= 1024) netmask = 0xffffff00;
+
+	const std::uint32_t network{ownAddress & netmask}, broadcast{network | ~netmask};
+	// (networks of one or two addresses have neither network nor broadcast address)
+	if (broadcast - network < 3) return result;
+
+	for (std::uint32_t address{network + 1}; address != broadcast; ++address)
+	{
+		if (address != ownAddress) result.emplace_back(htonl(address));
+	}
+
+	return result;
+}
+
+std::vector<C4Network2HostAddress> C4NetIO::GetNeighborAddresses()
+{
+	std::vector<C4Network2HostAddress> result;
+
+#ifndef _WIN32
+	if (const IFAddrs ifa{})
+	{
+		for (const auto *addr = ifa.addrs; addr; addr = addr->ifa_next)
+		{
+			if (!IsBroadcastInterface(*addr) || !addr->ifa_netmask) continue;
+
+			const auto neighbors = GetNeighborAddresses(
+				ntohl(reinterpret_cast<const sockaddr_in *>(addr->ifa_addr)->sin_addr.s_addr),
+				ntohl(reinterpret_cast<const sockaddr_in *>(addr->ifa_netmask)->sin_addr.s_addr));
+			result.insert(result.end(), neighbors.cbegin(), neighbors.cend());
+		}
+	}
+#endif
+
+	return result;
+}
+
 std::vector<C4Network2HostAddress> C4NetIO::GetLocalAddresses(bool unsorted)
 {
 	std::vector<C4Network2HostAddress> result;
@@ -186,20 +278,6 @@ std::vector<C4Network2HostAddress> C4NetIO::GetLocalAddresses(bool unsorted)
 		have_ipv6 = result.size() > 0;
 	}
 #endif
-
-	struct IFAddrs
-	{
-		ifaddrs *addrs;
-
-		IFAddrs()
-		{
-			if (::getifaddrs(&addrs) != 0) addrs = nullptr;
-		}
-
-		~IFAddrs() { if (addrs) ::freeifaddrs(addrs); }
-
-		explicit operator bool() const { return addrs != nullptr; }
-	};
 
 	if (const IFAddrs ifa{})
 	{
@@ -973,7 +1051,7 @@ void C4NetIOTCP::PackPacket(const C4NetIOPacket &rPacket, StdBuf &rOutBuf)
 
 	// write packet at end of outgoing buffer
 	*rOutBuf.getMPtr<uint8_t>(iPos) = cFirstByte; iPos += sizeof(uint8_t);
-	*rOutBuf.getMPtr<uint32_t>(iPos) = iSize; iPos += sizeof(uint32_t);
+	memcpy(rOutBuf.getMPtr<uint8_t>(iPos), &iSize, sizeof(iSize)); iPos += sizeof(uint32_t);
 	rOutBuf.Write(rPacket, iPos);
 }
 
@@ -989,8 +1067,14 @@ size_t C4NetIOTCP::UnpackPacket(const StdBuf &IBuf, const C4NetIO::addr_t &addr)
 	uint32_t iPacketSize;
 	if (iPos + sizeof(uint32_t) > IBuf.getSize())
 		return 0;
-	iPacketSize = *IBuf.getPtr<uint32_t>(iPos);
+	memcpy(&iPacketSize, IBuf.getPtr<uint8_t>(iPos), sizeof(iPacketSize));
 	iPos += sizeof(uint32_t);
+	// the size is set by the peer - don't let it reserve arbitrary amounts of memory
+	if (iPacketSize > MaxPacketSize)
+	{
+		Close(addr);
+		return IBuf.getSize();
+	}
 	// packet incomplete?
 	if (iPos + iPacketSize < iPos || iPos + iPacketSize > IBuf.getSize())
 		return 0;
@@ -1192,6 +1276,15 @@ bool C4NetIOSimpleUDP::Init(uint16_t inPort)
 		SetError("could not set reuse options", true);
 		return false;
 	}
+
+#ifdef __APPLE__
+	// Here, only this option allows a second socket on the same port
+	if (fAllowReUse && ::setsockopt(sock, SOL_SOCKET, SO_REUSEPORT, reinterpret_cast<char *>(&fAllowReUse), sizeof(fAllowReUse)) == SOCKET_ERROR)
+	{
+		SetError("could not set reuse options", true);
+		return false;
+	}
+#endif
 
 	// bind socket
 	iPort = inPort;
@@ -1474,6 +1567,17 @@ bool C4NetIOSimpleUDP::SetMCLoopback(int fLoopback)
 	if (getsockopt(sock, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, reinterpret_cast<char *>(&fLoopback), &iSize) == SOCKET_ERROR)
 		return false;
 	fMCLoopback = !!fLoopback;
+	return true;
+}
+
+bool C4NetIOSimpleUDP::AllowBroadcast()
+{
+	constexpr int allow{1};
+	if (::setsockopt(sock, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char *>(&allow), sizeof(allow)) == SOCKET_ERROR)
+	{
+		SetError("could not allow broadcasts", true);
+		return false;
+	}
 	return true;
 }
 
@@ -2061,6 +2165,8 @@ void C4NetIOUDP::OnPacket(const C4NetIOPacket &Packet, C4NetIO *pNetIO)
 		// address add?
 		if (Packet.getStatus() == IPID_AddAddr)
 		{
+			// check size
+			if (Packet.getSize() < sizeof(AddAddrPacket)) return;
 			OnAddAddress(Packet.getAddr(), *Packet.getPtr<AddAddrPacket>()); return;
 		}
 
@@ -2103,7 +2209,8 @@ void C4NetIOUDP::OnAddAddress(const addr_t &FromAddr, const AddAddrPacket &Packe
 	pPeer->SetAltAddr(Packet.NewAddr);
 	// Close superflous connection
 	// (this will generate a close-packet, which will be ignored by the peer)
-	pPeer2->Close("address equivalence detected");
+	if (pPeer2)
+		pPeer2->Close("address equivalence detected");
 }
 
 // * C4NetIOUDP::Packet
@@ -2179,6 +2286,8 @@ bool C4NetIOUDP::Packet::AddFragment(const C4NetIOPacket &Packet, const C4NetIO:
 	bool fFirstFragment = Empty();
 	if (fFirstFragment)
 	{
+		// the size is set by the peer - don't let it reserve arbitrary amounts of memory
+		if (pHdr->Size > C4NetIO::MaxPacketSize) return false;
 		// init
 		iNr = pHdr->FNr;
 		Data.New(pHdr->Size); Data.SetAddr(addr);
@@ -2407,14 +2516,13 @@ bool C4NetIOUDP::Peer::Check(bool fForceCheck)
 	// check if we have something to ask for
 	const unsigned int iMaxAskCnt = 10;
 	unsigned int i, iAskList[iMaxAskCnt], iAskCnt = 0, iMCAskCnt = 0;
-	for (i = iStartAt; i < iRIPacketCounter; i++)
+	// (stop once the list is full: The counters are set by the peer and can be arbitrarily high)
+	for (i = iStartAt; i < iRIPacketCounter && iAskCnt < iMaxAskCnt; i++)
 		if (!IPackets.FragmentPresent(i))
-			if (iAskCnt < iMaxAskCnt)
-				iLastPacketAsked = iAskList[iAskCnt++] = i;
-	for (i = iStartAtMC; i < iRIMCPacketCounter; i++)
+			iLastPacketAsked = iAskList[iAskCnt++] = i;
+	for (i = iStartAtMC; i < iRIMCPacketCounter && iAskCnt + iMCAskCnt < iMaxAskCnt; i++)
 		if (!IMCPackets.FragmentPresent(i))
-			if (iAskCnt + iMCAskCnt < iMaxAskCnt)
-				iLastMCPacketAsked = iAskList[iAskCnt + iMCAskCnt++] = i;
+			iLastMCPacketAsked = iAskList[iAskCnt + iMCAskCnt++] = i;
 	int iEAskCnt = iAskCnt + iMCAskCnt;
 	// no re-check limit? set it
 	if (!fNoReCheck)
@@ -2434,7 +2542,8 @@ void C4NetIOUDP::Peer::OnRecv(const C4NetIOPacket &rPacket) // (mt-safe)
 	const PacketHdr *pHdr = rPacket.getPtr<PacketHdr>();
 	bool fBroadcasted = !!(pHdr->StatusByte & 0x80);
 	// save packet nr
-	(fBroadcasted ? iRIMCPacketCounter : iRIPacketCounter) = std::max<unsigned int>((fBroadcasted ? iRIMCPacketCounter : iRIPacketCounter), pHdr->Nr);
+	const unsigned int packetNr{pHdr->Nr}; // (copy, because the header may be unaligned)
+	(fBroadcasted ? iRIMCPacketCounter : iRIPacketCounter) = std::max<unsigned int>((fBroadcasted ? iRIMCPacketCounter : iRIPacketCounter), packetNr);
 #ifdef C4NETIOUDP_OPT_RECV_CHECK_IMMEDIATE
 	// do check
 	if (eStatus == CS_Works)
@@ -2588,7 +2697,7 @@ void C4NetIOUDP::Peer::OnRecv(const C4NetIOPacket &rPacket) // (mt-safe)
 		if (rPacket.getSize() < sizeof(CheckPacketHdr)) break;
 		const CheckPacketHdr *pPkt = rPacket.getPtr<CheckPacketHdr>();
 		// check packet size
-		if (rPacket.getSize() < sizeof(CheckPacketHdr) + (pPkt->AskCount + pPkt->MCAskCount) * sizeof(int)) break;
+		if ((rPacket.getSize() - sizeof(CheckPacketHdr)) / sizeof(int) < uint64_t{pPkt->AskCount} + pPkt->MCAskCount) break;
 		// clear all acknowledged packets
 		CStdLock OutLock(&OutCSec);
 		OPackets.ClearPackets(pPkt->AckNr);

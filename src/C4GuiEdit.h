@@ -88,6 +88,7 @@ protected:
 	virtual void MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, uint32_t dwKeyParam) override; // input: mouse movement or buttons
 	virtual void DoDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam) override; // dragging: allow text selection outside the component
 	virtual bool IsFocusOnClick() override { return true; } // edit fields do get focus on click
+	void ShowKeyboard(); // of the system, for this text
 	virtual void OnGetFocus(bool fByMouse) override; // edit control gets focus
 	virtual void OnLooseFocus() override; // edit control looses focus
 

@@ -18,6 +18,7 @@
 /* Main class to run the game */
 
 #include <C4Game.h>
+#include "C4Moderation.h"
 #include <C4Version.h>
 #include <C4Network2Reference.h>
 
@@ -250,6 +251,8 @@ bool C4Game::OpenScenario()
 	Title.LoadEx(LoadResStr(C4ResStrTableKey::IDS_CNS_TITLE), ScenarioFile, C4CFN_Title, Config.General.LanguageEx);
 	if (!Title.GetLanguageString(Config.General.LanguageEx, Parameters.ScenarioTitle))
 		Parameters.ScenarioTitle.CopyValidated(C4S.Head.Title);
+	// (the host may have written it)
+	Parameters.ScenarioTitle.CopyValidated(C4Moderation::GameName(Parameters.ScenarioTitle.getData()).c_str());
 
 	// Load Strings (since kept objects aren't denumerated in sect-load, no problems should occur...)
 	if (ScenarioFile.FindEntry(C4CFN_Strings))
@@ -827,12 +830,10 @@ void C4Game::InitFullscreenComponents(bool fRunning)
 	{
 		// running game: Message board upper board and viewports
 		C4Facet cgo2;
-		cgo2.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, C4UpperBoard::Height());
+		cgo2.Set(Application.DDraw->lpBack, 0, 0, Config.Graphics.ResX, Config.Graphics.ResY);
 
-		C4Facet cgo;
-		cgo.Set(Application.DDraw->lpBack, 0, Config.Graphics.ResY - GraphicsResource.FontRegular.GetLineHeight(),
-			Config.Graphics.ResX, GraphicsResource.FontRegular.GetLineHeight());
-		GraphicsSystem.UpperBoard.Init(cgo2, cgo);
+		C4Facet cgo{cgo2};
+		GraphicsSystem.UpperBoard.Init(cgo2);
 		GraphicsSystem.MessageBoard.Init(cgo, false);
 
 		GraphicsSystem.RecalculateViewports();
@@ -1654,6 +1655,7 @@ void C4Game::Sec1Timer()
 	// updates the game clock
 	if (TimeGo) { Time++; TimeGo = false; }
 	FPS = cFPS; cFPS = 0;
+	PerformanceMonitor.OnSec1Timer();
 }
 
 void C4Game::Default()
@@ -3298,6 +3300,7 @@ bool C4Game::InitSystem()
 	if (!GraphicsResource.RegisterGlobalGraphics()) return false;
 	// load font list
 #ifndef USE_CONSOLE
+	if (C4Group mobileGroup; mobileGroup.Open(C4CFN_Mobile)) FontLoader.LoadDefs(mobileGroup, Config);
 	if (!FontLoader.LoadDefs(Application.SystemGroup, Config))
 	{
 		LogFatal(C4ResStrTableKey::IDS_ERR_FONTDEFS); return false;

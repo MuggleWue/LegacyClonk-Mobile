@@ -5,10 +5,25 @@
 LegacyClonk Mobile brings [LegacyClonk](https://github.com/legacyclonk/LegacyClonk) to phones and tablets.
 LegacyClonk is a fan project based on Clonk Rage and stays compatible with existing Clonk Rage content.
 
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home.jpg" alt="Home screen with large cards for playing, learning, network games and help"><br>Home screen</td>
+<td width="50%"><img src="docs/screenshots/play.jpg" alt="List of scenario folders with a title picture and a description"><br>Choosing a round</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/game.jpg" alt="A Clonk in a landscape, with the display for touchscreens"><br>In the game</td>
+<td width="50%"><img src="docs/screenshots/help.jpg" alt="Help page that shows a gesture"><br>Help with animated scenes</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/player.jpg" alt="Dialog with name, color and picture of a new player"><br>New player with an own picture</td>
+<td width="50%"><img src="docs/screenshots/settings.jpg" alt="Settings with switches"><br>Settings</td>
+</tr>
+</table>
+
 ## Platforms
 
-LegacyClonk Mobile is made for **Android**, **iOS/iPadOS** and **Sailfish OS**.
-The apps are still being built, so there is nothing to download yet.
+LegacyClonk Mobile is made for **Android** (9 or newer), **iOS/iPadOS** (16.3 or newer) and **Sailfish OS** (5.1 or newer).
+There is no release yet. How to build the apps is described in [docs/apps.md](docs/apps.md).
 
 There are no versions for Windows, Linux or macOS, and no editor.
 If you want to play on a computer, use [LegacyClonk](https://clonkspot.org/lc-en) itself.
@@ -21,7 +36,47 @@ The engine can still be built on Linux and macOS, but only to develop and test i
 | `clonk` with `-DUSE_CONSOLE=ON`, the dedicated server without graphics | yes | yes |
 | `c4group`, which packs the game data | yes | yes |
 
-These builds are not published. The CI (`.github/workflows/ci.yml`) builds them for every pull request and starts the server.
+These builds are not published. The CI (`.github/workflows/ci.yml`) builds them and the apps for every pull request and starts the server.
+
+## Controls
+
+The left side of the screen moves the Clonk: put a thumb on it and drag. The right side is for actions: tap, hold and swipe to use, dig and throw.
+The buttons at the bottom right show what the Clonk can do at the moment. The round "Practise touch controls" explains everything step by step, and Help shows each gesture in an animated scene.
+Keyboard, mouse and gamepad work as well.
+
+The help is in `planet/Mobile.c4g`. `tools/help/update_help.py` creates its pages about animals, structures and items from the game content, and `tools/help/record_gestures.py` records the scenes.
+
+## Players
+
+Players can have their own picture: tap Players > New (or Properties) > Change picture, choose a photo, then move it with one finger and zoom with two.
+Android and iOS show their own photo picker, so the app needs no permission and only gets the chosen photo. Sailfish OS lists the folders Pictures and Downloads (`src/C4ImagePicker.h`, `src/C4StartupPortraitDlg.h`).
+
+## Network games
+
+### Playing in the same Wi-Fi
+
+Devices in the same Wi-Fi or local network can play together, also without internet: one player chooses Network > Wi-Fi game, the others see the game under Network and join it.
+Android, iPhone, iPad and Sailfish OS can play together. All devices need the same engine version (the one with four numbers); games of other versions are listed, but cannot be joined.
+LegacyClonk on a computer can take part, too, if its engine version is the same.
+
+If no game is found, check that the devices are not in a guest network and that a firewall does not block UDP port 11114 (search) and the ports 11111 to 11113 (game). The ports can be changed in Options > Network.
+iPhone and iPad ask once whether the app may find devices on the local network. This can be changed later in the settings of the system under Privacy & Security > Local Network.
+
+Games on the internet, the league and the public chat are only available on Android and Sailfish OS. The app for iPhone and iPad plays in the local network only and contacts no servers.
+
+### Safety
+
+The connection is not encrypted: others in the same network can read chat messages and the password of a game. Do not use a password that you also use elsewhere.
+
+Offensive words in the chat, in names and in game titles are replaced by asterisks (German and English word list in `src/C4WordFilter.cpp`).
+Players can be blocked and reported: hold the finger on their name in the lobby, or use the buttons in the network list during the game. Blocked players stay blocked in later games. Their messages and games are hidden, and they cannot join games of the player who has blocked them. Options > Network shows the list.
+To recognize them, each app gives itself a random number that it shows to the other devices.
+A report opens the mail app with a prepared message to the publisher, as there is no server for it.
+Games on the internet are listed and published only after the player has agreed to a few rules. `src/C4Moderation.h` is the place to start in the code.
+
+On iOS and macOS, the checksums come from Apple's CommonCrypto, so that the app contains no encryption of its own.
+
+New texts belong in `planet/Mobile.c4g`. `planet/System.c4g` has to stay the same as in LegacyClonk, because only devices with the same content can play together.
 
 ## Test build
 
@@ -38,6 +93,9 @@ cmake --build build
 
 Add `-DUSE_CONSOLE=ON` to the first command for the dedicated server.
 
+Add `-DUSE_TESTS=ON` to build the tests, too, and run them with `ctest --test-dir build`.
+Together with `-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined` they also find reads and writes outside of buffers, for example with damaged game files.
+
 ### macOS
 ```bash
 export LLVM_PREFIX="$(brew --prefix llvm@22)"
@@ -51,18 +109,13 @@ The engine needs its game data next to it. Create a folder outside of the reposi
 
 ```bash
 mkdir ~/clonk
-ln -s "$PWD/build/clonk" "$PWD/planet/Graphics.c4g" "$PWD/planet/System.c4g" ~/clonk
+ln -s "$PWD/build/clonk" "$PWD/planet/Graphics.c4g" "$PWD/planet/Mobile.c4g" "$PWD/planet/System.c4g" ~/clonk
 ```
 
 Scenarios and objects are in the [content repository](https://github.com/legacyclonk/content). Extract `lc_content.zip` from its [latest release](https://github.com/legacyclonk/content/releases/latest) into the same folder.
-Then start `./clonk` there. To stop the dedicated server, type `/quit`.
+Then start `./clonk` there. [docs/apps.md](docs/apps.md) shows how to try the touchscreen controls with the mouse. To stop the dedicated server, type `/quit`.
 
 Remark: In order to join network games with other players (who use release binaries) your `System.c4g` needs to match the one from the host. It can be obtained from [Releases](https://github.com/legacyclonk/LegacyClonk/releases/latest).
-
-## Music and sounds
-
-The apps play music and sounds with SDL2_mixer. On iOS they follow the silent mode and leave the music of other apps alone, on Sailfish OS the volume keys control them, and in the background they pause.
-MIDI music of the game content is replaced by recordings when an app is packed, see [tools/music](tools/music/README.md).
 
 ## App icon
 
@@ -74,6 +127,15 @@ The icons are in `android/app/src/main/res` (Android), `ios/Assets.xcassets` (iP
 The themed icon of Android 13 and later is drawn by hand in `drawable/ic_launcher_monochrome.xml`.
 
 The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.c4g`, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to the icon as well.
+
+## Releases
+
+The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).
+
+## Music and sounds
+
+The apps play music and sounds with SDL2_mixer. On iOS they follow the silent mode and leave the music of other apps alone, on Sailfish OS the volume keys control them, and in the background they pause.
+MIDI music of the game content is replaced by recordings when an app is packed, see [tools/music](tools/music/README.md).
 
 ## Support page and privacy policy
 

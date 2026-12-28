@@ -64,6 +64,7 @@
 #define C4MCErr_AlgoNotFound      "algorithm '{}' not found"
 #define C4MCErr_SFuncNotFound     "script func '{}' not found in scenario script"
 #define C4MCErr_PointOnlyOvl      "point only allowed in overlays"
+#define C4MCErr_ReinstSelf        "'{}' can't contain itself"
 
 // predef
 class C4MCCallbackArray;
@@ -78,7 +79,7 @@ class C4MCParser;
 
 struct C4MCAlgorithm
 {
-	char Identifier[C4MaxName];
+	char Identifier[C4MaxName + 1];
 	bool(*Function)(C4MCOverlay *, int32_t, int32_t);
 };
 
@@ -153,7 +154,7 @@ class C4MCNode
 public:
 	C4MCNode *Owner, *Child0, *ChildL, *Prev, *Next; // tree structure
 	C4MapCreatorS2 *MapCreator; // owning map creator
-	char Name[C4MaxName]; // name, if named
+	char Name[C4MaxName + 1]; // name, if named
 
 public:
 	C4MCNode(C4MCNode *pOwner = nullptr);
@@ -183,7 +184,7 @@ protected:
 	public:
 		int32_t Evaluate(int32_t relative_to)
 		{
-			if (percent) return value * relative_to / C4MC_SizeRes; else return value;
+			if (percent) return static_cast<int32_t>(static_cast<int64_t>(value) * relative_to / C4MC_SizeRes); else return value;
 		}
 
 		void Set(int32_t value, bool percent)
@@ -415,9 +416,9 @@ private:
 	char *Code; // loaded code
 	const char *CPos; // current parser pos in code
 	C4MCTokenType CurrToken; // last token read
-	char CurrTokenIdtf[C4MaxName]; // current token string
+	char CurrTokenIdtf[C4MaxName + 1]; // current token string
 	int32_t CurrTokenVal; // current token value
-	char Filename[C4MaxName]; // filename
+	char Filename[C4MaxName + 1]; // filename
 
 	bool AdvanceSpaces(); // advance to next token char; return whether EOF is reached
 	bool GetNextToken(); // get token, store in fields and advance to next; return whether not EOF

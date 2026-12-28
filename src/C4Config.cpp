@@ -39,11 +39,20 @@
 #include <clocale>
 #endif
 
+#include <sys/stat.h>
+
 #include <format>
+
+#if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+// The global Config is created while the program is loaded. On Android, SDL cannot talk to the system yet then,
+// and the attempt ends the app. The defaults are determined again by C4Config::Load.
+static bool canAskSystem{false};
+#endif
 
 bool isGermanSystem()
 {
 #if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+	if (!canAskSystem) return false;
 	// asks the system for the language on all mobile platforms
 	if (SDL_Locale *const locales{SDL_GetPreferredLocales()}; locales)
 	{
@@ -75,7 +84,7 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(s(LogPath),         "LogPath",        "",  false, true));
 	pComp->Value(mkNamingAdapt(s(PlayerPath),      "PlayerPath",     "",  false, true));
 	pComp->Value(mkNamingAdapt(s(DefinitionPath),  "DefinitionPath", "",  false, true));
-#if defined(__linux__)
+#if defined(__linux__) || defined(LC_PLATFORM_IOS)
 	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "$HOME/.legacyclonk",                            false, true));
 #elif defined(__APPLE__)
 	pComp->Value(mkNamingAdapt(s(UserPath), "UserPath", "$HOME/Library/Application Support/LegacyClonk", false, true));
@@ -94,11 +103,11 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(AlwaysDebug,             "DebugMode",               false,         false, true));
 	pComp->Value(mkNamingAdapt(AllowScriptingInReplays, "AllowScriptingInReplays", false));
 
-	pComp->Value(mkNamingAdapt(s(RXFontName),        "FontName",             "Endeavour", false, true));
+	pComp->Value(mkNamingAdapt(s(RXFontName),        "FontName",             "Inter", false, true));
 	pComp->Value(mkNamingAdapt(RXFontSize,           "FontSize",             14,          false, true));
 	pComp->Value(mkNamingAdapt(GamepadEnabled,       "GamepadEnabled",       true));
 	pComp->Value(mkNamingAdapt(FirstStart,           "FirstStart",           true));
-	pComp->Value(mkNamingAdapt(UserPortraitsWritten, "UserPortraitsWritten", false));
+	pComp->Value(mkNamingAdapt(LastReleaseNotesVersion, "LastReleaseNotesVersion", ""));
 	pComp->Value(mkNamingAdapt(ConfigResetSafety,    "ConfigResetSafety",    static_cast<int32_t>(ConfigResetSafetyVal)));
 	pComp->Value(mkNamingAdapt(UseWhiteIngameChat,   "UseWhiteIngameChat",   false, false, true));
 	pComp->Value(mkNamingAdapt(UseWhiteLobbyChat,    "UseWhiteLobbyChat",    false, false, true));
@@ -166,6 +175,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<int32_t>(UpperBoard, UpperBoardDisplayModes), "UpperBoard", C4UpperBoard::Full, false, true));
 
 	pComp->Value(mkNamingAdapt(ShowClock,            "ShowClock",            false, false, true));
+	pComp->Value(mkNamingAdapt(ShowLog,              "ShowLog",              false));
 	pComp->Value(mkNamingAdapt(ShowCrewNames,        "ShowCrewNames",        true,  false, true));
 	pComp->Value(mkNamingAdapt(ShowCrewCNames,       "ShowCrewCNames",       true,  false, true));
 	pComp->Value(mkNamingAdapt(MsgBoard,             "MsgBoard",             true,  false, true));
@@ -186,7 +196,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(Monitor,              "Monitor",              0)); // 0 = D3DADAPTER_DEFAULT
 	pComp->Value(mkNamingAdapt(FireParticles,        "FireParticles",        true,  false, true));
 	pComp->Value(mkNamingAdapt(MaxRefreshDelay,      "MaxRefreshDelay",      30));
-	pComp->Value(mkNamingAdapt(Shader,               "Shader",               false, false, true));
+	pComp->Value(mkNamingAdapt(Shader,               "Shader",               true,  false, true));
 	pComp->Value(mkNamingAdapt(AutoFrameSkip,        "AutoFrameSkip",        true,  false, true));
 	pComp->Value(mkNamingAdapt(CacheTexturesInRAM,   "CacheTexturesInRAM",   100));
 
@@ -198,7 +208,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(mkEnumAdaptT<int>(UseDisplayMode, DisplayModes), "DisplayMode", DisplayMode::Fullscreen, false, true));
 
 	pComp->Value(mkNamingAdapt(ShowFolderMaps, "ShowFolderMaps", true));
-	pComp->Value(mkNamingAdapt(UseShaderGamma, "UseShaderGamma", true));
+	pComp->Value(mkNamingAdapt(GlassEffects,   "GlassEffects",   true, false, true));
 }
 
 void C4ConfigSound::CompileFunc(StdCompiler *pComp)
@@ -365,6 +375,8 @@ void C4ConfigControls::CompileFunc(StdCompiler *pComp, bool fKeysOnly)
 
 	pComp->Value(mkNamingAdapt(MouseAScroll,      "MouseAutoScroll",   0));
 	pComp->Value(mkNamingAdapt(GamepadGuiControl, "GamepadGuiControl", 0, false, true));
+	pComp->Value(mkNamingAdapt(TouchMirrored,     "TouchMirrored",     false));
+	pComp->Value(mkNamingAdapt(TouchButtons,      "TouchButtons",      true));
 
 #undef KEY
 #undef s
@@ -439,7 +451,7 @@ bool C4Config::Load(bool forceWorkingDirectory, const char *szConfigFile)
 				StdStrBuf home(getenv("HOME"), false);
 				if (home) { home += "/"; }
 				filename.Copy(home);
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(LC_PLATFORM_IOS)
 				filename += "Library/Preferences/legacyclonk.config";
 #else
 				filename += ".legacyclonk/config";
@@ -453,7 +465,7 @@ bool C4Config::Load(bool forceWorkingDirectory, const char *szConfigFile)
 			if (buf.isNull())
 			{
 				// Config file not present?
-#ifdef __linux__
+#if defined(__linux__) || defined(LC_PLATFORM_IOS)
 				if (!szConfigFile)
 				{
 					StdStrBuf filename(getenv("HOME"), false);
@@ -541,7 +553,7 @@ bool C4Config::Save()
 			{
 				filename.Copy(getenv("HOME"));
 				if (filename) { filename += "/"; }
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(LC_PLATFORM_IOS)
 				filename += "Library/Preferences/legacyclonk.config";
 #else
 				filename += ".legacyclonk/config";
@@ -551,6 +563,8 @@ bool C4Config::Save()
 			IniWrite.Decompile(*this);
 			const std::string output{IniWrite.getOutput()};
 			StdStrBuf{output.c_str(), output.size(), false}.SaveToFile(filename.getData());
+			// The file contains login data, so other users of the device must not read it
+			chmod(filename.getData(), S_IRUSR | S_IWUSR);
 		}
 	}
 	catch ([[maybe_unused]] const StdCompiler::Exception &e)
@@ -565,7 +579,13 @@ bool C4Config::Save()
 
 void C4ConfigGeneral::DeterminePaths(bool forceWorkingDirectory)
 {
-#if defined(__linux__)
+#if defined(LC_PLATFORM_ANDROID) || defined(LC_PLATFORM_IOS) || defined(LC_PLATFORM_SAILFISH)
+	// See C4Mobile::PrepareFolders
+	SCopy(GetWorkingDirectory(), ExePath);
+	AppendBackslash(ExePath);
+	SCopy(ExePath, TempPath, sizeof(TempPath) - 6);
+	SAppend("Temp/", TempPath);
+#elif defined(__linux__)
 #ifdef C4ENGINE
 	GetParentPath(Application.Location, ExePath);
 #else
@@ -745,6 +765,9 @@ void C4ConfigGeneral::DefaultLanguage()
 
 bool C4Config::Init()
 {
+#if defined(USE_SDL_MAINLOOP) && defined(C4ENGINE)
+	canAskSystem = true;
+#endif
 	return true;
 }
 
@@ -787,6 +810,17 @@ void C4ConfigStartup::CompileFunc(StdCompiler *pComp)
 
 #endif
 
+#ifdef C4ENGINE
+
+void C4ConfigModeration::CompileFunc(StdCompiler *pComp)
+{
+	pComp->Value(mkNamingAdapt(InstallID,     "InstallID",     std::string{}));
+	pComp->Value(mkNamingAdapt(Blocked,       "Blocked",       std::string{}));
+	pComp->Value(mkNamingAdapt(RulesAccepted, "RulesAccepted", false));
+}
+
+#endif
+
 void C4Config::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(General,   "General"));
@@ -804,6 +838,7 @@ void C4Config::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(Cooldowns, "Cooldowns"));
 	pComp->Value(mkNamingAdapt(Toasts,    "Toasts"));
 	pComp->Value(mkNamingAdapt(Logging,   "Logging"));
+	pComp->Value(mkNamingAdapt(Moderation, "Moderation"));
 #endif
 }
 

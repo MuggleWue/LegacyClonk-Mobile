@@ -91,7 +91,7 @@ void C4Network2IRCChannel::OnUsers(const char *szUsers, const char *szPrefixes)
 		// Remove prefix(es)
 		const char *szName = PrefixedName.getData();
 		if (szPrefixes)
-			while (strchr(szPrefixes, *szName))
+			while (*szName && strchr(szPrefixes, *szName))
 				szName++;
 		// Copy prefix
 		StdStrBuf Prefix;
@@ -634,7 +634,7 @@ void C4Network2IRCClient::OnNumericCommand(const char *szSender, int iCommand, c
 			StdStrBuf Token = ircExtractPar(&szParameters);
 			StdStrBuf Parameter; Parameter.CopyUntil(Token.getData(), '=');
 			// Check if it's interesting and safe data if so.
-			if (SEqualNoCase(Parameter.getData(), "PREFIX"))
+			if (SEqualNoCase(Parameter.getData(), "PREFIX") && SSearch(Token.getData(), "="))
 				Prefixes.Copy(SSearch(Token.getData(), "="));
 		}
 		fShowMessage = false;

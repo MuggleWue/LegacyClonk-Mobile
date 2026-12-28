@@ -17,7 +17,11 @@
 
 // player listbox used in lobby and game over dlg
 
+#include "C4Mobile.h"
+#include "C4GuiDesign.h"
 #include "C4GuiComboBox.h"
+#include "C4ReportDlg.h"
+#include "C4Moderation.h"
 #include "C4GuiResource.h"
 #include <C4PlayerInfoListBox.h>
 
@@ -61,7 +65,7 @@ bool C4PlayerInfoListBox::ListItem::CanLocalChooseTeams(int32_t idPlayer) const
 
 void C4PlayerInfoListBox::ListItem::DrawElement(C4FacetEx &cgo)
 {
-	if (dwBackground) lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, cgo.TargetX + rcBounds.x + rcBounds.Wdt - 1, cgo.TargetY + rcBounds.y + rcBounds.Hgt - 1, dwBackground);
+	if (dwBackground) C4GUI::MenuDesign::DrawInset(cgo.Surface, static_cast<float>(cgo.TargetX + rcBounds.x), static_cast<float>(cgo.TargetY + rcBounds.y), static_cast<float>(rcBounds.Wdt), static_cast<float>(rcBounds.Hgt), dwBackground);
 	typedef C4GUI::Window BaseClass;
 	BaseClass::DrawElement(cgo);
 }
@@ -285,7 +289,11 @@ void C4PlayerInfoListBox::PlayerListItem::UpdateIcon(C4PlayerInfo *pInfo, C4Play
 			fIconSet = true;
 		}
 		else
-			fIconSet = pInfo->LoadBigIcon(pIcon->GetMFacet());
+		{
+			// Nobody has to look at a picture that a blocked player has chosen
+			const C4Client *const client{Game.Clients.getClientByID(idClient)};
+			fIconSet = !(client && client->IsBlocked()) && pInfo->LoadBigIcon(pIcon->GetMFacet());
+		}
 		if (!fIconSet)
 		{
 			// no custom icon: create default by player color
@@ -526,6 +534,15 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::PlayerListItem::OnContext(C4GUI::Elemen
 					new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxNewColor), nullptr);
 			}
 		}
+		// players of others can be blocked and reported here, too
+		const C4Client *const client{Game.Clients.getClientByID(idClient)};
+		if (client && !client->isLocal() && pInfo->GetType() != C4PT_Script)
+		{
+			pMenu->AddItem(LoadResStrChoice(client->IsBlocked(), C4ResStrTableKey::IDS_BTN_UNBLOCK, C4ResStrTableKey::IDS_BTN_BLOCK), LoadResStr(C4ResStrTableKey::IDS_BTN_BLOCK_DESC), C4GUI::Ico_None,
+				new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxBlock));
+			pMenu->AddItem(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT_DESC), C4GUI::Ico_None,
+				new C4GUI::CBMenuHandler<PlayerListItem>(this, &PlayerListItem::OnCtxReport));
+		}
 	}
 	// open it
 	return pMenu;
@@ -603,6 +620,17 @@ void C4PlayerInfoListBox::PlayerListItem::OnCtxRemove(C4GUI::Element *pListItem)
 		// rerequire the password in order to make it possible to change the account
 		Config.Network.LeaguePassword.Clear();
 	}
+}
+
+void C4PlayerInfoListBox::PlayerListItem::OnCtxBlock(C4GUI::Element *pListItem)
+{
+	if (const C4Client *const client{Game.Clients.getClientByID(idClient)})
+		C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+}
+
+void C4PlayerInfoListBox::PlayerListItem::OnCtxReport(C4GUI::Element *pListItem)
+{
+	C4ReportDlg::ShowForClient(idClient);
 }
 
 void C4PlayerInfoListBox::PlayerListItem::OnCtxNewColor(C4GUI::Element *pListItem)
@@ -740,6 +768,15 @@ C4Network2Client *C4PlayerInfoListBox::PlayerListItem::GetNetClient() const
 
 // ClientListItem
 
+namespace
+{
+	// Rows with a button must be large enough for a finger
+	int32_t GetRowHeight()
+	{
+		return std::max<int32_t>(C4GUI::GetRes()->TextFont.GetLineHeight(), C4Mobile::IsTouchInput() ? 40 : 0);
+	}
+}
+
 C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForListBox, const C4ClientCore &rClientInfo, ListItem *pInsertBefore)
 	: ListItem(pForListBox), idClient(rClientInfo.getID()), dwClientClr(0xffffff), tLastSoundTime(0)
 {
@@ -750,9 +787,10 @@ C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForLis
 	idListItemID.id = idClient;
 	// get height
 	int32_t iIconSize = C4GUI::GetRes()->TextFont.GetLineHeight();
+	const int32_t rowHeight{GetRowHeight()}, offset{(rowHeight - iIconSize) / 2};
 	// create subcomponents
-	pStatusIcon = new C4GUI::Icon(C4Rect(0, 0, iIconSize, iIconSize), GetCurrentStatusIcon());
-	pNameLabel = new C4GUI::Label(rClientInfo.getName(), iIconSize + IconLabelSpacing, 0, ALeft, dwClientClr | C4GUI_MessageFontAlpha, nullptr, true, false);
+	pStatusIcon = new C4GUI::Icon(C4Rect(0, offset, iIconSize, iIconSize), GetCurrentStatusIcon());
+	pNameLabel = new C4GUI::Label(rClientInfo.getName(), iIconSize + IconLabelSpacing, offset, ALeft, dwClientClr | C4GUI_MessageFontAlpha, nullptr, true, false);
 	pPingLabel = nullptr;
 	C4GUI::CallbackButton<ClientListItem, C4GUI::IconButton> *btnAddPlayer = nullptr;
 	if (IsLocalClientPlayer())
@@ -763,7 +801,7 @@ C4PlayerInfoListBox::ClientListItem::ClientListItem(C4PlayerInfoListBox *pForLis
 	// calc own bounds
 	C4Rect rcOwnBounds = pNameLabel->GetBounds();
 	rcOwnBounds.Wdt += rcOwnBounds.x; rcOwnBounds.x = 0;
-	rcOwnBounds.Hgt += rcOwnBounds.y; rcOwnBounds.y = 0;
+	rcOwnBounds.Hgt = rowHeight; rcOwnBounds.y = 0;
 	SetBounds(rcOwnBounds);
 	// add components
 	AddElement(pStatusIcon); AddElement(pNameLabel);
@@ -799,7 +837,7 @@ void C4PlayerInfoListBox::ClientListItem::SetPing(int32_t iToPing)
 	// create ping label if necessary
 	if (!pPingLabel)
 	{
-		pPingLabel = new C4GUI::Label(text.c_str(), GetBounds().Wdt, 0, ARight, C4GUI_MessageFontClr);
+		pPingLabel = new C4GUI::Label(text.c_str(), GetBounds().Wdt, (GetBounds().Hgt - C4GUI::GetRes()->TextFont.GetLineHeight()) / 2, ARight, C4GUI_MessageFontClr);
 		pPingLabel->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PING));
 		AddElement(pPingLabel);
 	}
@@ -939,8 +977,15 @@ C4GUI::ContextMenu *C4PlayerInfoListBox::ClientListItem::OnContext(C4GUI::Elemen
 	// mute / unmute
 	if (!pClient->isLocal())
 	{
-		bool muted = pClient->isMuted();
-		AddMenuItem(LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE, C4ResStrTableKey::IDS_NET_MUTE), LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE_DESC, C4ResStrTableKey::IDS_NET_MUTE_DESC), &ClientListItem::OnCtxToggleMute);
+		const bool blocked{pClient->IsBlocked()};
+		// blocked participants are silent anyway
+		if (!blocked)
+		{
+			bool muted = pClient->isMuted();
+			AddMenuItem(LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE, C4ResStrTableKey::IDS_NET_MUTE), LoadResStrChoice(muted, C4ResStrTableKey::IDS_NET_UNMUTE_DESC, C4ResStrTableKey::IDS_NET_MUTE_DESC), &ClientListItem::OnCtxToggleMute);
+		}
+		AddMenuItem(LoadResStrChoice(blocked, C4ResStrTableKey::IDS_BTN_UNBLOCK, C4ResStrTableKey::IDS_BTN_BLOCK), LoadResStr(C4ResStrTableKey::IDS_BTN_BLOCK_DESC), &ClientListItem::OnCtxBlock);
+		AddMenuItem(LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT_DESC), &ClientListItem::OnCtxReport);
 	}
 
 	// host options
@@ -982,6 +1027,17 @@ void C4PlayerInfoListBox::ClientListItem::OnCtxToggleMute(C4GUI::Element *pListI
 {
 	if (C4Client *client = GetClient(); client)
 		client->ToggleMuted();
+}
+
+void C4PlayerInfoListBox::ClientListItem::OnCtxBlock(C4GUI::Element *pListItem)
+{
+	if (const C4Client *const client{GetClient()})
+		C4Moderation::SetClientBlocked(*client, !client->IsBlocked());
+}
+
+void C4PlayerInfoListBox::ClientListItem::OnCtxReport(C4GUI::Element *pListItem)
+{
+	C4ReportDlg::ShowForClient(idClient);
 }
 
 void C4PlayerInfoListBox::ClientListItem::OnBtnAddPlr(C4GUI::Control *btn)
@@ -1157,9 +1213,10 @@ C4PlayerInfoListBox::ScriptPlayersListItem::ScriptPlayersListItem(C4PlayerInfoLi
 	idListItemID.id = 0;
 	// get height
 	int32_t iIconSize = C4GUI::GetRes()->TextFont.GetLineHeight();
+	const int32_t rowHeight{GetRowHeight()}, offset{(rowHeight - iIconSize) / 2};
 	// create subcomponents
-	pIcon = new C4GUI::Icon(C4Rect(0, 0, iIconSize, iIconSize), C4GUI::Ico_Record);
-	pNameLabel = new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_SCRIPTPLAYERS), iIconSize + IconLabelSpacing, 0, ALeft);
+	pIcon = new C4GUI::Icon(C4Rect(0, offset, iIconSize, iIconSize), C4GUI::Ico_Record);
+	pNameLabel = new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_SCRIPTPLAYERS), iIconSize + IconLabelSpacing, offset, ALeft);
 	btnAddPlayer = nullptr;
 	if (Game.Control.isCtrlHost())
 	{
@@ -1168,7 +1225,7 @@ C4PlayerInfoListBox::ScriptPlayersListItem::ScriptPlayersListItem(C4PlayerInfoLi
 	// calc own bounds
 	C4Rect rcOwnBounds = pNameLabel->GetBounds();
 	rcOwnBounds.Wdt += rcOwnBounds.x; rcOwnBounds.x = 0;
-	rcOwnBounds.Hgt += rcOwnBounds.y; rcOwnBounds.y = 0;
+	rcOwnBounds.Hgt = rowHeight; rcOwnBounds.y = 0;
 	SetBounds(rcOwnBounds);
 	// add components
 	AddElement(pIcon); AddElement(pNameLabel);

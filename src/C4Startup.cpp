@@ -17,6 +17,10 @@
 
 // Startup screen for non-parameterized engine start
 
+#include <string_view>
+#include "C4Config.h"
+#include "C4ResStrTable.h"
+#include "C4Version.h"
 #include <C4Startup.h>
 
 #include <C4StartupMainDlg.h>
@@ -24,10 +28,12 @@
 #include <C4StartupNetDlg.h>
 #include <C4StartupOptionsDlg.h>
 #include <C4StartupAboutDlg.h>
+#include "C4StartupRail.h"
 #include <C4StartupPlrSelDlg.h>
 #include <C4Game.h>
 #include <C4Application.h>
 #include <C4Log.h>
+#include <utility>
 
 bool C4StartupGraphics::LoadFile(C4FacetExID &rToFct, const char *szFilename)
 {
@@ -141,6 +147,31 @@ CStdFont &C4StartupGraphics::GetBlackFontByHeight(int32_t iHgt, float *pfZoom)
 	return *pUseFont;
 }
 
+/* Startup dialogs */
+
+static constexpr int32_t RailMargin{8};
+
+C4StartupDlg::C4StartupDlg(const char *const szTitle) : C4GUI::FullscreenDialog(nullptr, nullptr)
+{
+	// Only now the margins of this class are used.
+	UpdateOwnPos();
+	SetTitle(szTitle);
+	const int32_t top{std::max(RailMargin, SafeInsets.Top)};
+	AddElement(new C4StartupRail(C4Rect(std::max(RailMargin, SafeInsets.Left) - GetMarginLeft(), top - GetMarginTop(), C4StartupRail::GetWidth(),
+		rcBounds.Hgt - top - std::max(RailMargin, SafeInsets.Bottom))));
+}
+
+void C4StartupDlg::DrawElement(C4FacetEx &cgo)
+{
+	// The picture behind the menu stays the same on all screens. It is darker here than on the
+	// home screen, because there is more to read.
+	C4GUI::MenuDesign::DrawBox(cgo.Surface, cgo.TargetX, cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt, 0x90101820);
+}
+
+int32_t C4StartupDlg::GetMarginLeft() { return std::max(RailMargin, SafeInsets.Left) + C4StartupRail::GetWidth() + std::max<int32_t>(iDlgMarginX, 12); }
+int32_t C4StartupDlg::GetMarginRight() { return std::max<int32_t>({iDlgMarginX, 12, SafeInsets.Right}); }
+int32_t C4StartupDlg::GetMarginBottom() { return std::max<int32_t>(C4GUI::MenuDesign::IsCompact() ? 8 : std::max<int32_t>(iDlgMarginY, 12), SafeInsets.Bottom); }
+
 // statics
 C4Startup::DialogID C4Startup::eLastDlgID = C4Startup::SDID_Main;
 
@@ -181,8 +212,33 @@ void C4Startup::Exit()
 	fInStartup = false;
 }
 
+C4Startup::DialogID C4Startup::GetSection()
+{
+	return eLastDlgID == SDID_ScenSelNetwork ? SDID_NetJoin : eLastDlgID;
+}
+
+bool C4Startup::RebuildDialog()
+{
+	if (!pCurrDlg || !pCurrDlg->CanLeave()) return false;
+	const bool backToMain{fBackToMain};
+	const std::int32_t page{pCurrDlg->GetPage()};
+	C4StartupDlg *const dlg{SwitchDialog(eCurrDlgID, false)};
+	if (!dlg) return false;
+	dlg->SetPage(page);
+	fBackToMain = backToMain;
+	return true;
+}
+
+void C4Startup::Navigate(const DialogID eToDlg)
+{
+	if (pCurrDlg && !pCurrDlg->CanLeave()) return;
+	if (SwitchDialog(eToDlg)) fBackToMain = true;
+}
+
 C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade)
 {
+	if (eToDlg == SDID_Back && fBackToMain) eToDlg = SDID_Main;
+	fBackToMain = false;
 	// can't go back twice, because dialog is not remembered: Always go back to main in this case
 	if (eToDlg == SDID_Back && (fLastDlgWasBack || !pLastDlg)) eToDlg = SDID_Main;
 	fLastDlgWasBack = false;
@@ -218,6 +274,7 @@ C4StartupDlg *C4Startup::SwitchDialog(DialogID eToDlg, bool fFade)
 	};
 	assert(pToDlg);
 	if (!pToDlg) return nullptr;
+	ePrevDlgID = std::exchange(eCurrDlgID, eToDlg == SDID_Back ? ePrevDlgID : eToDlg);
 	if (pToDlg != pLastDlg)
 	{
 		// remember current position
@@ -404,4 +461,38 @@ bool C4Startup::SetStartScreen(const char *szScreen)
 		eLastDlgID = SDID_About;
 	else return false;
 	return true;
+}
+
+std::vector<C4Startup::ReleaseNote> C4Startup::GetReleaseNotes()
+{
+	// The versions are separated by empty lines. The first line of each is its title.
+	std::vector<ReleaseNote> result;
+	std::string_view notes{LoadResStr(C4ResStrTableKey::IDS_MSG_RELEASENOTES)};
+	while (!notes.empty())
+	{
+		const std::size_t end{notes.find("||")};
+		const std::string_view note{notes.substr(0, end)};
+		notes.remove_prefix(end == std::string_view::npos ? notes.size() : end + 2);
+		const std::size_t titleEnd{note.find('|')};
+		if (note.empty()) continue;
+		result.push_back({std::string{note.substr(0, titleEnd)}, std::string{titleEnd == std::string_view::npos ? std::string_view{} : note.substr(titleEnd + 1)}});
+	}
+	return result;
+}
+
+void C4Startup::ShowReleaseNotes(C4GUI::Screen &screen)
+{
+	// Only this version. The others are in the settings.
+	const auto notes = GetReleaseNotes();
+	if (notes.empty()) return;
+	const std::string text{notes.front().Title + "| |" + notes.front().Text};
+	screen.ShowRemoveDlg(new C4GUI::InfoDialog{LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), 12, StdStrBuf{text.c_str()}});
+}
+
+void C4Startup::ShowReleaseNotesIfNeeded(C4GUI::Screen &screen)
+{
+	if (Config.General.LastReleaseNotesVersion == C4RELEASE) return;
+	Config.General.LastReleaseNotesVersion = C4RELEASE;
+	Config.Save();
+	ShowReleaseNotes(screen);
 }

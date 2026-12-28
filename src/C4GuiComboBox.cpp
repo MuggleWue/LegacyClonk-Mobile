@@ -136,50 +136,27 @@ bool ComboBox::AbortDropdown(bool fByUser)
 
 void ComboBox::DrawElement(C4FacetEx &cgo)
 {
-	CStdFont *pUseFont = this->pUseFont ? this->pUseFont : &(GetRes()->TextFont);
+	CStdFont &font = pUseFont ? *pUseFont : GetRes()->TextFont;
 	// recheck open menu
 	Screen *pScr = GetScreen();
 	if (!pScr || (iOpenMenu != pScr->GetContextMenuIndex())) iOpenMenu = 0;
-	// calc drawing bounds
-	int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
-	int32_t iRightTextEnd = x0 + rcBounds.Wdt - GetRes()->fctContext.Wdt - 1;
-	if (!fReadOnly && !fSimple)
+	const int32_t x0 = cgo.TargetX + rcBounds.x, y0 = cgo.TargetY + rcBounds.y;
+	int32_t room = rcBounds.Wdt - 2 * MenuDesign::FieldPadding;
+	if (!fReadOnly)
 	{
-		// draw background
-		lpDDraw->DrawBoxDw(cgo.Surface, x0, y0, x0 + rcBounds.Wdt - 1, y0 + rcBounds.Hgt - 1, dwBGClr);
-		// draw frame
-		if (dwBorderClr)
-		{
-			int32_t x1 = cgo.TargetX + rcBounds.x, y1 = cgo.TargetY + rcBounds.y, x2 = x1 + rcBounds.Wdt, y2 = y1 + rcBounds.Hgt;
-			lpDDraw->DrawFrameDw(cgo.Surface, x1, y1, x2, y2 - 1, dwBorderClr);
-			lpDDraw->DrawFrameDw(cgo.Surface, x1 + 1, y1 + 1, x2 - 1, y2 - 2, dwBorderClr);
-		}
-		else
-			// default frame color
-			Draw3DFrame(cgo);
-		// draw button; down (phase 1) if combo is down
-		(pFctSideArrow ? pFctSideArrow : &(GetRes()->fctContext))->Draw(cgo.Surface, iRightTextEnd, y0 + (rcBounds.Hgt - GetRes()->fctContext.Hgt) / 2, iOpenMenu ? 1 : 0);
+		MenuDesign::DrawInset(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt, iOpenMenu ? MenuDesign::Selection : MenuDesign::ButtonSecondary,
+			HasDrawFocus() || iOpenMenu || fMouseOver ? MenuDesign::Accent : MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
+		MenuDesign::DrawArrowDown(cgo.Surface, x0 + rcBounds.Wdt - MenuDesign::FieldPadding - 6.0f, y0 + rcBounds.Hgt / 2.0f, 5.0f, 6.0f, MenuDesign::Accent);
+		room -= 18;
 	}
-	else if (!fReadOnly)
+	if (*Text && room > 0)
 	{
-		// draw button in simple mode: Left of text
-		(pFctSideArrow ? pFctSideArrow : &(GetRes()->fctContext))->Draw(cgo.Surface, x0, y0 + (rcBounds.Hgt - GetRes()->fctContext.Hgt) / 2, iOpenMenu ? 1 : 0);
-	}
-	// draw text
-	if (*Text)
-	{
+		const float zoom = std::clamp(static_cast<float>(room) / std::max(font.GetTextWidth(Text, true), 1), 0.7f, 1.0f);
 		int clx1, cly1, clx2, cly2;
 		lpDDraw->GetPrimaryClipper(clx1, cly1, clx2, cly2);
-		lpDDraw->SubPrimaryClipper(x0, y0, iRightTextEnd - 1, y0 + rcBounds.Hgt - 1);
-		lpDDraw->TextOut(Text, *pUseFont, 1.0f, cgo.Surface, x0 + GetRes()->fctContext.Wdt + 2, y0 + (rcBounds.Hgt - pUseFont->GetLineHeight()) / 2, dwFontClr, ALeft);
+		lpDDraw->SubPrimaryClipper(x0, y0, x0 + MenuDesign::FieldPadding + room, y0 + rcBounds.Hgt - 1);
+		lpDDraw->TextOut(Text, font, zoom, cgo.Surface, x0 + MenuDesign::FieldPadding, y0 + static_cast<int>((rcBounds.Hgt - font.GetLineHeight() * zoom) / 2), MenuDesign::TextColor(dwFontClr), ALeft);
 		lpDDraw->SetPrimaryClipper(clx1, cly1, clx2, cly2);
-	}
-	// draw selection highlight
-	if ((HasDrawFocus() || iOpenMenu || fMouseOver) && !fReadOnly)
-	{
-		lpDDraw->SetBlitMode(C4GFXBLIT_ADDITIVE);
-		GetRes()->fctButtonHighlight.DrawX(cgo.Surface, x0, y0, rcBounds.Wdt, rcBounds.Hgt);
-		lpDDraw->ResetBlitMode();
 	}
 }
 
@@ -216,7 +193,7 @@ void ComboBox::MouseLeave(CMouse &rMouse)
 
 int32_t ComboBox::GetDefaultHeight()
 {
-	return GetRes()->TextFont.GetLineHeight() + 4;
+	return std::max<int32_t>(GetRes()->TextFont.GetLineHeight() + 4, C4GUI_FieldHgt);
 }
 
 void ComboBox::SetText(const char *szToText)

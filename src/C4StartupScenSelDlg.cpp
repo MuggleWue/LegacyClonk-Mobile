@@ -205,7 +205,8 @@ void C4MapFolderData::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		while (iOldScenCount--) delete ppScenList[iOldScenCount];
-		delete[] ppScenList;
+		delete[] ppScenList; ppScenList = nullptr;
+		pComp->CheckCount(iScenCount);
 		if (iScenCount)
 		{
 			ppScenList = new Scenario *[iScenCount]{};
@@ -224,7 +225,8 @@ void C4MapFolderData::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		while (iOldAccesGfxCount--) delete ppAccessGfxList[iOldAccesGfxCount];
-		delete[] ppAccessGfxList;
+		delete[] ppAccessGfxList; ppAccessGfxList = nullptr;
+		pComp->CheckCount(iAccessGfxCount);
 		if (iAccessGfxCount)
 		{
 			ppAccessGfxList = new AccessGfx *[iAccessGfxCount]{};
@@ -312,7 +314,6 @@ void C4MapFolderData::CreateGUIElements(C4StartupScenSelDlg *pMainDlg, C4GUI::Wi
 
 	if (hideTitle)
 	{
-		this->pMainDlg->HideTitle(true);
 	}
 
 	// convert all coordinates to match the container sizes
@@ -1214,8 +1215,8 @@ bool C4ScenarioListLoader::ReloadCurrent()
 
 // font clrs
 const uint32_t ClrScenarioItem         = 0xff000000,
-               ClrScenarioItemXtra     = 0x7f000000,
-               ClrScenarioItemDisabled = 0x7f000000;
+               ClrScenarioItemXtra     = C4GUI::MenuDesign::TextSecondary,
+               ClrScenarioItemDisabled = C4GUI::MenuDesign::TextSecondary;
 
 // C4StartupScenSelDlg::ScenListItem
 C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4ScenarioListLoader::Entry *pForEntry, C4GUI::Element *pInsertBeforeElement)
@@ -1226,15 +1227,15 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	StdStrBuf sIgnore;
 	bool fEnabled = pScenListEntry->CanOpen(sIgnore);
 	// calc height
-	int32_t iHeight = rUseFont.GetLineHeight() + 2 * IconLabelSpacing;
+	const int32_t iHeight = std::max<int32_t>(rUseFont.GetLineHeight() + 2 * IconLabelSpacing, C4GUI_ListRowHgt);
 	// create subcomponents
-	pIcon = new C4GUI::Picture(C4Rect(0, 0, iHeight, iHeight), true);
+	pIcon = new C4GUI::Picture(C4Rect(8, 6, iHeight - 12, iHeight - 12), true);
 	pIcon->SetFacet(pScenListEntry->GetIconFacet());
 	StdStrBuf name = pScenListEntry->GetName();
 	CMarkup::StripMarkup(&name);
-	pNameLabel = new C4GUI::Label(name.getData(), iHeight + IconLabelSpacing, IconLabelSpacing, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
-	// calc own bounds - use icon bounds only, because only the height is used when the item is added
-	SetBounds(pIcon->GetBounds());
+	pNameLabel = new C4GUI::Label(name.getData(), iHeight + 8, (iHeight - rUseFont.GetLineHeight()) / 2, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
+	// calc own bounds - only the height is used when the item is added
+	SetBounds({0, 0, iHeight, iHeight});
 	// add components
 	AddElement(pIcon); AddElement(pNameLabel);
 	// tooltip by name, so long names can be read via tooltip
@@ -1312,25 +1313,17 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 
 	// screen calculations
 	UpdateSize();
-	int32_t iButtonWidth, iCaptionFontHgt;
-	int iButtonHeight = C4GUI_ButtonHgt;
-	int iBookPageWidth;
-	int iExtraHPadding = rcBounds.Wdt >= 700 ? rcBounds.Wdt / 50 : 0;
-	int iExtraVPadding = rcBounds.Hgt >= 540 ? rcBounds.Hgt / 20 : 0;
-	C4GUI::GetRes()->CaptionFont.GetTextExtent("<< BACK", iButtonWidth, iCaptionFontHgt, true);
-	iButtonWidth *= 3;
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(caMain.GetHeight() / 8), rcBounds.Wdt / (rcBounds.Wdt >= 700 ? 128 : 256), 0);
-	C4Rect rcMap = caMain.GetCentered(caMain.GetWidth(), caMain.GetHeight());
-	int iYOversize = caMain.GetHeight() / 10; // overlap of map to top
-	rcMap.y -= iYOversize; rcMap.Hgt += iYOversize;
-	C4GUI::ComponentAligner caMap(rcMap, 0, 0, true);
-	caMap.ExpandTop(-iYOversize);
-	C4GUI::ComponentAligner caBook(caMap.GetCentered(caMap.GetWidth() * 11 / 12 - 4 * iExtraHPadding, caMap.GetHeight()), rcBounds.Wdt / 30, iExtraVPadding, false);
-	C4GUI::ComponentAligner caBookLeft(caBook.GetFromLeft(iBookPageWidth = caBook.GetWidth() * 4 / 9 + 4 - iExtraHPadding * 2), 0, 5);
+	const C4Rect rcClient{GetClientRect()};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14};
+	const int32_t buttonHgt{C4GUI_ButtonHgt};
+	const int32_t buttonWdt{std::min<int32_t>(rcClient.Wdt / 6, 180)};
+	const int32_t buttonY{rcClient.Hgt - buttonHgt};
+	const C4Rect rcMain{0, 0, rcClient.Wdt, buttonY - gap};
+	const int32_t listWdt{(rcMain.Wdt - gap) * 48 / 100};
+	CStdFont &rUseFont{C4GUI::GetRes()->TextFont};
 
 	// tabular for different scenario selection designs
-	pScenSelStyleTabular = new C4GUI::Tabular(rcMap, C4GUI::Tabular::tbNone);
+	pScenSelStyleTabular = new C4GUI::Tabular(rcMain, C4GUI::Tabular::tbNone);
 	pScenSelStyleTabular->SetSheetMargin(0);
 	pScenSelStyleTabular->SetDrawDecoration(false);
 	AddElement(pScenSelStyleTabular);
@@ -1339,57 +1332,50 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	pScenSelStyleTabular->AddSheet(nullptr);
 
 	// scenario selection list
-	CStdFont &rScenSelCaptionFont = C4Startup::Get()->Graphics.BookFontTitle;
-	pScenSelCaption = new C4GUI::Label("", caBookLeft.GetFromTop(rScenSelCaptionFont.GetLineHeight()), ACenter, ClrScenarioItem, &rScenSelCaptionFont, false);
-	pSheetBook->AddElement(pScenSelCaption);
-	pScenSelCaption->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SELECTSCENARIO));
-
-	// search bar
-	const char *labelText = LoadResStr(C4ResStrTableKey::IDS_DLG_SEARCH);
-	int32_t width = 100, height;
-	C4GUI::GetRes()->TextFont.GetTextExtent(labelText, width, height, true);
-	C4GUI::ComponentAligner caSearchBar(caBookLeft.GetFromBottom(height), 0, 0);
-	auto *searchLabel = new C4GUI::WoodenLabel(labelText, caSearchBar.GetFromLeft(width + 10), C4GUI_Caption2FontClr, &C4GUI::GetRes()->TextFont);
-	searchLabel->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHLIST));
-	pSheetBook->AddElement(searchLabel);
-
-	searchBar = new C4GUI::CallbackEdit<C4StartupScenSelDlg>(caSearchBar.GetAll(), this, &C4StartupScenSelDlg::OnSearchBarEnter);
-	searchBar->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHLIST));
-	pSheetBook->AddElement(searchBar);
-
-	// scenario selection list box
-	pScenSelList = new C4GUI::ListBox(caBookLeft.GetAll());
+	pScenSelList = new C4GUI::ListBox({0, 0, listWdt, rcMain.Hgt});
 	pScenSelList->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SELECTSCENARIO));
-	pScenSelList->SetDecoration(false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
 	pSheetBook->AddElement(pScenSelList);
 	pScenSelList->SetSelectionChangeCallbackFn(new C4GUI::CallbackHandler<C4StartupScenSelDlg>(this, &C4StartupScenSelDlg::OnSelChange));
 	pScenSelList->SetSelectionDblClickFn(new C4GUI::CallbackHandler<C4StartupScenSelDlg>(this, &C4StartupScenSelDlg::OnSelDblClick));
 	// scenario selection list progress label
-	pScenSelProgressLabel = new C4GUI::Label("", pScenSelList->GetBounds().GetMiddleX(), pScenSelList->GetBounds().GetMiddleX() - iCaptionFontHgt / 2, ACenter, ClrScenarioItem, &(C4Startup::Get()->Graphics.BookFontCapt), false);
+	pScenSelProgressLabel = new C4GUI::Label("", pScenSelList->GetBounds().GetMiddleX(), pScenSelList->GetBounds().GetMiddleY(), ACenter, ClrScenarioItem, &(C4Startup::Get()->Graphics.BookFontCapt), false);
 	pSheetBook->AddElement(pScenSelProgressLabel);
 
-	// right side of book: Displaying current selection
-	pSelectionInfo = new C4GUI::TextWindow(caBook.GetFromRight(iBookPageWidth), C4StartupScenSel_TitlePictureWdt + 2 * C4StartupScenSel_TitleOverlayMargin, C4StartupScenSel_TitlePictureHgt + 2 * C4StartupScenSel_TitleOverlayMargin,
-		C4StartupScenSel_TitlePicturePadding, 100, 4096, nullptr, true, &C4Startup::Get()->Graphics.scenSelTitleOverlayFrame, C4StartupScenSel_TitleOverlayMargin, false, true);
-	pSelectionInfo->SetDecoration(false, false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
+	// right side: Displaying current selection
+	const int32_t infoWdt{rcMain.Wdt - listWdt - gap};
+	const int32_t pictureHgt{std::min(infoWdt * 3 / 4, rcMain.Hgt * 11 / 20)};
+	pSelectionInfo = new C4GUI::TextWindow({listWdt + gap, 0, infoWdt, rcMain.Hgt}, pictureHgt * 4 / 3, pictureHgt,
+		C4StartupScenSel_TitlePicturePadding, 100, 4096, nullptr, true, &C4Startup::Get()->Graphics.scenSelTitleOverlayFrame, 0, false, true);
 	pSheetBook->AddElement(pSelectionInfo);
 
 	// back button
 	C4GUI::CallbackButton<C4StartupScenSelDlg> *btn;
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), caButtonArea.GetFromLeft(iButtonWidth, iButtonHeight), &C4StartupScenSelDlg::OnBackBtn));
+	AddElement(btn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_BACK), {0, buttonY, buttonWdt, buttonHgt}, &C4StartupScenSelDlg::OnBackBtn));
 	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_BACKMAIN));
-	AddElement(btn);
-	// next button
-	pOpenBtn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_OPEN), caButtonArea.GetFromRight(iButtonWidth, iButtonHeight), &C4StartupScenSelDlg::OnNextBtn);
-	pOpenBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SCENSELNEXT));
 
 	// allow user change button
-	AddElement(btnAllowUserChange = new C4GUI::CheckBox(caButtonArea.GetFromRight(iButtonWidth, iButtonHeight), LoadResStr(C4ResStrTableKey::IDS_DLG_ALLOWUSERCHANGE), false));
+	const char *const changeText{LoadResStr(C4ResStrTableKey::IDS_DLG_ALLOWUSERCHANGE)};
+	const int32_t changeWdt{C4GUI_CheckBoxSize + C4GUI_CheckBoxLabelSpacing + rUseFont.GetTextWidth(changeText, true) + 12};
+	AddElement(btnAllowUserChange = new C4GUI::CheckBox({rcClient.Wdt - buttonWdt - gap - changeWdt, buttonY + (buttonHgt - C4GUI_CheckBoxSize) / 2, changeWdt, C4GUI_CheckBoxSize}, changeText, false));
 
-	// game options boxes
-	pGameOptionButtons = new C4GameOptionButtons(caButtonArea.GetAll(), fNetwork, true, false);
+	// search bar: between the buttons, so the list gets the full height
+	const char *const labelText{LoadResStr(C4ResStrTableKey::IDS_DLG_SEARCH)};
+	const int32_t searchX{buttonWdt + 2 * gap}, labelWdt{rUseFont.GetTextWidth(labelText, true) + gap};
+	auto *const searchLabel = new C4GUI::Label(labelText, searchX, buttonY + (buttonHgt - rUseFont.GetLineHeight()) / 2, ALeft, C4GUI::MenuDesign::TextSecondary, &rUseFont);
+	searchLabel->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHLIST));
+	AddElement(searchLabel);
+	searchBar = new C4GUI::CallbackEdit<C4StartupScenSelDlg>({searchX + labelWdt, buttonY + (buttonHgt - C4GUI_FieldHgt) / 2, std::max<int32_t>(btnAllowUserChange->GetBounds().x - 2 * gap - searchX - labelWdt, 40), C4GUI_FieldHgt}, this, &C4StartupScenSelDlg::OnSearchBarEnter);
+	searchBar->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SEARCHLIST));
+	AddElement(searchBar);
+
+	// game options boxes: next to the title
+	const int32_t titleHgt{GetMarginTop() - SafeInsets.Top}, optionsWdt{std::min<int32_t>((fNetwork ? 6 : 2) * (titleHgt + 4), rcClient.Wdt / 2)};
+	pGameOptionButtons = new C4GameOptionButtons({rcClient.Wdt - optionsWdt, 4 - titleHgt, optionsWdt, titleHgt - 8}, fNetwork, true, false);
 	AddElement(pGameOptionButtons);
-	// next button adding
+
+	// next button
+	pOpenBtn = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_OPEN), {rcClient.Wdt - buttonWdt, buttonY, buttonWdt, buttonHgt}, &C4StartupScenSelDlg::OnNextBtn);
+	pOpenBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_SCENSELNEXT));
 	AddElement(pOpenBtn);
 
 	// dlg starts with focus on listbox
@@ -1422,21 +1408,29 @@ C4StartupScenSelDlg::~C4StartupScenSelDlg()
 
 void C4StartupScenSelDlg::DrawElement(C4FacetEx &cgo)
 {
-	// draw background
 	if (pfctBackground)
 		DrawBackground(cgo, *pfctBackground);
 	else
-		DrawBackground(cgo, C4Startup::Get()->Graphics.fctScenSelBG);
+		C4StartupDlg::DrawElement(cgo);
 }
 
-void C4StartupScenSelDlg::HideTitle(bool hide)
+void C4StartupScenSelDlg::UpdateTitle()
 {
-	if (hide == !pFullscreenTitle)
+	// The title names the open folder. Maps have their own title.
+	if (pMapData)
 	{
+		SetTitle("");
 		return;
 	}
-
-	FullscreenDialog::SetTitle(hide ? "" : LoadResStrNoAmpChoice(fStartNetworkGame, C4ResStrTableKey::IDS_DLG_NETSTART, C4ResStrTableKey::IDS_DLG_STARTGAME).c_str());
+	const C4ScenarioListLoader::Folder *const folder{pScenLoader ? pScenLoader->GetCurrFolder() : nullptr};
+	if (folder && folder != pScenLoader->GetRootFolder())
+	{
+		StdStrBuf name{folder->GetName()};
+		CMarkup::StripMarkup(&name);
+		SetTitle(name.getData());
+	}
+	else
+		SetTitle(LoadResStrNoAmpChoice(fStartNetworkGame, C4ResStrTableKey::IDS_DLG_NETSTART, C4ResStrTableKey::IDS_DLG_STARTGAME).c_str());
 }
 
 void C4StartupScenSelDlg::OnShown()
@@ -1449,6 +1443,12 @@ void C4StartupScenSelDlg::OnShown()
 	UpdateList();
 	UpdateSelection();
 	fIsInitialLoading = false;
+	if (!firstFolder.empty())
+	{
+		C4ScenarioListLoader::Entry *const entry{pScenLoader->GetRootFolder()->FindEntryByName(firstFolder.c_str())};
+		firstFolder.clear();
+		if (entry && entry->GetIsFolder()) OpenFolder(entry->GetIsFolder());
+	}
 	// network activation by dialog type
 	Game.NetworkActive = fStartNetworkGame;
 }
@@ -1496,7 +1496,6 @@ void C4StartupScenSelDlg::UpdateList()
 	C4ScenarioListLoader::Entry *pOldSelection = GetSelectedEntry();
 	C4GUI::Element *pEl;
 	while ((pEl = pScenSelList->GetFirst())) delete pEl;
-	pScenSelCaption->SetText("");
 	// scen loader still busy: Nothing to add
 	if (!pScenLoader) return;
 	if (pScenLoader->IsLoading())
@@ -1509,7 +1508,9 @@ void C4StartupScenSelDlg::UpdateList()
 	pScenSelProgressLabel->SetVisibility(false);
 	// is this a map folder? Then show the map instead
 	C4ScenarioListLoader::Folder *pFolder = pScenLoader->GetCurrFolder();
-	if ((pMapData = pFolder->GetMapData()))
+	pMapData = pFolder->GetMapData();
+	UpdateTitle();
+	if (pMapData)
 	{
 		pMapData->ResetSelection();
 		pMapData->CreateGUIElements(this, *pScenSelStyleTabular->GetSheet(ShowStyle_Map));
@@ -1518,7 +1519,6 @@ void C4StartupScenSelDlg::UpdateList()
 	else
 	{
 		// book style selection
-		HideTitle(false);
 
 		// add what has been loaded
 		for (C4ScenarioListLoader::Entry *pEnt = pScenLoader->GetFirstEntry(); pEnt; pEnt = pEnt->GetNext())
@@ -1534,15 +1534,6 @@ void C4StartupScenSelDlg::UpdateList()
 			{
 				pOldSelection = nullptr;
 			}
-		}
-		// set title of current folder
-		// but not root
-		if (pFolder && pFolder != pScenLoader->GetRootFolder())
-			pScenSelCaption->SetText(pFolder->GetName().getData());
-		else
-		{
-			// special root title
-			pScenSelCaption->SetText(LoadResStr(C4ResStrTableKey::IDS_DLG_SCENARIOS));
 		}
 		// new list has been loaded: Select first entry if nothing else had been selected
 		if (!pOldSelection) pScenSelList->SelectFirstEntry(false);

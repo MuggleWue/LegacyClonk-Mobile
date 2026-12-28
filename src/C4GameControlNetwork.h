@@ -21,9 +21,12 @@
 #include "C4Network2.h"
 
 #include <atomic>
+#include <map>
+#include <memory>
 
 // constants
 const int32_t C4ControlBacklog = 100, // (ctrl ticks)
+              C4ControlHistory = 20000, // (ctrl ticks) kept for clients that are still joining
               C4ClientIDAll = C4ClientIDUnknown,
               C4ControlOverflowLimit = 3, // (ctrl ticks)
               C4MaxPreSend = 15; // (frames) - must be smaller than C4ControlBacklog!
@@ -53,6 +56,12 @@ enum C4GameControlNetworkMode
 	CNM_Async = 2,
 };
 
+// The mode as sent by the host: anything unknown counts as the standard mode.
+inline C4GameControlNetworkMode GetValidCtrlMode(const int32_t mode)
+{
+	return mode == CNM_Central ? CNM_Central : mode == CNM_Async ? CNM_Async : CNM_Decentral;
+}
+
 // declarations
 class C4GameControlPacket; class C4GameControlClient;
 class C4PacketControlReq; class C4ClientList;
@@ -71,8 +80,8 @@ protected:
 
 	// local status
 	int32_t iClientID;
-	bool fHost, fActivated;
-	C4GameControlNetworkMode eMode;
+	bool fHost{false}, fActivated;
+	C4GameControlNetworkMode eMode{CNM_Decentral};
 	int32_t iTargetTick;
 
 	// options
@@ -90,13 +99,19 @@ protected:
 	C4GameControlPacket *pCtrlStack;
 	CStdCSec CtrlCSec;
 
+	// host: complete control older than C4ControlBacklog. A client that joins
+	// the running game may be far behind while it loads. If it misses control
+	// from that time, it has to be able to request it.
+	std::map<int32_t, std::unique_ptr<C4GameControlPacket>> OldCtrl;
+	std::atomic_bool fKeepOldCtrl{false};
+
 	// list of clients (activated only!)
 	C4GameControlClient *pClients;
 	CStdCSec ClientsCSec;
 
 	// holds control that needs to be executed synchronized (main thread only)
 	C4Control SyncControl;
-	C4GameControlPacket *pSyncCtrlQueue;
+	C4GameControlPacket *pSyncCtrlQueue{nullptr};
 
 	// control request timing
 	uint32_t iNextControlReqeust;
@@ -116,7 +131,7 @@ public:
 	void setTargetFPS(int32_t iToVal) { iTargetFPS = iToVal; }
 
 	// main thread communication
-	bool Init(int32_t iClientID, bool fHost, int32_t iStartTick, bool fActivated, C4Network2 *pNetwork); // by main thread
+	bool Init(int32_t iClientID, bool fHost, int32_t iStartTick, bool fActivated, int32_t iCtrlMode, C4Network2 *pNetwork); // by main thread
 	void Clear(); // by main thread
 
 	void Execute(); // by main thread
@@ -143,7 +158,7 @@ public:
 	// pausing
 	void SetRunning(bool fnRunning, int32_t inTargetTick = -1); // by main thread
 	void SetActivated(bool fnActivated); // by main thread
-	void SetCtrlMode(C4GameControlNetworkMode enMode); // by main thread
+	void SetCtrlMode(int32_t iCtrlMode); // by main thread
 	C4GameControlNetworkMode GetCtrlMode() const { return eMode; } // by main thread
 
 	// performance
@@ -170,6 +185,7 @@ protected:
 
 	// control stack
 	C4GameControlPacket *getCtrl(int32_t iClientID, int32_t iCtrlTick); // by both
+	C4GameControlPacket *getCompleteCtrl(int32_t iCtrlTick); // includes old control; by both
 	void AddCtrl(C4GameControlPacket *pCtrl);
 	void ClearCtrl(int32_t iBeforeTick = -1);
 	void CheckCompleteCtrl(bool fSetEvent); // by both
@@ -271,7 +287,7 @@ public:
 		: eDelivery(eDelivery), Ctrl(Ctrl) {}
 
 protected:
-	enum C4ControlDeliveryType eDelivery;
+	enum C4ControlDeliveryType eDelivery{CDT_Queue};
 	C4IDPacket Ctrl;
 
 public:

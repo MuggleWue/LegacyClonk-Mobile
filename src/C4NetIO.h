@@ -43,7 +43,17 @@ public:
 
 	using addr_t = C4Network2EndpointAddress;
 
+	// Largest packet accepted from a peer. Bigger files are transferred in chunks, so no regular packet gets near this.
+	static constexpr std::uint32_t MaxPacketSize{32 * 1024 * 1024};
+
 	static std::vector<C4Network2HostAddress> GetLocalAddresses(bool unsorted = false);
+
+	// IPv4 broadcast address of each network this device is part of (Wi-Fi, hotspot, Ethernet; not mobile data or tunnels)
+	static std::vector<C4Network2HostAddress> GetBroadcastAddresses();
+
+	// IPv4 addresses of all possible neighbors in these networks; for large networks, only those near the own address
+	static std::vector<C4Network2HostAddress> GetNeighborAddresses();
+	static std::vector<C4Network2HostAddress> GetNeighborAddresses(std::uint32_t ownAddress, std::uint32_t netmask); // (host byte order)
 	static void SortAddresses(std::vector<C4Network2Address> &addresses);
 
 	// callback class
@@ -143,7 +153,7 @@ protected:
 public:
 	const C4NetIO::addr_t &getAddr() const { return addr; }
 
-	uint8_t getStatus() const { return getSize() ? *getPtr<char>() : 0; }
+	uint8_t getStatus() const { return getSize() ? *getPtr<uint8_t>() : 0; }
 	StdBuf  getPBuf()   const { return getSize() ? getPart(1, getSize() - 1) : getRef(); }
 	const char *getPData() const { return getSize() ? getPtr<char>(1) : nullptr; }
 	std::size_t getPSize() const { return getSize() ? getSize() - 1 : 0; }
@@ -393,6 +403,9 @@ protected:
 	// (try to) control loopback
 	bool SetMCLoopback(int fLoopback);
 	bool getMCLoopback() const { return fMCLoopback; }
+
+	// allow sending to IPv4 broadcast addresses (call after Init!)
+	bool AllowBroadcast();
 
 	// enable multi-bind (call before Init!)
 	void SetReUseAddress(bool fAllow);

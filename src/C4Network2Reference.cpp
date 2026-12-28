@@ -16,6 +16,8 @@
  */
 
 #include "C4Game.h"
+#include "C4Moderation.h"
+#include "C4WordFilter.h"
 #include "C4Version.h"
 #include "C4Network2Reference.h"
 
@@ -70,12 +72,15 @@ void C4Network2Reference::InitLocal(C4Game *pGame)
 	Frame = pGame->FrameCounter;
 	StartTime = pGame->StartTime;
 	LeaguePerformance = pGame->RoundResults.GetLeaguePerformance();
-	Comment = Config.Network.Comment;
+	Comment.CopyValidated(C4WordFilter::Censor(Config.Network.Comment.getData()).c_str());
+	Parameters.ScenarioTitle.CopyValidated(C4WordFilter::Censor(Parameters.ScenarioTitle.getData()).c_str());
 	JoinAllowed = pGame->Network.isJoinAllowed();
 	PasswordNeeded = pGame->Network.isPassworded();
 	NetpuncherGameID = pGame->Network.getNetpuncherGameID();
 	NetpuncherAddr = pGame->Network.getNetpuncherAddr();
 	Game.Set();
+	Release.CopyValidated(C4RELEASE);
+	HostID = C4Moderation::GetInstallID();
 
 	// Addresses
 	for (const auto &addr : pGame->Clients.getLocal()->getNetClient()->getAddresses())
@@ -105,16 +110,42 @@ void C4Network2Reference::CompileFunc(StdCompiler *pComp)
 
 	pComp->Value(mkNamingAdapt(NetpuncherGameID,                                   "NetpuncherID",      C4NetpuncherID(), false, false));
 	pComp->Value(mkNamingAdapt(NetpuncherAddr,                                     "NetpuncherAddr",    "", false, false));
+	pComp->Value(mkNamingAdapt(Release,                                            "Release",           "", false, false));
+	pComp->Value(mkNamingAdapt(HostID,                                             "HostID",            std::string{}, false, false));
+
+	if (pComp->isCompiler())
+	{
+		Comment.CopyValidated(C4WordFilter::Censor(Comment.getData()).c_str());
+		Parameters.ScenarioTitle.CopyValidated(C4WordFilter::Censor(Parameters.ScenarioTitle.getData()).c_str());
+	}
+}
+
+bool C4Network2Reference::isSameRelease() const
+{
+	if (!(Game == C4GameVersion())) return false;
+	// Releases of the app may differ with the same version of the engine
+	return !Release.getLength() || !*C4RELEASE || SEqual(Release.getData(), C4RELEASE);
+}
+
+std::string C4Network2Reference::getReleaseText() const
+{
+	const C4GameVersion own;
+	return Game == own && !isSameRelease() ? Release.getData() : Game.GetString();
+}
+
+std::string C4Network2Reference::getOwnReleaseText() const
+{
+	const C4GameVersion own;
+	return Game == own && !isSameRelease() ? C4RELEASE : own.GetString();
 }
 
 int32_t C4Network2Reference::getSortOrder() const // Don't go over 100, because that's for the masterserver...
 {
-	C4GameVersion verThis;
 	int iOrder = 0;
 	// Official server
 	if (isOfficialServer() && !Config.Network.UseAlternateServer) iOrder += 50;
 	// Joinable
-	if (isJoinAllowed() && (getGameVersion() == verThis)) iOrder += 25;
+	if (isJoinAllowed() && isSameRelease()) iOrder += 25;
 	// League game
 	if (Parameters.isLeague()) iOrder += 5;
 	// In lobby
@@ -666,7 +697,7 @@ bool C4Network2HTTPClientImplNetIO::ReadHeader(const StdStrBuf &Data)
 	const char *pContentLength = SSearch(pData, "\r\nContent-Length:");
 	int iContentLength;
 	if (!pContentLength || pContentLength > pContent ||
-		sscanf(pContentLength, "%d", &iContentLength) != 1)
+		sscanf(pContentLength, "%d", &iContentLength) != 1 || iContentLength < 0)
 	{
 		Error.Copy("Invalid server response: Content-Length is missing!");
 		return false;
@@ -692,10 +723,18 @@ bool C4Network2HTTPClientImplNetIO::ReadHeader(const StdStrBuf &Data)
 
 bool C4Network2HTTPClientImplNetIO::Decompress(StdBuf *pData)
 {
-	size_t iSize = pData->getSize();
-	// Create buffer
-	uint32_t iOutSize = *pData->getPtr<uint32_t>(pData->getSize() - sizeof(uint32_t));
-	iOutSize = std::min<uint32_t>(iOutSize, iSize * 1000);
+	const size_t iSize = pData->getSize();
+	uint32_t iOutSize;
+	// The uncompressed size is stored in the last bytes
+	if (iSize < sizeof(iOutSize))
+	{
+		Error.Copy("Could not decompress data!");
+		return false;
+	}
+	memcpy(&iOutSize, pData->getPtr<Byte>(iSize - sizeof(iOutSize)), sizeof(iOutSize));
+	// Create buffer. The size is given by the server, so don't believe everything.
+	static constexpr uint64_t MaxDecompressedSize{256 * 1024 * 1024};
+	iOutSize = static_cast<uint32_t>(std::min<uint64_t>({iOutSize, uint64_t{iSize} * 1000, uint64_t{MaxDecompressedSize}}));
 	StdBuf Out; Out.New(iOutSize);
 	// Prepare stream
 	z_stream zstrm{};
@@ -998,6 +1037,11 @@ bool C4Network2RefClient::GetReferences(C4Network2Reference ** &rpReferences, in
 		// Read reference count
 		Comp.Value(mkNamingCountAdapt(rRefCount, "Reference"));
 		// Create reference array and initialize
+		if (rRefCount < 0)
+		{
+			rRefCount = 0;
+			Comp.excCorrupt("reference count out of range");
+		}
 		rpReferences = new C4Network2Reference *[rRefCount];
 		for (int i = 0; i < rRefCount; i++)
 			rpReferences[i] = nullptr;

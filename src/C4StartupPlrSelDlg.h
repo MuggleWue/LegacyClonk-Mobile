@@ -25,6 +25,8 @@
 #include "C4Startup.h"
 
 // startup dialog: Player selection
+class C4PictureCutout;
+
 class C4StartupPlrSelDlg : public C4StartupDlg
 {
 private:
@@ -218,10 +220,6 @@ protected:
 	friend class C4StartupPlrPropertiesDlg;
 
 protected:
-	virtual int32_t GetMarginTop() override { return (rcBounds.Hgt / 7); }
-	virtual bool HasBackground() override { return true; }
-	virtual void DrawElement(C4FacetEx &cgo) override;
-
 	virtual bool OnEnter() override { return false; } // Enter ignored
 	virtual bool OnEscape() override { DoBack(); return true; }
 	bool KeyBack()          { DoBack(); return true; }
@@ -253,22 +251,21 @@ protected:
 	C4GUI::Edit *pNameEdit; // player name edit box
 	C4GUI::Picture *pClrPreview;
 	C4GUI::ScrollBar *pClrSliderR, *pClrSliderG, *pClrSliderB;
-	C4GUI::Picture *pCtrlImg;
-	C4GUI::IconButton *pMouseBtn, *pJumpNRunBtn, *pClassicBtn, *pPictureBtn;
+	C4GUI::Picture *pCtrlImg{nullptr}; // only if there is a choice
+	C4GUI::IconButton *pMouseBtn{nullptr}, *pJumpNRunBtn{nullptr}, *pClassicBtn{nullptr}, *pPictureBtn;
 	C4PlayerInfoCore C4P; // player info core copy currently being edited
-	C4FacetExSurface fctOldBigIcon;
+	C4FacetExSurface fctOldPicture;
+	C4FacetExSurface fctShownPicture; // in the color of the player; uses the surface of the old or the new picture
+	std::string gamePicture; // file name, if the new picture is one of the game
 	C4FacetExSurface fctNewPicture, fctNewBigIcon; // if assigned, save new picture/bigicon
 	bool fClearPicture, fClearBigIcon; // if true, delete current picture/bigicon
 	virtual const char *GetID() override { return "PlrPropertiesDlg"; }
 
-	void DrawElement(C4FacetEx &cgo) override;
-	virtual int32_t GetMarginTop() override    { return 16; }
-	virtual int32_t GetMarginLeft() override   { return 45; }
-	virtual int32_t GetMarginRight() override  { return 55; }
-	virtual int32_t GetMarginBottom() override { return 30; }
-
 	virtual void UserClose(bool fOK) override; // OK only with a valid name
-	virtual bool IsComponentOutsideClientArea() override { return true; } // OK and close btn
+
+	static bool HasControlChoice(); // only useful with a keyboard or gamepad
+	static int32_t GetDialogWidth();
+	static int32_t GetDialogHeight();
 
 	void OnClrChangeLeft(C4GUI::Control *pBtn);
 	void OnClrChangeRight(C4GUI::Control *pBtn);
@@ -285,10 +282,10 @@ private:
 	void UpdatePlayerColor(bool fUpdateSliders);
 	void UpdatePlayerControl();
 	void UpdatePlayerMovement(); // updates Jump'n'Run vs Classic
-	void UpdateBigIcon();
+	void UpdatePictureButton();
 
-	bool SetNewPicture(C4Surface &srcSfc, C4FacetExSurface *trgFct, int32_t iMaxSize, bool fColorize);
-	void SetNewPicture(const char *szFromFilename, bool fSetPicture, bool fSetBigIcon); // set new picture/bigicon by loading and scaling if necessary. If szFromFilename==nullptr, clear picture/bigicon
+	bool SetGamePicture(const char *filename); // of Graphics.c4g; its blue parts get the color of the player
+	bool SetOwnPicture(const C4PictureCutout &picture);
 
 public:
 	C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerListItem *pForPlayer, C4StartupPlrSelDlg *pMainDlg);

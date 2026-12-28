@@ -202,6 +202,8 @@ bool C4Network2Client::DoTCPSimultaneousOpen(C4Network2IO *const pIO, const C4Ne
 		// We need to know an address that works.
 		if (bindAddr.IsNull()) return false;
 		bindAddr.SetPort(0);
+		// TCP might be disabled
+		if (!NetIOTCP) return false;
 		tcpSimOpenSocket = NetIOTCP->Bind(bindAddr);
 		if (!tcpSimOpenSocket) return false;
 		const auto &boundAddr = tcpSimOpenSocket->GetAddress();
@@ -635,6 +637,14 @@ void C4Network2ClientList::ResetReady()
 	for (C4Network2Client *pClient = pFirst; pClient; pClient = pClient->getNext())
 		if (pClient->isWaitedFor())
 			pClient->SetStatus(NCS_NotReady);
+}
+
+bool C4Network2ClientList::HasInactiveClients() const
+{
+	for (C4Network2Client *pClient = pFirst; pClient; pClient = pClient->getNext())
+		if (!pClient->isLocal() && !pClient->isActivated())
+			return true;
+	return false;
 }
 
 bool C4Network2ClientList::AllClientsReady() const

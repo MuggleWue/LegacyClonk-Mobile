@@ -7,7 +7,7 @@ other: /privacy/
 ---
 # Datenschutzerklärung für LegacyClonk Mobile
 
-Stand: 27. Dezember 2026
+Stand: 28. Dezember 2026
 
 Diese Erklärung gilt für die App LegacyClonk Mobile und für diese Internetseiten.
 
@@ -28,10 +28,12 @@ Diese Erklärung gilt für die App LegacyClonk Mobile und für diese Internetsei
 Die App speichert auf deinem Gerät:
 
 - Spieler mit Name, Farbe, Bild und Spielfortschritt
+- den Ausschnitt eines Fotos, den du als Bild für einen Spieler auswählst. Die App sieht nur das Foto, das du auswählst, und übernimmt daraus weder Aufnahmeort noch andere Zusatzangaben. Unter Sailfish OS zeigt sie dafür die Ordner Bilder und Downloads an.
 - Spielstände, Aufzeichnungen, Bildschirmfotos und Einstellungen
 - Spieldaten, die du bei einem Netzwerkspiel von anderen erhältst
 - deinen Kurznamen für Netzwerkspiele, den Namen deines Geräts im Netzwerk und das zuletzt benutzte Passwort für ein Netzwerkspiel
 - den Kurznamen, den Namen und den Kanal, die du im Chat eingibst
+- eine zufällige Kennung aus Ziffern und Buchstaben, die sich die App selbst gibt, und die Liste der Spieler, die du blockiert hast (Kennung und Name)
 - den Namen deines Ligakontos, wenn du an der Liga teilnimmst. Das Ligapasswort speichert die App nicht dauerhaft.
 - Protokolle für die Fehlersuche. Sie können Spielernamen, Netzwerkadressen und Chat-Nachrichten aus Spielen enthalten.
 
@@ -43,11 +45,14 @@ Je nach Einstellung deines Systems können die Daten der App in der Sicherung de
 
 Wenn du die Netzwerkseite öffnest, sucht die App im lokalen Netzwerk nach Spielen. Spielst du mit anderen, tauschen die Geräte direkt miteinander aus:
 
-- die Netzwerkadressen, den Namen deines Geräts im Netzwerk und deinen Kurznamen (ohne Kurznamen wird der Gerätename angezeigt)
+- die Netzwerkadressen, den Namen deines Geräts im Netzwerk und deinen Kurznamen (ohne Kurznamen wird der Name deines ersten Spielers angezeigt)
+- die zufällige Kennung der App
 - deinen Spieler mit Name, Farbe, Bild und Fortschritt
 - Spieldaten, Spielzüge und Chat-Nachrichten
 
 Der Name deines Geräts kann deinen eigenen Namen enthalten, wenn du das Gerät so benannt hast.
+
+An der Kennung erkennt die App blockierte Spieler wieder, auch wenn sie ihren Namen ändern. Sie enthält keine Angaben über dich oder dein Gerät.
 
 Diese Verbindung ist nicht verschlüsselt. Andere im gleichen Netzwerk können Chat-Nachrichten und das Passwort eines Spiels mitlesen. Benutze dort kein Passwort, das du auch an anderer Stelle verwendest.
 
@@ -59,11 +64,11 @@ Für diese Funktionen verbindet sich die App mit Servern, die nicht mir gehören
 
 ### Liste der Internetspiele
 
-Wenn die Schaltfläche „Internet“ auf der Netzwerkseite eingeschaltet ist, lädt die App die Liste der Spiele von league.clonkspot.org. Sie ist am Anfang eingeschaltet, und du kannst sie dort ausschalten. Übertragen werden die IP-Adresse, die Version der App und die eingestellte Sprache.
+Wenn die Schaltfläche „Internet“ auf der Netzwerkseite eingeschaltet ist, lädt die App die Liste der Spiele von league.clonkspot.org. Sie ist am Anfang eingeschaltet, lädt die Liste aber erst, wenn du den Regeln für Internetspiele zugestimmt hast. Du kannst sie dort ausschalten. Übertragen werden die IP-Adresse, die Version der App und die eingestellte Sprache.
 
 ### Eigene Spiele im Internet
 
-Startest du ein Spiel mit eingeschalteter Schaltfläche „Internet“, wird es in dieser Liste veröffentlicht. Andere sehen dann den Titel und Stand des Spiels, deinen Kommentar, die Namen und Farben der Spieler, die Kurznamen, die Gerätenamen und die Netzwerkadressen deines Geräts.
+Startest du ein Spiel mit eingeschalteter Schaltfläche „Internet“, wird es in dieser Liste veröffentlicht. Andere sehen dann den Titel und Stand des Spiels, deinen Kommentar, die Namen und Farben der Spieler, die Kurznamen, die Gerätenamen, die zufällige Kennung deiner App und die Netzwerkadressen deines Geräts. Ein WLAN-Spiel wird dort nicht veröffentlicht.
 
 Damit sich Geräte über das Internet finden, hilft der Server netpuncher.openclonk.org beim Aufbau der Verbindung. Er erhält die IP-Adressen der beteiligten Geräte. Außerdem kann die App deinen Router bitten, die nötigen Anschlüsse für das Spiel zu öffnen (UPnP). Danach tauschen die Geräte die gleichen Daten aus wie bei einem Spiel im WLAN, ebenfalls unverschlüsselt.
 
@@ -74,6 +79,12 @@ Die Liga ist am Anfang ausgeschaltet. Nimmst du an einem Ligaspiel teil, werden 
 ### Chat
 
 Der Chat verbindet sich erst, wenn du auf „Verbinden“ tippst. Er nutzt das öffentliche Chatnetz euIRC (irc.euirc.net). Übertragen werden die IP-Adresse, dein Kurzname, der Name und das Passwort, falls du sie eingibst, und deine Nachrichten. Andere Personen im Chat können deinen Kurznamen, den eingegebenen Namen und deine Nachrichten sehen, je nach Einstellung des Chatnetzes auch deine Internetadresse. Die Verbindung ist nicht verschlüsselt. Gib dort deinen echten Namen nur ein, wenn du das möchtest.
+
+## Spieler oder Spiele melden
+
+Du kannst Spieler und Spiele melden. Die App bereitet dafür eine E-Mail an mich vor und legt den Text in die Zwischenablage. Er enthält den Grund, den Namen und die Kennung des gemeldeten Spielers, den Titel und Kommentar des Spiels, die Zeit, die Version der App mit dem Betriebssystem und die letzten Chat-Nachrichten des Spielers aus dem laufenden Spiel, höchstens acht. Die App hält die Chat-Nachrichten dafür nur im Arbeitsspeicher und verwirft sie spätestens beim nächsten Netzwerkspiel. Ich bekomme die Meldung erst, wenn du die E-Mail abschickst. Du kannst sie vorher lesen und ändern.
+
+Ich nutze Meldungen nur, um den Vorfall zu prüfen und darauf zu reagieren.
 
 ## App-Stores
 
@@ -90,11 +101,11 @@ Diese Seiten liegen bei GitHub Pages, einem Dienst der GitHub, Inc. in den USA. 
 ## Rechtsgrundlagen
 
 - Die Übertragungen in der App sind nötig, um die Funktion auszuführen, die du aufrufst (Art. 6 Abs. 1 Buchst. b DSGVO).
-- Antworten auf Anfragen, die Auswertung von Absturzberichten und die sichere Bereitstellung dieser Seiten beruhen auf meinem berechtigten Interesse daran, Fragen zu beantworten und App und Seiten zuverlässig anzubieten (Art. 6 Abs. 1 Buchst. f DSGVO).
+- Antworten auf Anfragen, die Bearbeitung von Meldungen, die Auswertung von Absturzberichten und die sichere Bereitstellung dieser Seiten beruhen auf meinem berechtigten Interesse daran, Fragen zu beantworten, Spieler vor Belästigung zu schützen und App und Seiten zuverlässig anzubieten (Art. 6 Abs. 1 Buchst. f DSGVO).
 
 ## Daten löschen und Einwilligungen ändern
 
-- Spieler löschst du in der App.
+- Spieler löschst du in der App. Blockierte Spieler entfernst du unter Optionen > Netzwerk aus der Liste.
 - Alle Daten, auch Spielstände, Einstellungen und Protokolle, löschst du auf Android, iPhone und iPad, indem du die App deinstallierst. Auf Sailfish OS löschst du danach zusätzlich den Datenordner der App in deinem Benutzerordner.
 - Den Zugriff auf das lokale Netzwerk änderst du auf iPhone und iPad in den Einstellungen des Systems.
 - Für Daten bei league.clonkspot.org, netpuncher.openclonk.org oder euIRC wende dich bitte an deren Betreiber. Du erreichst sie über [clonkspot.org](https://clonkspot.org/), [openclonk.org](https://www.openclonk.org/) und [euirc.net](https://www.euirc.net/).

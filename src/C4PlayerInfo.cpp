@@ -19,6 +19,7 @@
 // see header for some additional information
 
 #include <C4PlayerInfo.h>
+#include "C4Moderation.h"
 
 #include <C4Game.h>
 #include <C4Config.h>
@@ -82,7 +83,7 @@ bool C4PlayerInfo::LoadFromLocalFile(const char *szFilename)
 	Grp.Close();
 	// set values
 	eType = C4PT_User;
-	sName.Copy(C4P.PrefName);
+	sName.CopyValidated(C4Moderation::GameName(C4P.PrefName).c_str());
 	this->szFilename = szFilename;
 	dwColor = dwOriginalColor = C4P.PrefColorDw & 0xffffff; // ignore alpha
 	dwAlternateColor = C4P.PrefColor2Dw & 0xffffff; // ignore alpha
@@ -178,6 +179,11 @@ void C4PlayerInfo::CompileFunc(StdCompiler *pComp)
 	// Names
 	pComp->Value(mkNamingAdapt(sName,       "Name",       ""));
 	pComp->Value(mkNamingAdapt(sForcedName, "ForcedName", ""));
+	if (pComp->isCompiler())
+	{
+		if (sName.getLength()) sName.CopyValidated(C4Moderation::GameName(sName.getData()).c_str());
+		if (sForcedName.getLength()) sForcedName.CopyValidated(C4Moderation::GameName(sForcedName.getData()).c_str());
+	}
 	pComp->Value(mkNamingAdapt(szFilename,  "Filename",   ""));
 
 	// Flags
@@ -614,15 +620,19 @@ void C4ClientPlayerInfos::CompileFunc(StdCompiler *pComp)
 	};
 	pComp->Value(mkNamingAdapt(mkBitfieldAdapt(dwFlags, Entries), "Flags", 0u));
 
-	pComp->Value(mkNamingCountAdapt<int32_t>(iPlayerCount, "Player"));
-	if (iPlayerCount < 0 || iPlayerCount > C4MaxPlayer)
+	// (set the count only after it was checked, because the destructor uses it)
+	int32_t playerCount{iPlayerCount};
+	pComp->Value(mkNamingCountAdapt<int32_t>(playerCount, "Player"));
+	if (playerCount < 0 || playerCount > C4MaxPlayer)
 	{
 		pComp->excCorrupt("player count out of range"); return;
 	}
-	// Grow list, if necessary
-	if (fCompiler && iPlayerCount > iPlayerCapacity)
+	if (fCompiler)
 	{
-		GrowList(iPlayerCount - iPlayerCapacity);
+		// Grow list, if necessary
+		if (playerCount > iPlayerCapacity) GrowList(playerCount - iPlayerCapacity);
+		iPlayerCount = playerCount;
+		// (always, because loading can stop in the middle of the list)
 		std::fill_n(ppPlayers, iPlayerCount, nullptr);
 	}
 	// Compile

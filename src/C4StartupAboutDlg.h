@@ -37,6 +37,8 @@ protected:
 	void DrawElement(C4FacetEx &cgo) override;
 	bool KeyBack() { DoBack(); return true; }
 	void OnBackBtn(C4GUI::Control *btn) { currentPage ? SwitchPage(currentPage - 1) : DoBack();}
+	void OnPrivacyBtn(C4GUI::Control *btn);
+	void OnSupportBtn(C4GUI::Control *btn);
 	void OnAdvanceButton(C4GUI::Control *btn) { SwitchPage(currentPage + 1); }
 
 private:
@@ -52,5 +54,4 @@ private:
 public:
 
 	void DoBack(); // back to main menu
-	virtual bool HasBackground() override { return true; }
 };

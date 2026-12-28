@@ -16,6 +16,7 @@
  */
 
 #include <C4Network2IO.h>
+#include "C4Moderation.h"
 #include <C4Network2Reference.h>
 
 #include <C4Network2Discover.h>
@@ -103,8 +104,11 @@ bool C4Network2IO::Init(const std::uint16_t iPortTCP, const std::uint16_t iPortU
 	Thread.SetCallback(Ev_Net_Disconn, this);
 	Thread.SetCallback(Ev_Net_Packet, this);
 
-	// initialize UPnP
-	if (Config.Network.EnableUPnP)
+	// (read here, because connections are made by the network thread)
+	installID = C4Moderation::GetInstallID();
+
+	// initialize UPnP (only internet games need the ports to be reachable from outside)
+	if (C4ConfigNetwork::InternetGames && Config.Network.EnableUPnP)
 	{
 		UPnP = std::make_unique<C4Network2UPnP>();
 	}
@@ -115,7 +119,7 @@ bool C4Network2IO::Init(const std::uint16_t iPortTCP, const std::uint16_t iPortU
 	{
 		pNetIO_TCP->SetCallback(this);
 
-		if (Config.Network.EnableUPnP)
+		if (UPnP)
 		{
 			UPnP->AddMapping(P_TCP, iPortTCP, 0);
 		}
@@ -127,7 +131,7 @@ bool C4Network2IO::Init(const std::uint16_t iPortTCP, const std::uint16_t iPortU
 	{
 		pNetIO_UDP->SetCallback(this);
 
-		if (Config.Network.EnableUPnP)
+		if (UPnP)
 		{
 			UPnP->AddMapping(P_UDP, iPortUDP, 0);
 		}
@@ -168,10 +172,12 @@ void C4Network2IO::Clear() // by main thread
 	// process remaining events
 	C4InteractiveThread &Thread = Application.InteractiveThread;
 	Thread.ProcessEvents();
-	// clear event callbacks
-	Thread.ClearCallback(Ev_Net_Conn, this);
-	Thread.ClearCallback(Ev_Net_Disconn, this);
-	Thread.ClearCallback(Ev_Net_Packet, this);
+	// Stop the network thread from using the net i/o classes first: until then, it could accept new connections that nobody would close
+	Thread.RemoveProc(this);
+	if (pNetIODiscover) Thread.RemoveProc(pNetIODiscover);
+	if (pNetIO_TCP)     Thread.RemoveProc(pNetIO_TCP);
+	if (pNetIO_UDP)     Thread.RemoveProc(pNetIO_UDP);
+	if (pRefServer)     Thread.RemoveProc(pRefServer);
 	// close all connections
 	CStdLock ConnListLock(&ConnListCSec);
 	for (C4Network2IOConnection *pConn = pConnList, *pNext; pConn; pConn = pNext)
@@ -185,11 +191,19 @@ void C4Network2IO::Clear() // by main thread
 	pConnList = nullptr;
 	ConnListLock.Clear();
 	// close net i/o classes
-	Thread.RemoveProc(this);
-	if (pNetIODiscover) { Thread.RemoveProc(pNetIODiscover); delete pNetIODiscover; pNetIODiscover = nullptr; }
-	if (pNetIO_TCP)     { Thread.RemoveProc(pNetIO_TCP);     delete pNetIO_TCP;     pNetIO_TCP     = nullptr; }
-	if (pNetIO_UDP)     { Thread.RemoveProc(pNetIO_UDP);     delete pNetIO_UDP;     pNetIO_UDP     = nullptr; }
-	if (pRefServer)     { Thread.RemoveProc(pRefServer);     delete pRefServer;     pRefServer     = nullptr; }
+	delete pNetIODiscover; pNetIODiscover = nullptr;
+	delete pNetIO_TCP;     pNetIO_TCP     = nullptr;
+	delete pNetIO_UDP;     pNetIO_UDP     = nullptr;
+	delete pRefServer;     pRefServer     = nullptr;
+	// Closing the connections queued disconnection events, and the network thread may have queued packets until it stopped.
+	// These events hold references to the connections, so release them without handling the events.
+	discardEvents = true;
+	Thread.ProcessEvents();
+	discardEvents = false;
+	// clear event callbacks
+	Thread.ClearCallback(Ev_Net_Conn, this);
+	Thread.ClearCallback(Ev_Net_Disconn, this);
+	Thread.ClearCallback(Ev_Net_Packet, this);
 	// clear UPnP
 	UPnP.reset();
 	// remove auto-accepts
@@ -420,7 +434,8 @@ bool C4Network2IO::BroadcastMsg(const C4NetIOPacket &rPkt) // by both
 				C4Network2IOConnection *pConn2 = GetMsgConnection(pConn->getClientID());
 				if (pConn == pConn2)
 					pConn->SetBroadcastTarget(true);
-				pConn2->DelRef();
+				if (pConn2)
+					pConn2->DelRef();
 			}
 		}
 	}
@@ -644,7 +659,7 @@ void C4Network2IO::OnThreadEvent(C4InteractiveEventType eEvent, const std::any &
 	{
 		C4Network2IOConnection *pConn = std::any_cast<C4Network2IOConnection *>(eventData);
 		// do callback
-		Game.Network.OnConn(pConn);
+		if (!discardEvents) Game.Network.OnConn(pConn);
 		// remove reference
 		pConn->DelRef();
 	}
@@ -655,7 +670,7 @@ void C4Network2IO::OnThreadEvent(C4InteractiveEventType eEvent, const std::any &
 		C4Network2IOConnection *pConn = std::any_cast<C4Network2IOConnection *>(eventData);
 		assert(pConn->isClosed());
 		// do callback
-		Game.Network.OnDisconn(pConn);
+		if (!discardEvents) Game.Network.OnDisconn(pConn);
 		// remove reference
 		pConn->DelRef();
 	}
@@ -665,8 +680,9 @@ void C4Network2IO::OnThreadEvent(C4InteractiveEventType eEvent, const std::any &
 	{
 		NetEvPacketData *pData = std::any_cast<NetEvPacketData *>(eventData);
 		// handle
-		HandlePacket(pData->Packet, pData->Conn, false);
+		if (!discardEvents) HandlePacket(pData->Packet, pData->Conn, false);
 		// clear up
+		--pData->Conn->iMainThreadPackets;
 		pData->Conn->DelRef();
 		delete pData;
 	}
@@ -802,6 +818,16 @@ bool C4Network2IO::doAutoAccept(const C4ClientCore &CCore, const C4Network2IOCon
 
 bool C4Network2IO::HandlePacket(const C4NetIOPacket &rPacket, C4Network2IOConnection *pConn, bool fThread)
 {
+	// security: packets may contain further packets (forwards, post mortems), which are handled recursively
+	thread_local int nestingDepth{0};
+	if (nestingDepth >= C4NetMaxPacketNesting)
+	{
+		logger->error("Dropped packet id {:02x}: nested too deeply", rPacket.getStatus());
+		return false;
+	}
+	++nestingDepth;
+	const struct NestingGuard { ~NestingGuard() { --nestingDepth; } } nestingGuard;
+
 	// security: add connection reference
 	if (!pConn) return false;
 	pConn->AddRef();
@@ -826,6 +852,7 @@ bool C4Network2IO::HandlePacket(const C4NetIOPacket &rPacket, C4Network2IOConnec
 #ifdef NDEBUG
 		pConn->Close();
 #endif
+		pConn->DelRef();
 		return false;
 	}
 
@@ -885,6 +912,7 @@ bool C4Network2IO::HandlePacket(const C4NetIOPacket &rPacket, C4Network2IOConnec
 		NetEvPacketData *pEvData = new NetEvPacketData;
 		pEvData->Packet.Take(rPacket.Duplicate());
 		pEvData->Conn = pConn; pConn->AddRef();
+		++pConn->iMainThreadPackets;
 		// trigger event
 		if (!Application.InteractiveThread.PushEvent(Ev_Net_Packet, pEvData))
 			logger->error("...push event ");
@@ -1159,6 +1187,11 @@ void C4Network2IO::CheckTimeout()
 	for (C4Network2IOConnection *pConn = pConnList, *pNext; pConn; pConn = pNext)
 	{
 		pNext = pConn->pNext;
+		// The peer has answered, but the main thread had no time yet to accept
+		// the connection? It is busy when it loads the game, which takes long on
+		// slow devices. That is not the peer's fault, so do not count the time.
+		if (!pConn->isClosed() && !pConn->isAccepted() && pConn->iMainThreadPackets > 0)
+			pConn->iTimestamp = time(nullptr);
 		// status timeout
 		if (!pConn->isClosed() && !pConn->isAccepted())
 			if (difftime(time(nullptr), pConn->getTimestamp()) > C4NetAcceptTimeout)
@@ -1237,7 +1270,7 @@ void C4Network2IO::SendConnPackets()
 		{
 			// make packet
 			CStdLock LCCoreLock(&LCCoreCSec);
-			C4NetIOPacket Pkt = MkC4NetIOPacket(PID_Conn, C4PacketConn(LCCore, pConn->getID(), pConn->getPassword()));
+			C4NetIOPacket Pkt = MkC4NetIOPacket(PID_Conn, C4PacketConn(LCCore, pConn->getID(), pConn->getPassword(), installID));
 			LCCoreLock.Clear();
 			// send
 			if (!pConn->Send(Pkt))
@@ -1601,11 +1634,12 @@ void C4PacketPostMortem::CompileFunc(StdCompiler *pComp)
 C4PacketConn::C4PacketConn()
 	: iVer(C4XVERBUILD) {}
 
-C4PacketConn::C4PacketConn(const C4ClientCore &nCCore, uint32_t inConnID, const char *szPassword)
+C4PacketConn::C4PacketConn(const C4ClientCore &nCCore, uint32_t inConnID, const char *szPassword, const std::string &installID)
 	: iVer(C4XVERBUILD),
 	iConnID(inConnID),
 	CCore(nCCore),
-	Password(szPassword) {}
+	Password(szPassword),
+	InstallID(installID) {}
 
 void C4PacketConn::CompileFunc(StdCompiler *pComp)
 {
@@ -1613,6 +1647,15 @@ void C4PacketConn::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iVer),    "Version",  -1));
 	pComp->Value(mkNamingAdapt(Password,                "Password", ""));
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iConnID), "ConnID",   ~0u));
+	// Older engines neither send this nor look at what follows after the values they know
+	try
+	{
+		pComp->Value(mkNamingAdapt(InstallID,           "InstallID", std::string{}));
+	}
+	catch (const StdCompiler::EOFException &)
+	{
+		InstallID.clear();
+	}
 }
 
 // *** C4PacketConnRe
@@ -1666,6 +1709,12 @@ void C4PacketFwd::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(fNegativeList,                                                  "Negative",  false));
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iClientCnt),                                     "ClientCnt", 0));
+	// the count comes from the network and must not exceed the client buffer
+	if (iClientCnt < 0 || static_cast<std::size_t>(iClientCnt) > std::size(iClients))
+	{
+		iClientCnt = 0;
+		pComp->excCorrupt("forward client count out of range");
+	}
 	pComp->Value(mkNamingAdapt(mkArrayAdaptMapS(iClients, iClientCnt, mkIntPackAdapt<int32_t>), "Clients",   -1));
 	pComp->Value(mkNamingAdapt(Data,                                                           "Data"));
 }
@@ -1743,6 +1792,12 @@ bool C4PacketResDiscover::AddDisID(int32_t iID)
 void C4PacketResDiscover::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(mkIntPackAdapt(iDisIDCnt),        "DiscoverCnt",  0));
+	// the count comes from the network and must not exceed the ID buffer
+	if (iDisIDCnt < 0 || static_cast<std::size_t>(iDisIDCnt) > std::size(iDisIDs))
+	{
+		iDisIDCnt = 0;
+		pComp->excCorrupt("discover count out of range");
+	}
 	pComp->Value(mkNamingAdapt(mkArrayAdaptS(iDisIDs, iDisIDCnt), "Discovers",   -1));
 }
 

@@ -26,6 +26,8 @@
 #include <StdGL.h>
 
 #include <array>
+#include <iterator>
+#include <type_traits>
 
 C4GraphicsResource::C4GraphicsResource()
 {
@@ -295,30 +297,50 @@ bool C4GraphicsResource::LoadCursorGfx()
 	// old-style cursor file overloads new-stye, because old scenarios might want to have their own cursors
 	if (!LoadFile(fctMouseCursor, "Cursor", Files, C4FCT_Height, C4FCT_Full, true))
 	{
-		struct CursorSize
+		static constexpr std::array<const char *, std::extent_v<decltype(fctCursors)>> filenames
 		{
-			const char *filename;
-			std::size_t facetIndex;
+			"CursorXXXXXLarge",
+			"CursorXXXXLarge",
+			"CursorXXXLarge",
+			"CursorXXLarge",
+			"CursorXLarge",
+			"CursorLarge",
+			"CursorMedium",
+			"CursorSmall"
 		};
-		// the order needs to match the order defined in the sorting list in C4Components.h
-		static constexpr CursorSize cursors[]
-		{
-			{"CursorSmall", 7},
-			{"CursorMedium", 6},
-			{"CursorLarge", 5},
-			{"CursorXLarge", 4},
-			{"CursorXXLarge", 3},
-			{"CursorXXXLarge", 2},
-			{"CursorXXXXLarge", 1},
-			{"CursorXXXXXLarge", 0},
-		};
-		for (const auto &cursor : cursors)
-		{
-			if (!LoadFile(fctCursors[cursor.facetIndex], cursor.filename, Files, C4FCT_Height, C4FCT_Full))
-				return false;
-		}
+		// All cursors together take more than 30 MB of memory, so load only the one that is used
+		const std::size_t index{GetCursorIndex()};
+		return LoadFile(fctCursors[index], filenames[index], Files, C4FCT_Height, C4FCT_Full);
 	}
 	return true;
+}
+
+std::size_t C4GraphicsResource::GetCursorIndex() const
+{
+	const auto scale = Application.GetScale();
+	const auto resX = Config.Graphics.ResX * scale;
+	constexpr std::array<int32_t, 2> breakPoints
+	{
+		1280,
+		800
+	};
+	std::size_t index{5};
+	if (resX > breakPoints.front())
+	{
+		index -= std::min(index, static_cast<std::size_t>(std::max(1.f, scale) - 0.5f));
+	}
+	else
+	{
+		for (const auto selectX : breakPoints)
+		{
+			if (resX >= selectX)
+			{
+				break;
+			}
+			++index;
+		}
+	}
+	return index;
 }
 
 void C4GraphicsResource::ApplyCursorGfx()
@@ -396,8 +418,9 @@ C4Group *FindSuitableFile(const char *szName, C4GroupSet &rGfxSet, char *szFileN
 	int32_t iPrio = -1;
 	int32_t iPrio2;
 	int32_t GroupID;
-	char FileName[_MAX_FNAME];
-	SCopy(szName, FileName);
+	char FileName[_MAX_FNAME + 1];
+	// (leave space for the extension)
+	SCopy(szName, FileName, _MAX_FNAME - 5);
 	for (int i = 0; i < 4; ++i)
 	{
 		EnforceExtension(FileName, extensions[i]);
@@ -415,7 +438,7 @@ C4Group *FindSuitableFile(const char *szName, C4GroupSet &rGfxSet, char *szFileN
 
 bool C4GraphicsResource::LoadFile(C4FacetExID &fct, const char *szName, C4GroupSet &rGfxSet, int32_t iWdt, int32_t iHgt, bool fNoWarnIfNotFound)
 {
-	char FileName[_MAX_FNAME]; int32_t ID;
+	char FileName[_MAX_FNAME + 1]; int32_t ID;
 	C4Group *pGrp = FindSuitableFile(szName, rGfxSet, FileName, ID);
 	if (!pGrp)
 	{
@@ -443,7 +466,7 @@ bool C4GraphicsResource::LoadFile(C4FacetExID &fct, const char *szName, C4GroupS
 bool C4GraphicsResource::LoadFile(C4Surface &sfc, const char *szName, C4GroupSet &rGfxSet, int32_t &ridCurrSfc)
 {
 	// find
-	char FileName[_MAX_FNAME]; int32_t ID;
+	char FileName[_MAX_FNAME + 1]; int32_t ID;
 	C4Group *pGrp = FindSuitableFile(szName, rGfxSet, FileName, ID);
 	if (!pGrp)
 	{
@@ -468,36 +491,25 @@ bool C4GraphicsResource::ReloadResolutionDependentFiles()
 {
 	// reload any files that depend on the current resolution
 	// reloads the cursor
-	const auto scale = Application.GetScale();
-	const auto resX = Config.Graphics.ResX * scale;
-	constexpr std::array<int32_t, 2> breakPoints
+	const std::size_t index{GetCursorIndex()};
+	if (!fctCursors[index].Wdt)
 	{
-		1280,
-		800
-	};
-	size_t index = 5;
-	if (resX > breakPoints.front())
-	{
-		index -= std::min(index, static_cast<size_t>(std::max(1.f, Application.GetScale()) - 0.5f));
+		// the files are closed while the game is running
+		const bool openFiles{!Files.GetGroup(0)};
+		if (openFiles && (!RegisterGlobalGraphics() || !RegisterMainGroups())) return false;
+		const bool loaded{LoadCursorGfx()};
+		if (openFiles) CloseFiles();
+		if (!loaded) return false;
 	}
-	else
+	if (!fctCursors[index].Wdt) return false;
+
+	fctMouseCursor.idSourceGroup = 0;
+	fctMouseCursor.Set(fctCursors[index]);
+	ApplyCursorGfx();
+	// the previously used cursor is not needed any more
+	for (std::size_t i{0}; i < std::size(fctCursors); ++i)
 	{
-		for (const auto selectX : breakPoints)
-		{
-			if (resX >= selectX)
-			{
-				break;
-			}
-			++index;
-		}
+		if (i != index) fctCursors[i].Clear();
 	}
-	if (!fctCursors[index].Wdt && !LoadCursorGfx()) return false;
-	if (fctCursors[index].Wdt)
-	{
-		fctMouseCursor.idSourceGroup = 0;
-		fctMouseCursor.Set(fctCursors[index]);
-		ApplyCursorGfx();
-		return true;
-	}
-	return false;
+	return true;
 }

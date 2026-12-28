@@ -26,7 +26,13 @@
 #include <C4GamePadCon.h>
 #include <C4Player.h>
 #include <C4GameOverDlg.h>
+#include "C4Mobile.h"
 #include "C4TextEncoding.h"
+#include "C4TouchGestures.h"
+
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
 
 #include <format>
 
@@ -86,6 +92,70 @@ namespace
 
 #include "StdGL.h"
 
+namespace
+{
+	// Events carry the time at which they happened. The game uses another clock.
+	uint32_t GetEventTime(const uint32_t timestamp)
+	{
+		return timeGetTime() - (SDL_GetTicks() - timestamp);
+	}
+
+	int32_t mouseMotions{0}; // since the last touch
+
+	void HandleFinger(const uint32_t type, const int64_t id, const float x, const float y, const uint32_t timestamp)
+	{
+		C4Mobile::SetTouchInput(true);
+		mouseMotions = 0;
+		const uint32_t time{GetEventTime(timestamp)};
+		if (type == SDL_FINGERDOWN)
+			TouchGestures.Down(id, x, y, time);
+		else if (type == SDL_FINGERMOTION)
+			TouchGestures.Move(id, x, y, time);
+		else
+			TouchGestures.Up(id, x, y, time);
+	}
+
+	// Whether the event of a mouse has been used up as a touch
+	bool HandleMouseAsFinger(const SDL_Event &e, const float scale)
+	{
+		if (!C4Mobile::IsTouchSimulated())
+		{
+			// SDL reports a single motion when a window appears, also without a mouse
+			constexpr int32_t MinMotions{3};
+			if (e.type != SDL_MOUSEMOTION || ++mouseMotions >= MinMotions) C4Mobile::SetTouchInput(false);
+			return false;
+		}
+
+		static bool pressed{false};
+		const auto position = [scale](const int32_t value) { return value * scale / Application.GetScale(); };
+		switch (e.type)
+		{
+		case SDL_MOUSEBUTTONDOWN:
+			if (e.button.button != SDL_BUTTON_LEFT) return false;
+			pressed = true;
+			HandleFinger(SDL_FINGERDOWN, 0, position(e.button.x), position(e.button.y), e.button.timestamp);
+			return true;
+		case SDL_MOUSEBUTTONUP:
+			if (e.button.button != SDL_BUTTON_LEFT) return false;
+			pressed = false;
+			HandleFinger(SDL_FINGERUP, 0, position(e.button.x), position(e.button.y), e.button.timestamp);
+			return true;
+		case SDL_MOUSEMOTION:
+			if (pressed) HandleFinger(SDL_FINGERMOTION, 0, position(e.motion.x), position(e.motion.y), e.motion.timestamp);
+			return true;
+		default:
+			return false;
+		}
+	}
+}
+
+void C4FullScreen::UpdateResolution()
+{
+	C4Rect size;
+	GetSize(size);
+	Application.SetResolution(size.Wdt, size.Hgt);
+}
+
 void C4FullScreen::HandleMessage(SDL_Event &e)
 {
 	switch (e.type)
@@ -95,8 +165,28 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		CharIn(e.text.text);
 		break;
 	}
+	case SDL_FINGERDOWN:
+	case SDL_FINGERMOTION:
+	case SDL_FINGERUP:
+	{
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnFinger(e.tfinger);
+#endif
+		C4Rect size;
+		GetSize(size);
+		const float scale{Application.GetScale()};
+		HandleFinger(e.type, e.tfinger.fingerId, e.tfinger.x * size.Wdt / scale, e.tfinger.y * size.Hgt / scale, e.tfinger.timestamp);
+		break;
+	}
 	case SDL_KEYDOWN:
 	{
+		// Back button or gesture of the system
+		if (e.key.keysym.scancode == SDL_SCANCODE_AC_BACK)
+		{
+			if (!e.key.repeat && !TouchGestures.Back())
+				Game.DoKeyboardInput(SDL_SCANCODE_ESCAPE, KEYEV_Down, false, false, false, false, nullptr);
+			break;
+		}
 		Game.DoKeyboardInput(e.key.keysym.scancode, KEYEV_Down,
 			Application.IsAltDown(),
 			Application.IsControlDown(),
@@ -112,6 +202,10 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		break;
 	case SDL_MOUSEMOTION:
 	{
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.motion.x, e.motion.y);
+#endif
+		if (e.motion.which == SDL_TOUCH_MOUSEID || HandleMouseAsFinger(e, GetInputScale())) break;
 		const auto scale = GetInputScale();
 		Game.GraphicsSystem.MouseMove(C4MC_Button_None, e.motion.x * scale, e.motion.y * scale, Application.GetModifiers(), nullptr);
 		break;
@@ -121,18 +215,28 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		const auto scale = GetInputScale();
 		int x, y;
 		SDL_GetMouseState(&x, &y);
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(x, y);
+#endif
 		Game.GraphicsSystem.MouseMove(C4MC_Button_Wheel, x * scale, y * scale, (e.wheel.y * 60) << 16, nullptr);
 		break;
 	}
 	case SDL_MOUSEBUTTONUP:
 	case SDL_MOUSEBUTTONDOWN:
 	{
+#ifdef LC_PLATFORM_SAILFISH
+		C4Sailfish::TurnMousePosition(e.button.x, e.button.y);
+#endif
+		if (e.button.which == SDL_TOUCH_MOUSEID || HandleMouseAsFinger(e, GetInputScale())) break;
 		const auto scale = GetInputScale();
 		int32_t button;
 		sdlToC4MCBtn(e.button, button);
 		Game.GraphicsSystem.MouseMove(button, e.button.x * scale, e.button.y * scale, Application.GetModifiers(), nullptr);
 		break;
 	}
+	case SDL_USEREVENT:
+		if (e.user.code == C4Mobile::DisplayChanged) UpdateResolution();
+		break;
 	case SDL_JOYAXISMOTION:
 	case SDL_JOYHATMOTION:
 	case SDL_JOYBALLMOTION:
@@ -144,9 +248,7 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		switch (e.window.event)
 		{
 		case SDL_WINDOWEVENT_RESIZED:
-			int width, height;
-			SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
-			Application.SetResolution(width, height);
+			UpdateResolution();
 			break;
 		case SDL_WINDOWEVENT_MINIMIZED:
 		case SDL_WINDOWEVENT_HIDDEN:
@@ -197,6 +299,7 @@ void C4FullScreen::Execute()
 {
 	// Execute menu
 	if (pMenu) pMenu->Execute();
+	TouchGestures.Execute();
 	// Draw
 	Game.GraphicsSystem.Execute();
 }

@@ -1,0 +1,13 @@
+TxtMove=The screen has two sides: the movement side on the left, the action side on the right.|Put a thumb on the movement side and drag it sideways. Your Clonk walks as long as you hold.
+TxtJump=Drag up on the movement side to jump. Drag diagonally to jump in that direction.|Or tap the button with the arrow. Jump on the step!
+TxtDig=Hold a finger on the action side. Your Clonk digs towards your finger.|Dig a small hole.
+TxtCollect=The arrow points at a rock. Walk over it, and your Clonk picks it up by itself.
+TxtThrow=Now throw: swipe quickly across the action side and let go at once. The rock flies in the direction of your swipe.|Swipe down to put it down.
+TxtGrab=Walk to the lorry. Then tap the movement side to grab it.|This is also how you enter structures. A second tap lets go.
+TxtLoad=Hold on to the lorry and carry a rock. Tap the action side to put it in.
+TxtView=Put two fingers down: spread and pinch to zoom, drag to move the view.|Three fingers or the button at the top right open the player menu. Try it out, your task comes next.
+TxtGold=Your task: 3 gold nuggets are stuck in the hill on the right. Dig them out and load them into the lorry.
+TxtGoldLoaded=Gold in the lorry: %d of %d
+TxtDone=Well done! The gold is in the lorry and you have mastered the touch controls. The first tutorial comes next.
+BtnNextTutorial=&Next tutorial
+BtnNextTutorialDesc=Start the next tutorial.

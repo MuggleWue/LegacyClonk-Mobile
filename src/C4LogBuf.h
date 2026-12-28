@@ -59,6 +59,7 @@ public:
 	void AppendLines(const char *szLine, CStdFont *pFont, uint32_t dwClr, CStdFont *pFirstLineFont = nullptr); // append message line to buffer; overwriting old lines if necessary
 	const char *GetLine(int iLineIndex, CStdFont **ppFont, uint32_t *pdwClr, bool *pNewParagraph) const; // get indexed line - negative indices -n return last-n'th-line
 	void Clear(); // clear all lines
+	void CopyLines(const C4LogBuffer &from); // copy the text of a buffer without indents, and wrap it for the own width
 
 	void SetLBWidth(int iToWidth);
 };

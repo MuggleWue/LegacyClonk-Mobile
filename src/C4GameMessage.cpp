@@ -16,6 +16,8 @@
 
 /* Text messages drawn inside the viewport */
 
+#include "C4GuiDesign.h"
+#include "C4Viewport.h"
 #include <C4GameMessage.h>
 
 #include <C4Object.h>
@@ -95,7 +97,7 @@ int32_t DrawMessageOffset = -35; // For finding the optimum place to draw startu
 int32_t PortraitWidth = 64;
 int32_t PortraitIndent = 10;
 
-void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
+void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 {
 	int32_t alignment = dwFlags & C4GM_ALeft ? ALeft : dwFlags & C4GM_ACenter ? ACenter : dwFlags & C4GM_ARight ? ARight : -1;
 
@@ -144,20 +146,24 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
 			else if (dwFlags & C4GM_VCenter) iDrawY += cgo.Hgt / 2;
 			if (dwFlags & C4GM_Right) iDrawX += cgo.Wdt;
 			else if (dwFlags & C4GM_HCenter) iDrawX += cgo.Wdt / 2;
-			// draw decoration
+			// All frames are glass, like the other displays, whatever decoration the script asks for.
+			constexpr int32_t padding{12};
+			const int32_t frameWdt{iTextWdt + PortraitWidth + PortraitIndent + 2 * padding}, frameHgt{std::max<int32_t>(iTextHgt, PortraitWidth) + 2 * padding};
 			if (pFrameDeco)
 			{
-				C4Rect rect(iDrawX - cgo.TargetX, iDrawY - cgo.TargetY, iTextWdt + PortraitWidth + PortraitIndent + pFrameDeco->iBorderLeft + pFrameDeco->iBorderRight, (std::max)(iTextHgt, PortraitWidth) + pFrameDeco->iBorderTop + pFrameDeco->iBorderBottom);
-				if (dwFlags & C4GM_Bottom) { rect.y -= rect.Hgt; iDrawY -= rect.Hgt; }
-				else if (dwFlags & C4GM_VCenter) { rect.y -= rect.Hgt / 2; iDrawY -= rect.Hgt / 2; }
-				if (dwFlags & C4GM_Right) { rect.x -= rect.Wdt; iDrawX -= rect.Wdt; }
-				else if (dwFlags & C4GM_HCenter) { rect.x -= rect.Wdt / 2; iDrawX -= rect.Wdt / 2; }
-				pFrameDeco->Draw(cgo, rect);
-				iDrawX += pFrameDeco->iBorderLeft;
-				iDrawY += pFrameDeco->iBorderTop;
+				if (dwFlags & C4GM_Bottom) iDrawY -= frameHgt;
+				else if (dwFlags & C4GM_VCenter) iDrawY -= frameHgt / 2;
+				if (dwFlags & C4GM_Right) iDrawX -= frameWdt;
+				else if (dwFlags & C4GM_HCenter) iDrawX -= frameWdt / 2;
 			}
 			else
 				iDrawY -= iTextHgt;
+			// below the displays at the top of the screen
+			iDrawY = std::max<int32_t>(iDrawY, cgo.Y + std::min<int32_t>(HudTopHeight, std::max<int32_t>(cgo.Hgt - frameHgt, 0)));
+			iDrawX = std::max<int32_t>(std::min<int32_t>(iDrawX, cgo.X + cgo.Wdt - frameWdt - padding), cgo.X + padding);
+			C4GUI::MenuDesign::DrawGlass(cgo.Surface, iDrawX, iDrawY, frameWdt, frameHgt);
+			iDrawX += padding;
+			iDrawY += padding;
 			// draw portrait
 			C4FacetExSurface fctPortrait;
 			Game.DrawTextSpecImage(fctPortrait, PortraitDef.getData());
@@ -190,9 +196,11 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
 		{
 			iMsgX = X; iMsgY = Y;
 		}
+		// position in the landscape and on the zoomed screen
+		const int32_t screenX{static_cast<int32_t>((iMsgX - cgo.TargetX) * zoom)}, screenY{static_cast<int32_t>((iMsgY - cgo.TargetY) * zoom)};
 		// check output bounds
-		if (Inside(iMsgX - cgo.TargetX, 0, cgo.Wdt - 1))
-			if (Inside(iMsgY - cgo.TargetY, 0, cgo.Hgt - 1))
+		if (Inside(screenX, 0, cgo.Wdt - 1))
+			if (Inside(screenY, 0, cgo.Hgt - 1))
 			{
 				// if the message is attached to an object and the object
 				// is invisible for that player, the message won't be drawn
@@ -217,8 +225,8 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer)
 				// Adjust position by output boundaries
 				int32_t iTX, iTY, iTWdt, iTHgt;
 				Game.GraphicsResource.FontRegular.GetTextExtent(sText.getData(), iTWdt, iTHgt, true);
-				iTX = BoundBy<int32_t>(iMsgX - cgo.TargetX, iTWdt / 2, cgo.Wdt - iTWdt / 2);
-				iTY = BoundBy<int32_t>(iMsgY - cgo.TargetY - iTHgt, 0, cgo.Hgt - iTHgt);
+				iTX = BoundBy<int32_t>(screenX, iTWdt / 2, cgo.Wdt - iTWdt / 2);
+				iTY = BoundBy<int32_t>(screenY - iTHgt, 0, cgo.Hgt - iTHgt);
 				// Draw
 				Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0,
 					cgo.Surface,
@@ -344,10 +352,10 @@ void C4GameMessageList::UpdateDef(C4ID idUpdDef)
 	}
 }
 
-void C4GameMessageList::Draw(C4FacetEx &cgo, int32_t iPlayer)
+void C4GameMessageList::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 {
 	for (const auto &it : Messages)
 	{
-		it->Draw(cgo, iPlayer);
+		it->Draw(cgo, iPlayer, zoom);
 	}
 }

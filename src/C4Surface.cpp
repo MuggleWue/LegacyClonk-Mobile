@@ -82,7 +82,6 @@ C4Surface &C4Surface::operator=(C4Surface &&other)
 	swap(iTexX, other.iTexX);
 	swap(iTexY, other.iTexY);
 #ifndef USE_CONSOLE
-	swap(Format, other.Format);
 #endif
 	swap(fIsBackground, other.fIsBackground);
 
@@ -141,19 +140,12 @@ bool C4Surface::Create(int iWdt, int iHgt, bool fOwnPal, bool fIsRenderTarget)
 {
 	Clear(); Default();
 	// check size
-	if (!iWdt || !iHgt) return false;
+	if (iWdt <= 0 || iHgt <= 0) return false;
 	Wdt = iWdt; Hgt = iHgt;
 	// create texture: check gfx system
 	if (!lpDDraw) return false;
 	if (!lpDDraw->DeviceReady()) return false;
 
-	// store color format that will be used
-#ifndef USE_CONSOLE
-	if (pGL)
-		Format = pGL->sfcFmt;
-	else
-#endif
-		/* nothing to do */;
 	this->fIsRenderTarget = fIsRenderTarget;
 	// create textures
 	if (!CreateTextures()) { Clear(); return false; }
@@ -365,16 +357,17 @@ bool C4Surface::Read(C4Group &hGroup, bool fOwnPal)
 		if (!hGroup.Read((reinterpret_cast<uint8_t *>(&BitmapInfo)) + sizeof(CBitmapInfo),
 			(std::min)(sizeof(BitmapInfo) - sizeof(CBitmapInfo), sizeof(BitmapInfo) - sizeof(CBitmapInfo) + BitmapInfo.FileBitsOffset())))
 			return false;
-		if (!hGroup.Advance(BitmapInfo.FileBitsOffset())) return false;
+		if (!hGroup.Advance(std::max(BitmapInfo.FileBitsOffset(), 0))) return false;
 	}
 	else
 	{
 		// read 24bpp
 		if (BitmapInfo.Info.biBitCount != 24) return false;
-		if (!hGroup.Advance((static_cast<CBitmapInfo>(BitmapInfo)).FileBitsOffset())) return false;
+		if (!hGroup.Advance(std::max(static_cast<CBitmapInfo>(BitmapInfo).FileBitsOffset(), 0))) return false;
 	}
 
 	// Create and lock surface
+	if (!BitmapInfo.HasValidSize()) return false;
 	if (!Create(BitmapInfo.Info.biWidth, BitmapInfo.Info.biHeight, fOwnPal)) return false;
 	if (!Lock()) { Clear(); return false; }
 
@@ -468,10 +461,15 @@ std::optional<StdBitmap> C4Surface::CloneToBitmap(const bool withAlpha, bool app
 #ifndef USE_CONSOLE
 	if (fPrimary && pGL)
 	{
-		// Take shortcut. FIXME: Check Endian
+		// Take shortcut
+		const std::vector<std::uint32_t> pixels{pGL->ReadScreen(0, 0, realWdt, realHgt)};
 		for (int y = 0; y < realHgt; ++y)
 		{
-			glReadPixels(0, realHgt - y, realWdt, 1, withAlpha ? GL_BGRA : GL_BGR, GL_UNSIGNED_BYTE, result->GetPixelAddr(0, y));
+			for (int x = 0; x < realWdt; ++x)
+			{
+				// alpha is inverted
+				result->SetPixel(x, y, pixels[(realHgt - 1 - y) * realWdt + x] & 0xffffff);
+			}
 		}
 	}
 	else
@@ -686,13 +684,13 @@ uint32_t C4Surface::GetPixDw(int iX, int iY, bool fApplyModulation, float scale)
 			int hgt = static_cast<int32_t>(ceilf(Hgt * scale));
 			if (!PrimarySurfaceLockBits)
 			{
-				int wdt = static_cast<int32_t>(ceilf(Wdt * scale));
-				wdt = ((wdt + 3) / 4) * 4; // round up to the next multiple of 4
-				PrimarySurfaceLockBits = new unsigned char[wdt * hgt * 3];
-				glReadPixels(0, 0, wdt, hgt, GL_BGR, GL_UNSIGNED_BYTE, PrimarySurfaceLockBits);
-				PrimarySurfaceLockPitch = wdt * 3;
+				const int wdt = static_cast<int32_t>(ceilf(Wdt * scale));
+				const std::vector<uint32_t> pixels{pGL->ReadScreen(0, 0, wdt, hgt)};
+				PrimarySurfaceLockPitch = wdt * 4;
+				PrimarySurfaceLockBits = new unsigned char[PrimarySurfaceLockPitch * hgt];
+				std::memcpy(PrimarySurfaceLockBits, pixels.data(), static_cast<std::size_t>(PrimarySurfaceLockPitch) * hgt);
 			}
-			return *reinterpret_cast<uint32_t *>(PrimarySurfaceLockBits + (hgt - iY - 1) * PrimarySurfaceLockPitch + iX * 3);
+			return *reinterpret_cast<uint32_t *>(PrimarySurfaceLockBits + (hgt - iY - 1) * PrimarySurfaceLockPitch + iX * 4) & 0xffffff;
 		}
 		else
 		{
@@ -960,7 +958,7 @@ bool C4Surface::ReadPNG(C4Group &hGroup)
 	int iSize = hGroup.AccessedEntrySize();
 	std::unique_ptr<uint8_t[]> pData(new uint8_t[iSize]);
 	// load file into mem
-	hGroup.Read(pData.get(), iSize);
+	if (!hGroup.Read(pData.get(), iSize)) return false;
 	// load as png file
 	std::unique_ptr<StdBitmap> bmp;
 	std::uint32_t width, height; bool useAlpha;
@@ -1072,14 +1070,14 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 {
 	// create mem block
 	size_t size = hGroup.AccessedEntrySize();
-	unsigned char *pData = new unsigned char[size];
+	const std::unique_ptr<unsigned char[]> pData{new unsigned char[size]};
 	// load file into mem
-	hGroup.Read(pData, size);
+	if (!hGroup.Read(pData.get(), size)) return false;
 
 	bool locked = false;
 	try
 	{
-		StdJpeg jpeg(pData, size);
+		StdJpeg jpeg(pData.get(), size);
 		const std::uint32_t width = jpeg.Width(), height = jpeg.Height();
 
 		// create surface(s) - do not create an 8bit-buffer!
@@ -1093,6 +1091,7 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 		for (std::uint32_t y = 0; y < height; ++y)
 		{
 			const auto row = jpeg.DecodeRow();
+			if (!row) break;
 			for (std::uint32_t x = 0; x < width; ++x)
 			{
 				const auto pixel = static_cast<const uint8_t *>(row) + x * 3;
@@ -1108,10 +1107,8 @@ bool C4Surface::ReadJPEG(C4Group &hGroup)
 
 	// unlock
 	if (locked) Unlock();
-	// free data
-	delete[] pData;
-	// return if successful
-	return true;
+	// return if there is a surface; damaged pictures are shown as far as they could be read
+	return locked;
 }
 
 C4TexRef::C4TexRef(int iSize, bool fSingle) : LockCount{0}
@@ -1140,13 +1137,16 @@ C4TexRef::C4TexRef(int iSize, bool fSingle) : LockCount{0}
 		throw std::runtime_error{"Could not create texture"};
 	}
 
+	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, texName);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	// Default, changed in PerformBlt if necessary
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexImage2D(GL_TEXTURE_2D, 0, 4, iSize, iSize, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, nullptr);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	// OpenGL ES has no BGRA format, so red and blue change places when the texture is read
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_BLUE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_B, GL_RED);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, iSize, iSize, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 #endif
 
 	// create mem array for texture creation
@@ -1164,10 +1164,11 @@ C4TexRef::~C4TexRef()
 #ifndef USE_CONSOLE
 	if (pGL && pGL->pCurrCtx)
 	{
+		pGL->Flush();
 		glDeleteTextures(1, &texName);
 	}
 #endif
-	if (lpDDraw) delete[] texLock.pBits;
+	delete[] texLock.pBits;
 	texLock.pBits = nullptr;
 	// remove from texture manager
 	pTexMgr->UnregTex(this);
@@ -1225,8 +1226,7 @@ bool C4TexRef::Lock()
 		// get texture
 		texLock.pBits = new unsigned char[iSize * iSize * 4];
 		texLock.Pitch = iSize * 4;
-		glBindTexture(GL_TEXTURE_2D, texName);
-		glGetTexImage(GL_TEXTURE_2D, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, texLock.pBits);
+		CStdGL::ReadTexture(texName, iSize, texLock.pBits);
 		++LockCount;
 		return true;
 	}
@@ -1250,11 +1250,8 @@ void C4TexRef::Unlock([[maybe_unused]] bool noUpload)
 		{
 			// select context, if not already done
 			if (!pGL->pCurrCtx) if (!pGL->MainCtx.Select()) return;
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-			glBindTexture(GL_TEXTURE_2D, texName);
-			glTexSubImage2D(GL_TEXTURE_2D, 0,
-				LockSize.x, LockSize.y, LockSize.Wdt, LockSize.Hgt,
-				GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, texLock.pBits);
+			pGL->Flush();
+			CStdGL::UploadTexture(texName, LockSize, texLock.pBits);
 		}
 		if (!noUpload || Config.Graphics.CacheTexturesInRAM == -1 || LockCount < Config.Graphics.CacheTexturesInRAM)
 		{

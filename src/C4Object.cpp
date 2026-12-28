@@ -17,6 +17,7 @@
 /* That which fills the world with life */
 
 #include <C4Object.h>
+#include "C4Moderation.h"
 #include <C4Version.h>
 
 #include <C4ObjectInfo.h>
@@ -37,6 +38,7 @@
 #include <format>
 #include <limits>
 #include <utility>
+#include "C4Viewport.h"
 
 void DrawVertex(C4Facet &cgo, int32_t tx, int32_t ty, int32_t col, int32_t contact)
 {
@@ -2591,11 +2593,11 @@ void C4Object::DrawTopFace(C4FacetEx &cgo, int32_t iByPlayer, DrawMode eDrawMode
 				char szText[C4GM_MaxText + 1];
 				if (Config.Graphics.ShowCrewNames)
 					if (Config.Graphics.ShowCrewCNames)
-						FormatWithNull(szText, "{} ({})", GetName(), pOwner->GetName());
+						FormatWithNull(szText, "{} ({})", C4Moderation::GameName(GetName()), pOwner->GetName());
 					else
-						SCopy(pOwner->GetName(), szText);
+						SCopy(pOwner->GetName(), szText, C4GM_MaxText);
 				else
-					SCopy(GetName(), szText);
+					SCopy(C4Moderation::GameName(GetName()).c_str(), szText, C4GM_MaxText);
 				// Word wrap to cgo width
 				int32_t iCharWdt, dummy; Game.GraphicsResource.FontRegular.GetTextExtent("m", iCharWdt, dummy, false);
 				int32_t iMaxLine = std::max<int32_t>(cgo.Wdt / iCharWdt, 20);
@@ -4036,7 +4038,7 @@ void C4Object::DrawCommand(C4Facet &cgoBar, int32_t iAlign, const char *szFuncti
 	C4ID idDescImage = id;
 	C4Def *pDescImageDef = nullptr;
 	int32_t iDescImagePhase = 0;
-	C4Facet cgoLeft, cgoRight;
+	C4Facet cgoRight;
 	bool fFlash = false;
 
 	// Flash
@@ -4053,12 +4055,11 @@ void C4Object::DrawCommand(C4Facet &cgoBar, int32_t iAlign, const char *szFuncti
 	if (idDescImage && idDescImage != C4ID_Contents)
 		pDescImageDef = C4Id2Def(idDescImage);
 
-	// Symbol sections
-	cgoRight = cgoBar.TruncateSection(iAlign);
-	if (!cgoRight.Wdt) return;
-	if (iAlign & C4FCT_Bottom) cgoLeft = cgoRight.TruncateSection(C4FCT_Left);
-	else cgoLeft = cgoBar.TruncateSection(iAlign);
-	if (!cgoLeft.Wdt) return;
+	// One tile each, from right to left
+	if (cgoBar.Wdt < HudTileSize) return;
+	const int32_t tileX{cgoBar.X + cgoBar.Wdt - HudTileSize}, tileY{cgoBar.Y};
+	cgoBar.Wdt -= HudTileSize + HudGap;
+	DrawHudTile(cgoBar.Surface, tileX, tileY, cgoRight, fFlash && Tick35 > 15);
 
 	// image drawn by caller
 	if (pfctImage)
@@ -4080,14 +4081,9 @@ void C4Object::DrawCommand(C4Facet &cgoBar, int32_t iAlign, const char *szFuncti
 	else
 		DrawPicture(cgoRight);
 
-	// Command
-	if (!fFlash || Tick35 > 15)
-		DrawCommandKey(cgoLeft, iCom, false,
-			Config.Graphics.ShowCommandKeys ? PlrControlKeyName(iPlayer, Com2Control(iCom), true).c_str() : nullptr);
-
-	// Region (both symbols)
+	// Region
 	if (pRegions)
-		pRegions->Add(cgoLeft.X, cgoLeft.Y, cgoLeft.Wdt * 2, cgoLeft.Hgt, cpDesc ? cpDesc : GetName(), iCom);
+		pRegions->Add(tileX, tileY, HudTileSize, HudTileSize, cpDesc ? cpDesc : GetName(), iCom);
 }
 
 void C4Object::Resort()

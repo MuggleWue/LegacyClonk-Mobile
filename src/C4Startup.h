@@ -19,6 +19,9 @@
 
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "C4Gui.h"
 #include "C4GuiDialogs.h"
 
@@ -88,7 +91,19 @@ public:
 class C4StartupDlg : public C4GUI::FullscreenDialog
 {
 public:
-	C4StartupDlg(const char *szTitle) : C4GUI::FullscreenDialog(szTitle, nullptr) {}
+	C4StartupDlg(const char *szTitle);
+
+	virtual bool CanLeave() { return true; } // whether the navigation rail may switch to another screen now
+	// Which part of the screen is shown, so that it can be built again
+	virtual std::int32_t GetPage() { return 0; }
+	virtual void SetPage(std::int32_t page) {}
+
+protected:
+	void DrawElement(C4FacetEx &cgo) override;
+	// The navigation rail is left of the client area.
+	int32_t GetMarginLeft() override;
+	int32_t GetMarginRight() override;
+	int32_t GetMarginBottom() override;
 };
 
 class C4Startup
@@ -104,9 +119,11 @@ public:
 
 private:
 	bool fInStartup, fAborted, fLastDlgWasBack;
+	bool fBackToMain{false}; // the current screen was chosen from the navigation rail
 	static C4Startup *pInstance; // singleton instance
 	static DialogID eLastDlgID;
 
+	DialogID eCurrDlgID{SDID_Main}, ePrevDlgID{SDID_Main}; // of pCurrDlg and pLastDlg
 	C4StartupDlg *pLastDlg, *pCurrDlg; // startup dlg that is currently shown, and dialog that was last shown
 
 protected:
@@ -130,5 +147,16 @@ public:
 	static bool Execute(); // run startup - return false if game is to be closed
 	static bool SetStartScreen(const char *szScreen); // set screen that is shown first by case insensitive identifier
 
+	struct ReleaseNote { std::string Title, Text; };
+	static std::vector<ReleaseNote> GetReleaseNotes(); // of all versions, the newest one first
+	static void ShowReleaseNotes(C4GUI::Screen &screen);
+	static void ShowReleaseNotesIfNeeded(C4GUI::Screen &screen); // at the first start of a version
+
+	static DialogID GetCurrentID() { return eLastDlgID; }
+	static DialogID GetSection(); // entry of the navigation rail the current screen belongs to
+	bool RebuildDialog(); // for a new size of the display. Returns false if that is not possible now.
+	void Navigate(DialogID eToDlg); // switch to one of the main screens; going back leads to the home screen then
+
+	static bool IsOpen() { return pInstance && pInstance->fInStartup; }
 	static C4Startup *Get() { assert(pInstance); return pInstance; }
 };

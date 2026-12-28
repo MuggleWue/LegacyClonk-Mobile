@@ -60,6 +60,6 @@ public:
 	~C4GamePadOpener();
 	void SetGamePad(int iNewGamePad);
 #ifdef USE_SDL_FOR_GAMEPAD
-	SDL_Joystick *Joy;
+	SDL_Joystick *Joy{nullptr};
 #endif
 };

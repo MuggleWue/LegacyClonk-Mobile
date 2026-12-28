@@ -17,6 +17,8 @@
 
 #pragma once
 
+#include "C4Mobile.h"
+
 #include "C4Gui.h"
 
 namespace C4GUI
@@ -36,6 +38,9 @@ protected:
 	bool fShow; // if set, the dlg is shown
 	bool fOK; // if set, the user pressed OK
 	int32_t iFade; // dlg fade (percent)
+	int32_t iFadeStart{0}; // value of iFade when the current fade began
+	uint32_t tFadeStart{0};
+	static constexpr int32_t FadeDuration{160}; // ms
 	Fade eFade; // fading mode
 	bool fDelOnClose; // auto-delete when closing
 	StdStrBuf TitleString;
@@ -104,6 +109,7 @@ public:
 
 	// true for dialogs that should be placed at the bottom of the screen (chat)
 	virtual bool IsBottomPlacementDialog() { return false; }
+	virtual bool IsTopPlacementDialog() { return false; } // true for dialogs that need room for the keyboard of the device
 
 	// true for dialogs that receive full keyboard and mouse input even in shared mode
 	virtual bool IsExclusiveDialog() { return false; }
@@ -176,6 +182,7 @@ protected:
 	Label *pFullscreenTitle, *pSubTitle; // subtitle to be put in upper-right corner
 	int32_t iDlgMarginX, iDlgMarginY; // dialog margin set by screen size
 	IconButton *pBtnHelp;
+	const C4SafeInsets SafeInsets{C4Mobile::GetSafeInsets()}; // of the screen the dialog was made for
 
 	virtual const char *GetID() override { return nullptr; } // no ID needed, because it's never created as a window
 
@@ -201,9 +208,9 @@ protected:
 	virtual bool DoPlacement(Screen *pOnScreen, const C4Rect &rPreferredDlgRect) override { return true; } // fullscreen dlg already placed
 
 	virtual int32_t GetMarginTop() override;
-	virtual int32_t GetMarginLeft() override   { return iDlgMarginX; }
-	virtual int32_t GetMarginRight() override  { return iDlgMarginX; }
-	virtual int32_t GetMarginBottom() override { return iDlgMarginY; }
+	virtual int32_t GetMarginLeft() override   { return std::max(iDlgMarginX, SafeInsets.Left); }
+	virtual int32_t GetMarginRight() override  { return std::max(iDlgMarginX, SafeInsets.Right); }
+	virtual int32_t GetMarginBottom() override { return std::max(iDlgMarginY, SafeInsets.Bottom); }
 	virtual void UpdateOwnPos() override; // called when element bounds were changed externally
 
 	// helper func: draw facet to screen background
@@ -277,6 +284,7 @@ public:
 class InputDialog : public Dialog
 {
 protected:
+	bool IsTopPlacementDialog() override { return true; }
 	Edit *pEdit; // edit for text input
 	BaseInputCallback *pCB;
 	C4Rect rcEditBounds;

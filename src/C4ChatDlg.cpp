@@ -18,6 +18,7 @@
 // IRC client dialog
 
 #include "C4GuiEdit.h"
+#include "C4WordFilter.h"
 #include "C4GuiListBox.h"
 #include "C4GuiResource.h"
 #include "C4GuiTabular.h"
@@ -818,7 +819,8 @@ void C4ChatControl::Update()
 				dwClr = C4GUI_ErrorFontClr;
 				break;
 			}
-			pChatSheet->AddTextLine(msg.c_str(), dwClr);
+			// The public chat is open to everybody
+			pChatSheet->AddTextLine(C4WordFilter::Censor(msg).c_str(), dwClr);
 		}
 	}
 	// OK; all messages processed. Delete overflow messages.
@@ -1092,7 +1094,7 @@ bool C4ChatDlg::IsChatActive()
 
 bool C4ChatDlg::IsChatEnabled()
 {
-	return true;
+	return C4ConfigNetwork::InternetGames;
 }
 
 C4GUI::Control *C4ChatDlg::GetDefaultControl()

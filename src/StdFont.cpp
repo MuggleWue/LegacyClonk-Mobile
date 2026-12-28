@@ -38,7 +38,7 @@
 #endif // HAVE_FREETYPE
 
 #ifdef HAVE_ICONV
-#include <iconv.h>
+#include "StdIconv.h"
 #endif // HAVE_ICONV
 
 /* Initialization */
@@ -58,7 +58,10 @@ public:
 		// Load the font
 		FT_Error e;
 		if ((e = FT_New_Face(library, filepathname, 0, &face)))
+		{
+			FT_Done_FreeType(library);
 			throw std::runtime_error(std::format("Cannot load {}: {}", filepathname, e));
+		}
 	}
 
 	CStdVectorFont(const StdBuf &Data)
@@ -69,7 +72,10 @@ public:
 		// Load the font
 		FT_Error e;
 		if ((e = FT_New_Memory_Face(library, static_cast<const FT_Byte *>(Data.getData()), Data.getSize(), 0, &face)))
+		{
+			FT_Done_FreeType(library);
 			throw std::runtime_error(std::format("Cannot load font: {}", e));
+		}
 	}
 
 	~CStdVectorFont()
@@ -135,6 +141,12 @@ CStdFont::CStdFont()
 #ifdef HAVE_FREETYPE
 	pVectorFont = nullptr;
 #endif
+}
+
+namespace
+{
+	// Free pixels around each character in the font surface, so that scaled text doesn't show parts of the neighbors
+	constexpr int CharacterSpacing{2};
 }
 
 bool CStdFont::AddSurface()
@@ -211,7 +223,7 @@ bool CStdFont::AddRenderedChar(uint32_t dwChar, C4Facet *pfctTarget)
 	}
 	// linebreak/ new surface check
 	int width = std::max<int>(slot->advance.x / 64, (std::max)(slot->bitmap_left, 0) + slot->bitmap.width) + shadowSize;
-	if (!CheckRenderedCharSpace(width, iGfxLineHgt)) return false;
+	if (!CheckRenderedCharSpace(width + CharacterSpacing, iGfxLineHgt + CharacterSpacing)) return false;
 	// offset from the top
 	int at_y = iCurrentSfcY + dwDefFontHeight * (*pVectorFont)->ascender / (*pVectorFont)->units_per_EM - slot->bitmap_top;
 	int at_x = iCurrentSfcX + (std::max)(slot->bitmap_left, 0);
@@ -257,7 +269,7 @@ bool CStdFont::AddRenderedChar(uint32_t dwChar, C4Facet *pfctTarget)
 #endif // end of freetype rendering
 
 	// advance texture position
-	iCurrentSfcX += pfctTarget->Wdt;
+	iCurrentSfcX += pfctTarget->Wdt + CharacterSpacing;
 	return true;
 }
 

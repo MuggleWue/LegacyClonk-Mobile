@@ -24,7 +24,7 @@
 #include <mutex>
 #include <utility>
 
-#include <iconv.h>
+#include "StdIconv.h"
 #endif
 
 enum class C4TextEncoding
@@ -268,6 +268,8 @@ public:
 				// An incomplete multibyte sequence has been encountered in the input.
 				case EINVAL:
 				default:
+					// The rest will never be complete
+					inlen = 0;
 					break;
 				}
 			}

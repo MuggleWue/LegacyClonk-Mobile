@@ -26,6 +26,7 @@
 #include <C4Application.h>
 
 #include <cstring>
+#include "C4Mobile.h"
 
 namespace C4GUI
 {
@@ -79,6 +80,7 @@ Edit::Edit(const C4Rect &rtBounds, bool fFocusEdit) : Control(rtBounds), iCursor
 
 Edit::~Edit()
 {
+	C4Mobile::EndTextInput(this);
 	delete[] Text;
 	delete pKeyCursorBack;
 	delete pKeyCursorDel;
@@ -112,8 +114,7 @@ int32_t Edit::GetDefaultEditHeight()
 
 int32_t Edit::GetCustomEditHeight(CStdFont *pUseFont)
 {
-	// edit height for custom font: Make it so edits and wooden labels have same height
-	return std::max<int32_t>(pUseFont->GetLineHeight() + 3, C4GUI_MinWoodBarHgt);
+	return std::max<int32_t>(pUseFont->GetLineHeight() + 3, C4GUI_FieldHgt);
 }
 
 void Edit::ClearText()
@@ -491,6 +492,8 @@ void Edit::MouseInput(CMouse &rMouse, int32_t iButton, int32_t iX, int32_t iY, u
 			fLeftBtnDown = false;
 			// set cursor to this pos
 			iCursorPos = iSelectionEnd;
+			// the player may have closed the keyboard
+			if (HasFocus()) ShowKeyboard();
 		}
 		break;
 
@@ -538,6 +541,13 @@ void Edit::DoDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyPara
 	if (iPrevCursorPos != iCursorPos) ScrollCursorInView();
 }
 
+void Edit::ShowKeyboard()
+{
+	C4Rect field{GetContainedClientRect()};
+	ClientPos2ScreenPos(field.x, field.y);
+	C4Mobile::BeginTextInput(this, field, cPasswordMask);
+}
+
 void Edit::OnGetFocus(bool fByMouse)
 {
 	// inherited
@@ -546,10 +556,13 @@ void Edit::OnGetFocus(bool fByMouse)
 	iSelectionStart = 0; iSelectionEnd = iCursorPos = SLen(Text);
 	// begin with a flashing cursor
 	dwLastInputTime = timeGetTime();
+	// the keyboard covers half of the screen, so only show it if the text is what the player asked for
+	if (fByMouse || (GetDlg() && GetDlg()->IsTopPlacementDialog())) ShowKeyboard();
 }
 
 void Edit::OnLooseFocus()
 {
+	C4Mobile::EndTextInput(this);
 	// clear selection
 	iSelectionStart = iSelectionEnd = 0;
 	// inherited
@@ -558,18 +571,8 @@ void Edit::OnLooseFocus()
 
 void Edit::DrawElement(C4FacetEx &cgo)
 {
-	// draw background
-	lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.x + rcBounds.Wdt + cgo.TargetX - 1, rcClientRect.y + rcClientRect.Hgt + cgo.TargetY, dwBGClr);
-	// draw frame
-	if (dwBorderColor)
-	{
-		int32_t x1 = cgo.TargetX + rcBounds.x, y1 = cgo.TargetY + rcBounds.y, x2 = x1 + rcBounds.Wdt, y2 = y1 + rcBounds.Hgt;
-		lpDDraw->DrawFrameDw(cgo.Surface, x1, y1, x2, y2 - 1, dwBorderColor);
-		lpDDraw->DrawFrameDw(cgo.Surface, x1 + 1, y1 + 1, x2 - 1, y2 - 2, dwBorderColor);
-	}
-	else
-		// default frame color
-		Draw3DFrame(cgo);
+	MenuDesign::DrawInset(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.Wdt, rcBounds.Hgt, MenuDesign::ButtonSecondary,
+		HasDrawFocus() ? MenuDesign::Accent : MenuDesign::Stroke, std::min(10.0f, rcBounds.Hgt / 3.0f));
 	// clipping
 	const auto hadClip = lpDDraw->StorePrimaryClipper();
 	const auto haveOwnClip = lpDDraw->SubPrimaryClipper(rcClientRect.x + cgo.TargetX - 2, rcClientRect.y + cgo.TargetY, rcClientRect.x + rcClientRect.Wdt + cgo.TargetX + 1, rcClientRect.y + rcClientRect.Hgt + cgo.TargetY);
@@ -609,10 +612,10 @@ void Edit::DrawElement(C4FacetEx &cgo)
 		c = pDrawText[iSelEnd]; pDrawText[iSelEnd] = 0; pFont->GetTextExtent(pDrawText, iSelX2, h, false); pDrawText[iSelEnd] = c;
 		iSelX1 -= iXScroll; iSelX2 -= iXScroll;
 		// draw selection box around it
-		lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcClientRect.x + iSelX1, cgo.TargetY + iY0, rcClientRect.x + iSelX2 - 1 + cgo.TargetX, iY0 + iHgt - 1 + cgo.TargetY, 0x7f7f7f00);
+		lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcClientRect.x + iSelX1, cgo.TargetY + iY0, rcClientRect.x + iSelX2 - 1 + cgo.TargetX, iY0 + iHgt - 1 + cgo.TargetY, MenuDesign::ToDrawColor(MenuDesign::Pressed));
 	}
 	// draw edit text
-	lpDDraw->TextOut(pDrawText, *pFont, 1.0f, cgo.Surface, rcClientRect.x + cgo.TargetX - iXScroll, iY0 + cgo.TargetY - 1, dwFontClr, ALeft, false);
+	lpDDraw->TextOut(pDrawText, *pFont, 1.0f, cgo.Surface, rcClientRect.x + cgo.TargetX - iXScroll, iY0 + cgo.TargetY - 1, MenuDesign::TextColor(dwFontClr), ALeft, false);
 	// draw cursor
 	if (HasDrawFocus() && !(((dwLastInputTime - timeGetTime()) / 500) % 2))
 	{
@@ -620,7 +623,7 @@ void Edit::DrawElement(C4FacetEx &cgo)
 		pFont->GetTextExtent(pDrawText, w, h, false);
 		pDrawText[iCursorPos] = cAtCursor;
 		pFont->GetTextExtent(cursorString, wc, h, false); wc /= 2;
-		lpDDraw->TextOut(cursorString, *pFont, 1.5f, cgo.Surface, rcClientRect.x + cgo.TargetX + w - wc - iXScroll, iY0 + cgo.TargetY - h / 3, dwFontClr, ALeft, false);
+		lpDDraw->TextOut(cursorString, *pFont, 1.5f, cgo.Surface, rcClientRect.x + cgo.TargetX + w - wc - iXScroll, iY0 + cgo.TargetY - h / 3, MenuDesign::TextColor(dwFontClr), ALeft, false);
 	}
 	// unclip
 	if (haveOwnClip)

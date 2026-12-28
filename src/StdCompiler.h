@@ -22,6 +22,8 @@
 
 #include <assert.h>
 #include <concepts>
+#include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -178,6 +180,9 @@ public:
 	virtual void String(std::string &str, RawCompileType type = RCT_Escaped) = 0;
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) = 0;
 
+	// Upper limit for the size of the data that can still be read, if known
+	virtual std::size_t GetRemainingSize() const { return std::numeric_limits<std::size_t>::max(); }
+
 	void String(const char *string, size_t maxLength, RawCompileType type = RCT_Escaped)
 	{
 		assert(isDecompiler());
@@ -301,6 +306,19 @@ public:
 	{
 		// Throw the appropriate exception
 		throw CorruptException(getPosition(), std::vformat(message, std::make_format_args(args...)));
+	}
+
+	// Element counts read from files or the network have to be checked before allocating memory for them.
+	// Resets the count, so the object can still be destroyed.
+	static constexpr int32_t MaxCount{100000};
+	template<typename T>
+	void CheckCount(T &count, const int32_t max = MaxCount)
+	{
+		if (std::cmp_less(count, 0) || std::cmp_greater(count, max))
+		{
+			count = 0;
+			excCorrupt("element count out of range");
+		}
 	}
 
 public:
@@ -498,6 +516,7 @@ public:
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) override;
 
 	// Position
+	std::size_t GetRemainingSize() const override { return Buf.getSize() - iPos; }
 	virtual std::string getPosition() const override;
 
 	// Passes
@@ -648,6 +667,7 @@ public:
 	virtual void Raw(void *pData, size_t iSize, RawCompileType eType = RCT_Escaped) override;
 
 	// Position
+	std::size_t GetRemainingSize() const override { return Buf.getLength() - (pPos - Buf.getData()); }
 	virtual std::string getPosition() const override;
 
 	// Passes

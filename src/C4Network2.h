@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include "C4NetworkLog.h"
 #include "C4NetIO.h"
 
 #include "C4Application.h"
@@ -145,6 +146,8 @@ class C4Network2
 #endif
 
 public:
+	C4NetworkLog NetLog;
+
 	C4Network2();
 	virtual ~C4Network2() { Clear(); }
 
@@ -262,6 +265,7 @@ public:
 	bool isJoinAllowed()      const { return fAllowJoin; }
 
 	class C4GameLobby::MainDlg *GetLobby() const { return pLobby; } // lobby publication
+	void RebuildLobby(); // for a new size of the display
 	const char *GetPassword()              const { return sPassword.getData(); } // Oh noez, now the password is public!
 	bool isPassworded()                    const { return !sPassword.isNull(); }
 
@@ -362,7 +366,7 @@ protected:
 	void HandleConn(const class C4PacketConn &Pkt, C4Network2IOConnection *pConn, C4Network2Client *pClient);
 	bool CheckConn(const C4ClientCore &CCore, C4Network2IOConnection *pConn, C4Network2Client *pClient, const char *&szReply);
 	bool HostConnect(const C4ClientCore &CCore, C4Network2IOConnection *pConn, const char *&szReply);
-	bool Join(C4ClientCore &CCore, C4Network2IOConnection *pConn, const char *&szReply);
+	bool Join(C4ClientCore &CCore, C4Network2IOConnection *pConn, const std::string &installID, const char *&szReply);
 	void HandleConnRe(const class C4PacketConnRe &Pkt, C4Network2IOConnection *pConn, C4Network2Client *pClient);
 	void HandleStatus(const C4Network2Status &nStatus);
 	void HandleStatusAck(const C4Network2Status &nStatus, C4Network2Client *pClient);

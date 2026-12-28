@@ -32,7 +32,13 @@ class C4Viewport;
 enum
 {
 	C4MN_SymbolSize = 16,
-	C4MN_FrameWidth = 2
+	C4MN_FrameWidth = 2,
+	// Sizes that a finger can hit
+	C4MN_ItemSize = 48,
+	C4MN_LineHgt = 38,
+	C4MN_ExtraHgt = 26,
+	C4MN_ItemMargin = 3,
+	C4MN_SymbolIndent = 8
 };
 enum
 {
@@ -151,7 +157,6 @@ protected:
 	int32_t ItemCount;
 	int32_t ItemWidth, ItemHeight;
 	int32_t Extra, ExtraData;
-	int32_t DrawMenuControls;
 	int32_t Identification;
 	int32_t Columns; // sync
 	int32_t Lines; // async
@@ -259,7 +264,7 @@ protected:
 	virtual void UserClose(bool fOK) override;
 
 	// bottom area needed for extra info
-	virtual int32_t GetMarginBottom() override { return ((Extra || DrawMenuControls) ? C4MN_SymbolSize : 0) + C4MN_FrameWidth + BaseClass::GetMarginBottom(); }
+	virtual int32_t GetMarginBottom() override { return (Extra ? C4MN_ExtraHgt : 0) + C4MN_FrameWidth + BaseClass::GetMarginBottom(); }
 	virtual int32_t GetMarginLeft() override { return C4MN_FrameWidth + BaseClass::GetMarginLeft(); }
 	virtual int32_t GetMarginRight() override { return C4MN_FrameWidth + BaseClass::GetMarginRight(); }
 

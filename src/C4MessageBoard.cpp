@@ -25,6 +25,7 @@
 #include <C4Gui.h>
 #include <C4Network2Dialogs.h>
 #include <C4Player.h>
+#include "C4UpperBoard.h"
 
 const int C4LogSize = 30000, C4LogMaxLines = 1000;
 
@@ -114,13 +115,7 @@ void C4MessageBoard::ChangeMode(int inMode)
 	}
 	// set mode
 	iMode = inMode;
-	// recalc output facet
-	Output.X = 0;
-	Output.Y = Config.Graphics.ResY - iHeight;
-	Output.Hgt = iHeight;
 	LogBuffer.SetLBWidth(Output.Wdt);
-	// recalc viewports
-	Game.GraphicsSystem.RecalculateViewports();
 }
 
 void C4MessageBoard::Execute()
@@ -255,75 +250,35 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 		return;
 	}
 
-	// Game running: message fader
-	// Background
-	Application.DDraw->BlitSurfaceTile(Game.GraphicsResource.fctBackground.Surface, cgo.Surface, cgo.X, cgo.Y, Config.Graphics.ResX, cgo.Hgt, -cgo.X, -cgo.Y);
+	// Game running: the latest messages float below the time and fade out.
+	if (iMode == 2 && !C4ChatInputDialog::IsShown()) return;
+	const uint32_t now{static_cast<uint32_t>(timeGetTime())};
+	std::erase_if(recentMessages, [now](const RecentMessage &message) { return now - message.Time > MessageTime; });
+	const std::size_t maxLines{static_cast<std::size_t>(iMode == 1 ? std::clamp(iLines, 2, 5) : 3)};
+	while (recentMessages.size() > maxLines) recentMessages.pop_front();
 
-	// draw messages
-	if (iMode != 2 || C4ChatInputDialog::IsShown())
+	CStdFont &font{Game.GraphicsResource.FontRegular};
+	int32_t y{C4UpperBoard::Top() + C4UpperBoard::Height() + 8};
+	for (const RecentMessage &message : recentMessages)
 	{
-		// how many "extra" messages should be shown?
-		int iMsgFader = iMode == 1 ? 0 : C4MSGB_MaxMsgFading;
-		// check screenfader range
-		if (ScreenFader >= C4MSGB_MaxMsgFading * iLineHgt)
-		{
-			ScreenFader = C4MSGB_MaxMsgFading * iLineHgt;
-			iMsgFader = 0;
-		}
-		// show all msgs
-		int iLines = (iMode == 1) ? this->iLines : 2;
-		for (int iMsg = -iMsgFader - iLines; iMsg < 0; iMsg++)
-		{
-			// get message at pos
-			if (iMsg - iBackScroll >= 0) break;
-			const char *Message = LogBuffer.GetLine(iMsg - iBackScroll, nullptr, nullptr, nullptr);
-			if (!Message || !*Message) continue;
-			// calc target position (y)
-			int iMsgY = cgo.Y + (iMsg + (iLines - 1)) * iLineHgt + Fader;
-
-			// player message color?
-			C4Player *pPlr = GetMessagePlayer(Message);
-
-			uint32_t dwColor;
-			if (pPlr)
-				dwColor = PlrClr2TxtClr(pPlr->ColorDw) & 0xffffff;
-			else
-				dwColor = 0xffffff;
-			// fade out (msg fade)
-			uint32_t dwFade;
-			if (iMsgY < cgo.Y)
-			{
-				dwFade = (0xff - BoundBy((cgo.Y - iMsgY + (std::max)(ScreenFader, 0)) * 256 / (std::max)(iMsgFader, 1) / iLineHgt, 0, 0xff)) << 24;
-				Game.GraphicsSystem.OverwriteBg();
-			}
-			else
-				dwFade = 0xff000000;
-			dwColor |= dwFade;
-			// Draw
-			Application.DDraw->StringOut(Message, Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, cgo.X, iMsgY, dwColor);
-		}
+		C4Player *const player{GetMessagePlayer(message.Text.c_str())};
+		const uint32_t color{player ? PlrClr2TxtClr(player->ColorDw) & 0xffffff : 0xffffff};
+		const uint32_t left{MessageTime - (now - message.Time)};
+		const uint32_t alpha{std::min<uint32_t>(left * 0xff / 800, 0xff)};
+		// Wide enough for a sentence, but clear of the displays at the sides
+		StdStrBuf text;
+		const int32_t hgt{font.BreakMessage(message.Text.c_str(), std::max(cgo.Wdt / 2, 280), &text, true)};
+		Application.DDraw->TextOut(text.getData(), font, 1.0, cgo.Surface, cgo.X + cgo.Wdt / 2, y, color | alpha << 24, ACenter);
+		y += hgt + 2;
 	}
 }
 
 void C4MessageBoard::EnsureLastMessage()
 {
-	// Ingore if startup or typein
-	if (!Active || Startup) return;
-	// not active: do nothing
-	if (iMode == 2) return;
-	// "console" mode: just set BackScroll to 0 and draw
-	if (iMode == 1) { iBackScroll = 0; Game.GraphicsSystem.Execute(); return; }
-	// scroll mode: scroll until end of log
-	for (int i = 0; i < 100; i++)
-	{
-		Game.GraphicsSystem.Execute();
-		Execute();
-		if (iBackScroll < 0) break;
-		Delay = 0;
-	}
+	// Messages are shown at once.
 }
 
-void C4MessageBoard::AddLog(const char *szMessage)
+void C4MessageBoard::AddLog(const char *szMessage, const bool alwaysShown)
 {
 	// Not active
 	if (!Active) return;
@@ -341,12 +296,16 @@ void C4MessageBoard::AddLog(const char *szMessage)
 	}
 	text.Append(szMessage);
 
+	// The log only appears during the game if the player wants to see it.
+	if (!Startup && (alwaysShown || Config.Graphics.ShowLog)) recentMessages.push_back({text.getData(), static_cast<uint32_t>(timeGetTime())});
+
 	// register message in standard messageboard font
 	LogBuffer.AppendLines(text.getData(), &Game.GraphicsResource.FontRegular, 0, nullptr);
 }
 
 void C4MessageBoard::ClearLog()
 {
+	recentMessages.clear();
 	LogBuffer.Clear();
 }
 

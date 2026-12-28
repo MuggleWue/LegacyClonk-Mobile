@@ -27,7 +27,8 @@ const int C4NetMasterServerQueryInterval = 30; // seconds after last and beforen
 const int C4NetRefRequestTimeout = 12; // seconds after which the reference request is interrupted
 const int C4NetReferenceTimeout = 42; // seconds after which references are removed from the list (C4NetRefRequestTimeout + C4NetMasterServerQueryInterval)
 const int C4NetErrorRefTimeout = 10; // seconds after which failed reference requestsare removed
-const int C4NetGameDiscoveryInterval = 30; // seconds
+const int C4NetGameDiscoveryInterval = 5; // seconds between searches in the local network
+const int C4NetLocalReferenceTimeout = 16; // seconds after which local games are removed when they no longer answer (some searches may get lost)
 const int C4NetMinRefreshInterval = 1; // seconds; minimum time between refreshes
 
 class C4StartupNetListEntry : public C4GUI::Window
@@ -42,6 +43,7 @@ public:
 		NRQT_GameDiscovery, // by UDP broadcast in local network
 		NRQT_Masterserver,  // by internet masterserver
 		NRQT_DirectJoin,    // by user-entered address
+		NRQT_LocalNetwork,  // no query: tells the state of the search in the local network
 	};
 
 	enum TimeoutType
@@ -50,6 +52,14 @@ public:
 		TT_Reference,    // C4NetReferenceTimeout
 		TT_Masterserver, // C4NetMasterServerQueryInterval
 		TT_Refresh,      // Refresh as soon as possible
+	};
+
+	// The list has two groups, each below the entry with its search state
+	enum
+	{
+		SO_LocalNetwork = 200,
+		SO_LocalGames = 101, // plus sort order of the reference
+		SO_Masterserver = 100,
 	};
 
 	enum { InfoLabelCount = 5, MaxInfoIconCount = 10, };
@@ -63,6 +73,10 @@ private:
 	bool fError; // if set, the label was changed to an error message and no more updates are done
 	StdStrBuf sError;
 	QueryType eQueryType; // valid if pRefClient is set: Where the ref query is originating
+
+	bool fIsLocal{false}; // set for references of games in the local network
+	bool fExpired{false}; // set if another entry replaces this one, which is removed soon
+	time_t tReference{0}; // time when the reference was received
 
 	time_t iTimeout; // lifetime: If set, marks time when the item is removed or should re-query
 	time_t iRequestTimeout; // if this times out while the request remains busy, the ref client assumes that the tcp socket blocked upon request and aborts it
@@ -87,7 +101,8 @@ private:
 	static const char *GetQueryTypeName(QueryType eQueryType); // name of QueryType values
 	void SetError(const char *szErrorText, TimeoutType eTimeout); // change secondary label to error label, mark error and set a removal timer
 	void SetTimeout(TimeoutType eTimeout);
-	C4StartupNetListEntry *AddReference(C4Network2Reference *pAddRef, C4GUI::Element *pInsertBefore); // add a reference list item to the same list
+	C4StartupNetListEntry *AddReference(C4Network2Reference *pAddRef, bool fLocal); // add a reference list item to the same list
+	void Expire(); // remove in next update
 	void InvalidateStatusIcons() { iInfoIconCount = 0; } // schedule all current status icons for removal when UpdateText is called next
 	void AddStatusIcon(C4GUI::Icons eIcon, const char *szToolTip); // add a status icon with the specified tooltip
 
@@ -96,15 +111,18 @@ private:
 	void UpdateText(); // strings to labels
 
 protected:
-	virtual int32_t GetListItemTopSpacing() override { return fIsCollapsed ? 5 : 10; }
+	virtual int32_t GetListItemTopSpacing() override { return !fVisible ? 0 : fIsCollapsed ? 5 : 10; }
+
 	virtual void DrawElement(C4FacetEx &cgo) override;
-
-	C4GUI::Element *GetNextLower(int32_t sortOrder); // returns the element before which this element should be inserted
-
 public:
+	static C4GUI::Element *GetNextLower(C4GUI::ListBox *pList, int32_t sortOrder); // returns the element before which an element of this order should be inserted
+
 	void ClearRef(); // del any ref/refclient/error data
 	void SetRefQuery(const char *szAddress, QueryType eQueryType); // start loading references fromt he specified address
-	void SetReference(C4Network2Reference *pNewRef); // replace the reference
+	void SetReference(C4Network2Reference *pNewRef, bool fLocal); // replace the reference
+	void SetLocalNetworkState(bool fConnected, int32_t iGames, int32_t iPlayers); // make this the entry for the local network
+	bool IsLocalGame() const { return fIsLocal && pRef && !fExpired; }
+	bool IsRecentLocalGame(const C4NetIO::addr_t &addr) const; // whether the host with this address has answered since the last search
 
 	bool Execute(); // update stuff - if false is returned, the item is to be removed
 	void OnRequestFailed(); // called on connection error or timeout
@@ -134,10 +152,11 @@ private:
 	C4KeyBinding *pKeyRefresh, *pKeyBack, *pKeyForward;
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnGameList, *btnChat; // left side buttons
 	C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton> *btnInternet, *btnRecord; // right side buttons
-	C4GUI::Button *btnJoin, *btnRefresh;
+	C4GUI::Button *btnJoin, *btnRefresh, *btnReport;
 	C4GUI::Edit *pJoinAddressEdt;
-	class C4ChatControl *pChatCtrl;
+	class C4ChatControl *pChatCtrl{nullptr}; // only if there is a chat
 	C4GUI::WoodenLabel *pChatTitleLabel;
+	C4StartupNetListEntry *pLocalNetwork{nullptr}; // state of the search in the local network
 	C4StartupNetListEntry *pMasterserverClient; // set if masterserver query is enabled: Checks clonk.de for new games
 	bool fIsCollapsed; // set if the number of games in the list requires them to be displayed in a condensed format
 	bool fUpdatingList; // set during list update - prevent selection update calls
@@ -151,8 +170,6 @@ private:
 	bool fIgnoreUpdate; // set after user pressed "No" on a server redirect once
 
 protected:
-	virtual bool HasBackground() override { return true; }
-	virtual void DrawElement(C4FacetEx &cgo) override;
 
 	virtual C4GUI::Control *GetDefaultControl() override; // get Auto-Focus control
 	C4GUI::Control *GetDlgModeFocusControl(); // get control to be focused when main tabular sheet changes
@@ -167,7 +184,8 @@ protected:
 	virtual void OnClosed(bool fOK) override; // callback when dlg got closed: Return to main screen
 	void OnBackBtn(C4GUI::Control *btn) { DoBack(); }
 	void OnRefreshBtn(C4GUI::Control *btn) { DoRefresh(); }
-	void OnCreateGameBtn(C4GUI::Control *btn) { CreateGame(); }
+	void OnCreateGameBtn(C4GUI::Control *btn) { CreateGame(false); }
+	void OnCreateLocalGameBtn(C4GUI::Control *btn) { CreateGame(true); }
 	void OnJoinGameBtn(C4GUI::Control *btn) { DoOK(); }
 	void OnSelChange(class C4GUI::Element *pEl) { UpdateSelection(true); }
 	void OnSelDblClick(class C4GUI::Element *pEl) { DoOK(); }
@@ -175,6 +193,7 @@ protected:
 	void OnBtnChat(C4GUI::Control *btn);
 	void OnBtnInternet(C4GUI::Control *btn);
 	void OnBtnRecord(C4GUI::Control *btn);
+	void OnBtnReport(C4GUI::Control *btn);
 
 	C4GUI::InputResult OnJoinAddressEnter(C4GUI::Edit *edt, bool fPasting, bool fPastingMore)
 	{
@@ -185,6 +204,7 @@ protected:
 
 private:
 	static bool IsOpen(C4StartupNetDlg *instance);
+	void UpdateLocalNetwork(); // show whether there is a local network and how many games are in it
 	void UpdateMasterserver(); // creates masterserver object if masterserver is enabled; destroy otherwise
 	void UpdateList(bool fGotReference = false);
 	void UpdateCollapsed();
@@ -202,7 +222,7 @@ public:
 	bool DoOK(); // join currently selected item
 	bool DoBack(); // abort dialog
 	void DoRefresh(); // restart network search
-	void CreateGame(); // switch to scenario selection in network mode
+	void CreateGame(bool fLocal); // switch to scenario selection in network mode; local games are not announced on the internet
 
 	void OnReferenceEntryAdd(C4StartupNetListEntry *pEntry);
 

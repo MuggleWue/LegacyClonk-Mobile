@@ -20,10 +20,16 @@
 #include <SDL.h>
 #endif
 
+#ifdef LC_PLATFORM_SAILFISH
+#include "C4Sailfish.h"
+#endif
+
 // open a weblink in the browser of the system
 bool OpenURL(const char *const szURL)
 {
-#ifdef USE_SDL_MAINLOOP
+#ifdef LC_PLATFORM_SAILFISH
+	return C4Sailfish::OpenURL(szURL);
+#elif defined(USE_SDL_MAINLOOP)
 	return SDL_OpenURL(szURL) == 0;
 #else
 	return false;

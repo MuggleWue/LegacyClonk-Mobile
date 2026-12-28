@@ -41,7 +41,7 @@ C4GameControlNetwork::~C4GameControlNetwork()
 	Clear();
 }
 
-bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartTick, bool fnActivated, C4Network2 *pnNetwork) // by main thread
+bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartTick, bool fnActivated, int32_t iCtrlMode, C4Network2 *pnNetwork) // by main thread
 {
 	if (IsEnabled()) Clear();
 	// init
@@ -50,6 +50,11 @@ bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartT
 	iControlSent = iControlReady = Game.Control.getNextControlTick() - 1;
 	fActivated = fnActivated;
 	pNetwork = pnNetwork;
+	// The mode has to be known from the start: a client that joins the running
+	// game has to catch up before the next change of the game status tells it
+	// the mode. With a wrong mode it waits for control nobody sends, and
+	// everybody else waits for the client.
+	eMode = GetValidCtrlMode(iCtrlMode);
 	// check
 	CheckCompleteCtrl(false);
 	// make sure no control has been lost
@@ -63,6 +68,7 @@ bool C4GameControlNetwork::Init(int32_t inClientID, bool fnHost, int32_t iStartT
 void C4GameControlNetwork::Clear() // by main thread
 {
 	fEnabled = false; fRunning = false;
+	fKeepOldCtrl = false;
 	iAvgControlSendTime = 0;
 	ClearCtrl(); ClearClients();
 	// clear sync control
@@ -84,6 +90,9 @@ void C4GameControlNetwork::Execute() // by main thread
 	// Save time the control tick was reached
 	if (iWaitStart == -1)
 		iWaitStart = timeGetTime();
+
+	// Keep old control while a client has yet to catch up with the game
+	if (fHost) fKeepOldCtrl = pNetwork->Clients.HasInactiveClients();
 
 	// Execute any queued sync control
 	ExecQueuedSyncCtrl();
@@ -355,8 +364,9 @@ void C4GameControlNetwork::SetActivated(bool fnActivated) // by main thread
 		iControlSent = Game.Control.getNextControlTick() - 1;
 }
 
-void C4GameControlNetwork::SetCtrlMode(C4GameControlNetworkMode enMode) // by main thread
+void C4GameControlNetwork::SetCtrlMode(const int32_t iCtrlMode) // by main thread
 {
+	const C4GameControlNetworkMode enMode{GetValidCtrlMode(iCtrlMode)};
 	assert(fEnabled);
 	// no change?
 	if (eMode == enMode) return;
@@ -529,10 +539,13 @@ void C4GameControlNetwork::HandleControl(int32_t iByClientID, const C4GameContro
 void C4GameControlNetwork::HandleControlReq(const C4PacketControlReq &rPkt, C4Network2IOConnection *pConn)
 {
 	CStdLock CtrlLock(&CtrlCSec);
-	for (int iTick = rPkt.getCtrlTick(); ; iTick++)
+	// A client that is far behind gets it bit by bit: it requests the next
+	// part once it has used this one.
+	const int32_t iFirstTick{std::max<int32_t>(rPkt.getCtrlTick(), 0)};
+	for (int32_t iTick{iFirstTick}; iTick - iFirstTick < 2 * C4ControlBacklog; iTick++)
 	{
 		// search complete control
-		C4GameControlPacket *pCtrl = getCtrl(C4ClientIDAll, iTick);
+		C4GameControlPacket *pCtrl = getCompleteCtrl(iTick);
 		if (pCtrl)
 		{
 			// send
@@ -639,6 +652,13 @@ C4GameControlPacket *C4GameControlNetwork::getCtrl(int32_t iClientID, int32_t iC
 	return nullptr;
 }
 
+C4GameControlPacket *C4GameControlNetwork::getCompleteCtrl(const int32_t iCtrlTick) // by both
+{
+	CStdLock CtrlLock(&CtrlCSec);
+	const auto it = OldCtrl.find(iCtrlTick);
+	return it != OldCtrl.end() ? it->second.get() : getCtrl(C4ClientIDAll, iCtrlTick);
+}
+
 void C4GameControlNetwork::AddCtrl(C4GameControlPacket *pCtrl) // by both
 {
 	// lock
@@ -652,6 +672,8 @@ void C4GameControlNetwork::ClearCtrl(int32_t iBeforeTick) // by main thread
 {
 	// lock
 	CStdLock CtrlLock(&CtrlCSec);
+	const bool fKeep{iBeforeTick != -1 && fKeepOldCtrl};
+	if (!fKeep) OldCtrl.clear();
 	// clear all old control
 	C4GameControlPacket *pCtrl = pCtrlStack, *pLast = nullptr;
 	while (pCtrl)
@@ -663,8 +685,14 @@ void C4GameControlNetwork::ClearCtrl(int32_t iBeforeTick) // by main thread
 			C4GameControlPacket *pDelete = pCtrl;
 			pCtrl = pCtrl->pNext;
 			(pLast ? pLast->pNext : pCtrlStack) = pCtrl;
-			// delete
-			delete pDelete;
+			// delete, or keep for clients that are still joining
+			pDelete->pNext = nullptr;
+			std::unique_ptr<C4GameControlPacket> pOld{pDelete};
+			if (fKeep && pOld->getClientID() == C4ClientIDAll)
+			{
+				const int32_t iTick{pOld->getCtrlTick()};
+				OldCtrl[iTick] = std::move(pOld);
+			}
 		}
 		else
 		{
@@ -672,6 +700,9 @@ void C4GameControlNetwork::ClearCtrl(int32_t iBeforeTick) // by main thread
 			pCtrl = pCtrl->pNext;
 		}
 	}
+	// limit the memory: somebody might never catch up
+	while (OldCtrl.size() > static_cast<std::size_t>(C4ControlHistory))
+		OldCtrl.erase(OldCtrl.begin());
 }
 
 void C4GameControlNetwork::CheckCompleteCtrl(bool fSetEvent) // by both

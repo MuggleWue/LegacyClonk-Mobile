@@ -25,7 +25,12 @@
 #include <C4StartupMainDlg.h>
 #include <C4Random.h>
 #include <C4Game.h>
-#include <C4FileSelDlg.h>
+#include "C4Network2Res.h"
+#include "C4StartupPortraitDlg.h"
+#include "C4StartupRail.h"
+#include "C4GuiDesign.h"
+#include "C4GuiResource.h"
+#include "C4Mobile.h"
 #include <C4Log.h>
 #include "C4TextEncoding.h"
 
@@ -77,17 +82,17 @@ C4StartupPlrSelDlg::ListItem::ListItem(C4StartupPlrSelDlg *pForDlg, C4GUI::ListB
 {
 	CStdFont &rUseFont = C4Startup::Get()->Graphics.BookFont;
 	// calc height
-	int32_t iHeight = rUseFont.GetLineHeight() + 2 * IconLabelSpacing;
+	const int32_t iHeight = std::max<int32_t>(rUseFont.GetLineHeight() + 2 * IconLabelSpacing, C4GUI_ListRowHgt);
 	// create subcomponents
-	pCheck = new C4GUI::CheckBox(C4Rect(0, 0, iHeight, iHeight), "", fActivated);
+	pCheck = new C4GUI::CheckBox(C4Rect(6, 0, iHeight, iHeight), "", fActivated);
 	pCheck->SetOnChecked(new C4GUI::CallbackHandler<C4StartupPlrSelDlg>(pForDlg, &C4StartupPlrSelDlg::OnItemCheckChange));
 	pKeyCheck = new C4KeyBinding(C4KeyCodeEx(K_SPACE), "StartupPlrSelTogglePlayerActive", KEYSCOPE_Gui,
 		new C4GUI::ControlKeyCB<ListItem>(*this, &ListItem::KeyCheck), C4CustomKey::PRIO_Ctrl);
-	pIcon = new C4GUI::Icon(C4Rect(iHeight + IconLabelSpacing, 0, iHeight, iHeight), C4GUI::Ico_Player);
-	pNameLabel = new C4GUI::Label("Q", (iHeight + IconLabelSpacing) * 2, IconLabelSpacing, ALeft, ClrPlayerItem, &rUseFont, false, false);
+	pIcon = new C4GUI::Icon(C4Rect(iHeight + 4, 4, iHeight - 8, iHeight - 8), C4GUI::Ico_Player);
+	pNameLabel = new C4GUI::Label("Q", iHeight * 2 + 8, (iHeight - rUseFont.GetLineHeight()) / 2, ALeft, ClrPlayerItem, &rUseFont, false, false);
 	pNameLabel->SetAutosize(false);
-	// calc own bounds - use icon bounds only, because only the height is used when the item is added
-	SetBounds(pIcon->GetBounds());
+	// calc own bounds - only the height is used when the item is added
+	SetBounds({0, 0, iHeight, iHeight});
 	// add components
 	AddElement(pCheck);
 	AddElement(pIcon); AddElement(pNameLabel);
@@ -140,6 +145,47 @@ void C4StartupPlrSelDlg::ListItem::SetIcon(C4GUI::Icons icoNew)
 	pIcon->SetIcon(icoNew);
 }
 
+namespace
+{
+	// Blue parts of the portraits get the color of the player, but own photos keep their blue sky.
+	// Only pictures from C4StartupPortraitDlg have this size: portraits of the game are smaller.
+	bool HasColorByOwner(const C4FacetEx &picture)
+	{
+		return picture.Wdt != C4MaxPictureSize || picture.Hgt != C4MaxPictureSize;
+	}
+
+	// The picture must exist as long as the target
+	void CreatePlayerPicture(C4FacetExSurface &target, C4FacetExSurface &picture)
+	{
+		if (!picture.Surface) return;
+		if (!HasColorByOwner(picture))
+			target.Set(picture);
+		else if (target.CreateClrByOwner(picture.Surface))
+		{
+			target.Wdt = picture.Wdt;
+			target.Hgt = picture.Hgt;
+		}
+	}
+
+	// Larger icons would not be sent to the other players
+	void SaveBigIcon(C4Group &group, C4FacetExSurface &icon)
+	{
+		constexpr std::size_t MaxSize{C4NetResMaxBigicon * 1024};
+		for (const int32_t size : {C4MaxBigIconSize, 128, 96, 80, 64, 48})
+		{
+			if (size < C4MaxBigIconSize)
+			{
+				C4FacetExSurface smaller;
+				if (!smaller.CopyFromSfcMaxSize(icon.GetFace(), size)) return;
+				icon.GrabFrom(smaller);
+			}
+			group.Delete(C4CFN_BigIcon);
+			std::size_t savedSize{0};
+			if (!icon.GetFace().SavePNG(group, C4CFN_BigIcon) || !group.FindEntry(C4CFN_BigIcon, nullptr, &savedSize) || savedSize <= MaxSize) return;
+		}
+	}
+}
+
 void C4StartupPlrSelDlg::ListItem::LoadPortrait(C4Group &rGrp, bool fUseDefault)
 {
 	bool fPortraitLinked = false;
@@ -156,11 +202,7 @@ void C4StartupPlrSelDlg::ListItem::LoadPortrait(C4Group &rGrp, bool fUseDefault)
 
 void C4StartupPlrSelDlg::ListItem::CreateColoredPortrait()
 {
-	if (fctPortrait.CreateClrByOwner(fctPortraitBase.Surface))
-	{
-		fctPortrait.Wdt = fctPortraitBase.Wdt;
-		fctPortrait.Hgt = fctPortraitBase.Hgt;
-	}
+	CreatePlayerPicture(fctPortrait, fctPortraitBase);
 }
 
 void C4StartupPlrSelDlg::ListItem::SetDefaultPortrait()
@@ -546,28 +588,22 @@ C4StartupPlrSelDlg::C4StartupPlrSelDlg() : C4StartupDlg("W"), eMode(PSDM_Player)
 	UpdateSize(); // for clientrect
 
 	// screen calculations
-	int iButtonHeight = C4GUI_ButtonHgt;
-	int iButtonXSpacing = (GetClientRect().Wdt > 700) ? GetClientRect().Wdt / 58 : 2;
-	int iButtonCount = 6;
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 0, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom((std::max)(caMain.GetHeight() / 15, iButtonHeight)), 0, 0);
-	rcBottomButtons = caButtonArea.GetCentered(caMain.GetWidth(), iButtonHeight);
-	iBottomButtonWidth = (caButtonArea.GetWidth() - iButtonXSpacing * (iButtonCount - 1)) / iButtonCount;
-	C4Rect rcMain = caMain.GetAll();
-	C4Rect rcPlrList = C4Rect(rcMain.Wdt / 10, rcMain.Hgt * 10 / 36, rcMain.Wdt * 25 / 81, rcMain.Hgt * 2 / 3);
-	C4Rect rcInfoWindow = C4Rect(rcMain.Wdt * 371 / 768, rcMain.Hgt * 197 / 451, rcMain.Wdt * 121 / 384, rcMain.Hgt * 242 / 451);
-	int iPictureWidth = (std::min)(rcMain.Wdt * 121 / 384, 200);
-	int iPictureHeight = iPictureWidth * 3 / 4;
-	C4Rect rcPictureArea = C4Rect(rcMain.Wdt * 613 / 768 - iPictureWidth, rcMain.Hgt * 197 / 451 - iPictureHeight, iPictureWidth, iPictureHeight);
+	const C4Rect rcClient{GetClientRect()};
+	const int32_t gap{C4GUI::MenuDesign::IsCompact() ? 8 : 14}, buttonCount{6};
+	rcBottomButtons = {0, rcClient.Hgt - C4GUI_ButtonHgt, rcClient.Wdt, C4GUI_ButtonHgt};
+	iBottomButtonWidth = (rcClient.Wdt - gap * (buttonCount - 1)) / buttonCount;
+	const int32_t mainHgt{rcBottomButtons.y - gap}, listWdt{(rcClient.Wdt - gap) * 45 / 100};
+	const int32_t infoX{listWdt + gap}, infoWdt{rcClient.Wdt - infoX}, pictureHgt{std::min(mainHgt * 9 / 20, infoWdt * 3 / 4)};
+	const C4Rect rcPlrList{0, 0, listWdt, mainHgt};
+	const C4Rect rcPictureArea{infoX, 0, infoWdt, pictureHgt};
+	const C4Rect rcInfoWindow{infoX, pictureHgt + gap, infoWdt, mainHgt - pictureHgt - gap};
 
 	AddElement(pPlrListBox = new C4GUI::ListBox(rcPlrList));
 	pPlrListBox->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERFILES));
-	pPlrListBox->SetDecoration(false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
 	pPlrListBox->UpdateElementPositions();
 	pPlrListBox->SetSelectionChangeCallbackFn(new C4GUI::CallbackHandler<C4StartupPlrSelDlg>(this, &C4StartupPlrSelDlg::OnSelChange));
 	pPlrListBox->SetSelectionDblClickFn(new C4GUI::CallbackHandler<C4StartupPlrSelDlg>(this, &C4StartupPlrSelDlg::OnSelDblClick));
 	AddElement(pSelectionInfo = new C4GUI::TextWindow(rcInfoWindow));
-	pSelectionInfo->SetDecoration(false, false, &C4Startup::Get()->Graphics.sfctBookScroll, true);
 	pSelectionInfo->UpdateHeight();
 	AddElement(pPortraitPict = new C4GUI::Picture(rcPictureArea, true));
 
@@ -626,11 +662,7 @@ void C4StartupPlrSelDlg::AbortRenaming()
 	if (pRenameEdit) pRenameEdit->Abort();
 }
 
-void C4StartupPlrSelDlg::DrawElement(C4FacetEx &cgo)
-{
-	// draw background
-	DrawBackground(cgo, C4Startup::Get()->Graphics.fctPlrSelBG);
-}
+
 
 void C4StartupPlrSelDlg::UpdateBottomButtons()
 {
@@ -870,7 +902,7 @@ void C4StartupPlrSelDlg::OnNewBtn(C4GUI::Control *btn)
 	if (eMode != PSDM_Player) return;
 	C4GUI::Dialog *pDlg;
 	GetScreen()->ShowRemoveDlg(pDlg = new C4StartupPlrPropertiesDlg(nullptr, this));
-	pDlg->SetPos(std::min<int32_t>(GetBounds().Wdt / 10, GetBounds().Wdt - pDlg->GetBounds().Wdt), std::min<int32_t>(GetBounds().Hgt / 4, GetBounds().Hgt - pDlg->GetBounds().Hgt));
+	pDlg->SetPos((GetBounds().Wdt - pDlg->GetBounds().Wdt) / 2, (GetBounds().Hgt - pDlg->GetBounds().Hgt) / 2);
 }
 
 bool C4StartupPlrSelDlg::CheckPlayerName(const StdStrBuf &Playername, std::string &filename, const StdStrBuf *pPrevFilename, bool fWarnEmpty)
@@ -1019,8 +1051,7 @@ void C4StartupPlrSelDlg::OnPropertyBtn(C4GUI::Control *btn)
 		if (!pSel) return;
 		C4GUI::Dialog *pDlg;
 		GetScreen()->ShowRemoveDlg(pDlg = new C4StartupPlrPropertiesDlg(pSel, this));
-		pDlg->SetPos(std::min<int32_t>(GetBounds().Wdt / 10, GetBounds().Wdt - pDlg->GetBounds().Wdt),
-			(GetBounds().Hgt - pDlg->GetBounds().Hgt) / 2);
+		pDlg->SetPos((GetBounds().Wdt - pDlg->GetBounds().Wdt) / 2, (GetBounds().Hgt - pDlg->GetBounds().Hgt) / 2);
 	}
 	break;
 
@@ -1089,8 +1120,42 @@ void C4StartupPlrSelDlg::ResortCrew()
 
 // Player property dlg
 
+namespace
+{
+	// Fits on a phone with 360 units in height
+	constexpr int32_t PropMargin{12}, PropGap{6}, PropGroupGap{16}, PropPictureWidth{150}, PropButtonHeight{48}, PropSliderHeight{24};
+
+	int32_t GetPropLabelHeight()
+	{
+		return C4GUI::GetRes()->TextFont.GetLineHeight();
+	}
+}
+
+bool C4StartupPlrPropertiesDlg::HasControlChoice()
+{
+	if (!C4Mobile::IsTouchInput()) return true;
+#ifdef USE_CONSOLE
+	return false;
+#else
+	return SDL_WasInit(SDL_INIT_JOYSTICK) && SDL_NumJoysticks() > 0;
+#endif
+}
+
+int32_t C4StartupPlrPropertiesDlg::GetDialogWidth()
+{
+	return std::min<int32_t>(620, C4GUI::Screen::GetScreenS()->GetClientRect().Wdt - 8);
+}
+
+int32_t C4StartupPlrPropertiesDlg::GetDialogHeight()
+{
+	const int32_t labelHeight{GetPropLabelHeight()};
+	int32_t height{C4GUI::MenuDesign::DialogTitleHeight() + labelHeight + C4GUI::MenuDesign::FormFieldHeight() + PropGap + labelHeight + 3 * PropSliderHeight + 2 * PropGap + PropButtonHeight + PropMargin};
+	if (HasControlChoice()) height += labelHeight + PropButtonHeight + PropGap;
+	return height;
+}
+
 C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerListItem *pForPlayer, C4StartupPlrSelDlg *pParentDlg)
-	: Dialog(C4Startup::Get()->Graphics.fctPlrPropBG.Wdt, C4Startup::Get()->Graphics.fctPlrPropBG.Hgt, "", false), pMainDlg(pParentDlg), pForPlayer(pForPlayer),
+	: Dialog(GetDialogWidth(), GetDialogHeight(), pForPlayer ? LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYER2) : LoadResStr(C4ResStrTableKey::IDS_PLR_NEWPLAYER), false), pMainDlg(pParentDlg), pForPlayer(pForPlayer),
 	fClearPicture(false), fClearBigIcon(false)
 {
 	if (pForPlayer)
@@ -1104,6 +1169,7 @@ C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerL
 		// FIXME: Use Player, not Clonkranks
 		C4P.Default(&Game.Rank);
 		// Set name, color, comment
+		SCopy(LoadResStr(C4ResStrTableKey::IDS_PLR_NEWNAME), C4P.PrefName, C4MaxName);
 		SCopy(LoadResStr(C4ResStrTableKey::IDS_PLR_NEWCOMMENT), C4P.Comment, C4MaxComment);
 		C4P.PrefColor = SafeRandom(8);
 		C4P.PrefColorDw = C4P.GetPrefColorValue(C4P.PrefColor);
@@ -1111,146 +1177,125 @@ C4StartupPlrPropertiesDlg::C4StartupPlrPropertiesDlg(C4StartupPlrSelDlg::PlayerL
 		C4P.PrefAutoContextMenu = 1;
 		C4P.PrefControl = C4P_Control_Keyboard1;
 	}
-	const int32_t BetweenElementDist = 2;
-	// use black fonts here
-	CStdFont *pUseFont = &C4Startup::Get()->Graphics.BookFont;
-	CStdFont *pSmallFont = &C4Startup::Get()->Graphics.BookSmallFont;
-	// get positions
+	if (!C4P.PrefColorDw) C4P.PrefColorDw = 0xff;
+	C4P.PrefControl = BoundBy<int32_t>(C4P.PrefControl, 0, C4MaxControlSet - 1);
+
 	UpdateSize();
-	C4GUI::ComponentAligner caMain(GetClientRect(), 0, 1, true);
-	C4GUI::ComponentAligner caButtonArea(caMain.GetFromBottom(C4GUI_ButtonAreaHgt), 0, 0);
-	// dlg title
-	const char *szTitle;
-	if (pForPlayer)
+	CStdFont &font = C4GUI::GetRes()->TextFont;
+	const int32_t labelHeight{GetPropLabelHeight()}, size{PropButtonHeight};
+	const int32_t left{PropMargin}, right{GetClientRect().Wdt - PropMargin};
+	const auto addLabel = [&](const char *const text, const int32_t x, const int32_t y, const int32_t width)
 	{
-		szTitle = LoadResStr(C4ResStrTableKey::IDS_DLG_PLAYER2);
-	}
-	else
+		AddElement(new C4GUI::Label(text, C4Rect(x, y, width, labelHeight), ALeft, C4GUI::MenuDesign::TextSecondary, &font, false, false));
+	};
+	const auto addArrow = [&](const C4GUI::ArrowButton::ArrowFct direction, const C4Rect &bounds, const C4GUI::DlgCallback<C4StartupPlrPropertiesDlg>::Func callback, const char *const tip)
 	{
-		szTitle = LoadResStr(C4ResStrTableKey::IDS_PLR_NEWPLAYER);
-	}
-	C4GUI::Label *pLbl = new C4GUI::Label(szTitle, caMain.GetFromTop(pUseFont->GetLineHeight()), ALeft, C4StartupFontClr, pUseFont, false);
-	AddElement(pLbl);
-	caMain.ExpandTop(-BetweenElementDist);
-	// place name label
-	AddElement(new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_NAME2), caMain.GetFromTop(pSmallFont->GetLineHeight()), ALeft, C4StartupFontClr, pSmallFont, false));
-	// place name edit
-	pNameEdit = new C4GUI::Edit(caMain.GetFromTop(C4GUI::Edit::GetCustomEditHeight(pUseFont)));
-	pNameEdit->SetFont(pUseFont);
-	pNameEdit->SetColors(C4StartupEditBGColor, C4StartupFontClr, C4StartupEditBorderColor);
+		auto *const button = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(direction, bounds, callback);
+		button->SetToolTip(tip);
+		AddElement(button);
+	};
+
+	// picture at the left
+	const int32_t upperHeight{2 * labelHeight + C4GUI::MenuDesign::FormFieldHeight() + PropGap + 3 * PropSliderHeight};
+	const int32_t pictureSize{std::min<int32_t>(PropPictureWidth, upperHeight - PropButtonHeight - PropGap)};
+	using PropIconButton = C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>;
+	AddElement(pPictureBtn = new PropIconButton(C4GUI::Ico_Player, C4Rect(left + (PropPictureWidth - pictureSize) / 2, 0, pictureSize, pictureSize), 'P', &C4StartupPlrPropertiesDlg::OnPictureBtn));
+	pPictureBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CHANGEPICTURE));
+	auto *const changeButton = new PropIconButton(StartupSymbol::AsIcon(StartupSymbol::Picture), C4Rect(left, upperHeight - PropButtonHeight, PropPictureWidth, PropButtonHeight), '\0', &C4StartupPlrPropertiesDlg::OnPictureBtn);
+	changeButton->SetText(LoadResStr(C4ResStrTableKey::IDS_BTN_CHANGEPICTURE));
+	changeButton->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CHANGEPICTURE));
+	AddElement(changeButton);
+
+	// name
+	const int32_t formLeft{left + PropPictureWidth + PropGroupGap}, formWidth{right - formLeft};
+	int32_t y{0};
+	addLabel(LoadResStr(C4ResStrTableKey::IDS_CTL_NAME2), formLeft, y, formWidth);
+	y += labelHeight;
+	pNameEdit = new C4GUI::Edit(C4Rect(formLeft, y, formWidth, C4GUI::MenuDesign::FormFieldHeight()));
 	pNameEdit->InsertText(C4P.PrefName, false);
 	pNameEdit->SetMaxText(C4MaxName);
 	AddElement(pNameEdit);
-	SetFocus(pNameEdit, false);
-	caMain.ExpandTop(-BetweenElementDist);
-	// place color label
-	AddElement(new C4GUI::Label(std::format("{}:", LoadResStr(C4ResStrTableKey::IDS_CTL_COLOR)).c_str(), caMain.GetFromTop(pSmallFont->GetLineHeight()), ALeft, C4StartupFontClr, pSmallFont, false));
-	// place color controls
-	C4GUI::ComponentAligner caColorArea(caMain.GetFromTop(C4GUI::ArrowButton::GetDefaultHeight()), 2, 0);
-	caColorArea.ExpandLeft(2);
-	C4GUI::Button *pBtn; const char *szTip;
-	szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCOLORS);
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Left, caColorArea.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnClrChangeLeft));
-	pBtn->SetToolTip(szTip);
+	// would open the keyboard, which covers the rest of the dialog
+	if (!C4Mobile::IsTouchInput()) SetFocus(pNameEdit, false);
+	y += C4GUI::MenuDesign::FormFieldHeight() + PropGap;
+
+	// color: twelve to choose from, or any mixture of red, green and blue
+	addLabel(std::format("{}:", LoadResStr(C4ResStrTableKey::IDS_CTL_COLOR)).c_str(), formLeft, y, formWidth);
+	y += labelHeight;
+	const char *szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCOLORS);
+	const int32_t arrowY{y + (3 * PropSliderHeight - size) / 2};
 	C4Facet &rfctClrPreviewPic = Game.GraphicsResource.fctFlagClr;
-	pClrPreview = new C4GUI::Picture(caColorArea.GetFromLeft(rfctClrPreviewPic.GetWidthByHeight(caColorArea.GetHeight())), true);
+	const int32_t flagWidth{std::min<int32_t>(rfctClrPreviewPic.GetWidthByHeight(size), size + 8)};
+	int32_t x{formLeft};
+	addArrow(C4GUI::ArrowButton::Left, C4Rect(x, arrowY, size, size), &C4StartupPlrPropertiesDlg::OnClrChangeLeft, szTip);
+	x += size + PropGap;
+	pClrPreview = new C4GUI::Picture(C4Rect(x, arrowY, flagWidth, size), true);
 	pClrPreview->SetFacet(rfctClrPreviewPic);
 	AddElement(pClrPreview);
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Right, caColorArea.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnClrChangeRight));
-	pBtn->SetToolTip(szTip);
-	szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCOLORSTGB);
-	int32_t iSliderYDiff = (caColorArea.GetHeight() - 3 * C4GUI_ScrollBarHgt) / 2;
-	pClrSliderR = new C4GUI::ScrollBar(caColorArea.GetFromTop(C4GUI_ScrollBarHgt), true, new C4GUI::ParCallbackHandler<C4StartupPlrPropertiesDlg, int32_t>(this, &C4StartupPlrPropertiesDlg::OnClrSliderRChange));
-	pClrSliderR->SetDecoration(&C4Startup::Get()->Graphics.sfctBookScrollR, false);
-	pClrSliderR->SetToolTip(szTip);
-	caColorArea.ExpandTop(-iSliderYDiff);
-	pClrSliderG = new C4GUI::ScrollBar(caColorArea.GetFromTop(C4GUI_ScrollBarHgt), true, new C4GUI::ParCallbackHandler<C4StartupPlrPropertiesDlg, int32_t>(this, &C4StartupPlrPropertiesDlg::OnClrSliderGChange));
-	pClrSliderG->SetDecoration(&C4Startup::Get()->Graphics.sfctBookScrollG, false);
-	pClrSliderG->SetToolTip(szTip);
-	caColorArea.ExpandTop(-iSliderYDiff);
-	pClrSliderB = new C4GUI::ScrollBar(caColorArea.GetFromTop(C4GUI_ScrollBarHgt), true, new C4GUI::ParCallbackHandler<C4StartupPlrPropertiesDlg, int32_t>(this, &C4StartupPlrPropertiesDlg::OnClrSliderBChange));
-	pClrSliderB->SetDecoration(&C4Startup::Get()->Graphics.sfctBookScrollB, false);
-	pClrSliderB->SetToolTip(szTip);
-	AddElement(pClrSliderR);
-	AddElement(pClrSliderG);
-	AddElement(pClrSliderB);
-	if (!C4P.PrefColorDw) C4P.PrefColorDw = 0xff;
-	caMain.ExpandTop(-BetweenElementDist);
-	// place control and picture label
-	int32_t iControlPicSize = C4GUI::ArrowButton::GetDefaultHeight();
-	C4GUI::ComponentAligner caControlArea(caMain.GetFromTop(iControlPicSize + pSmallFont->GetLineHeight() + BetweenElementDist), 0, 0, false);
-	C4GUI::ComponentAligner caPictureArea(caControlArea.GetFromRight(iControlPicSize), 0, 0, false);
-	AddElement(new C4GUI::Label(std::format("{}:", LoadResStr(C4ResStrTableKey::IDS_CTL_CONTROL)).c_str(), caControlArea.GetFromTop(pSmallFont->GetLineHeight()), ALeft, C4StartupFontClr, pSmallFont, false));
-	AddElement(new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_CTL_PICTURE), caPictureArea.GetFromTop(pSmallFont->GetLineHeight()), ACenter, C4StartupFontClr, pSmallFont, false));
-	caControlArea.ExpandTop(-BetweenElementDist); caPictureArea.ExpandTop(-BetweenElementDist);
-	// place control controls
-	C4GUI::ComponentAligner caControl(caControlArea.GetFromTop(iControlPicSize), 2, 0);
-	szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCONTROL);
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Left, caControl.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnCtrlChangeLeft));
-	pBtn->SetToolTip(szTip);
-	C4Facet &rfctCtrlPic = Game.GraphicsResource.fctKeyboard; // UpdatePlayerControl() will alternatively set fctGamepad
-	AddElement(pCtrlImg = new C4GUI::Picture(caControl.GetFromLeft(rfctCtrlPic.GetWidthByHeight(caControl.GetHeight())), true));
-	pCtrlImg->SetToolTip(szTip);
-	AddElement(pBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::ArrowButton>(C4GUI::ArrowButton::Right, caControl.GetFromLeft(C4GUI::ArrowButton::GetDefaultWidth()), &C4StartupPlrPropertiesDlg::OnCtrlChangeRight));
-	pBtn->SetToolTip(szTip);
-	caControl.ExpandLeft(-10);
-	AddElement(pMouseBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_MouseOff, caControl.GetFromLeft(caControl.GetHeight()), 'M' /* 2do */, &C4StartupPlrPropertiesDlg::OnCtrlChangeMouse));
-	pMouseBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCONTROLMOUSE));
-	C4P.PrefControl = BoundBy<int32_t>(C4P.PrefControl, 0, C4MaxControlSet - 1);
-	UpdatePlayerControl();
-	// place picture button
-	AddElement(pPictureBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_Player, caPictureArea.GetAll(), 'P' /* 2do */, &C4StartupPlrPropertiesDlg::OnPictureBtn));
-	pPictureBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_SELECTAPICTUREANDORLOBBYI));
-	UpdateBigIcon();
-	UpdatePlayerColor(true);
-	caMain.ExpandTop(-BetweenElementDist);
-	// place AutoStopControl label
-	AddElement(new C4GUI::Label(std::format("{}:", LoadResStr(C4ResStrTableKey::IDS_DLG_MOVEMENT)).c_str(), caMain.GetFromTop(pSmallFont->GetLineHeight()), ALeft, C4StartupFontClr, pSmallFont, false));
-	// place AutoStopControl controls
-	C4Facet &rfctMovementIcons = C4Startup::Get()->Graphics.fctPlrCtrlType;
-	C4GUI::ComponentAligner caMovement(caMain.GetFromTop(rfctMovementIcons.Hgt), 5, 0);
-	C4Rect rcBtn = caMovement.GetFromLeft(rfctMovementIcons.GetWidthByHeight(caMovement.GetHeight()));
-	AddElement(pLbl = new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_DLG_JUMPANDRUN), rcBtn.x + rcBtn.Wdt / 2, rcBtn.y + rcBtn.Hgt - 6, ACenter, C4StartupFontClr, pSmallFont, false));
-	szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_JUMPANDRUN);
-	pLbl->SetToolTip(szTip);
-	AddElement(pJumpNRunBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_None, rcBtn, 'J' /* 2do */, &C4StartupPlrPropertiesDlg::OnMovementBtn));
-	pJumpNRunBtn->SetToolTip(szTip);
-	rcBtn = caMovement.GetFromRight(rfctMovementIcons.GetWidthByHeight(caMovement.GetHeight()));
-	AddElement(pLbl = new C4GUI::Label(LoadResStr(C4ResStrTableKey::IDS_DLG_CLASSIC), rcBtn.x + rcBtn.Wdt / 2, rcBtn.y + rcBtn.Hgt - 6, ACenter, C4StartupFontClr, pSmallFont, false));
-	szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CLASSIC);
-	pLbl->SetToolTip(szTip);
-	AddElement(pClassicBtn = new C4GUI::CallbackButton<C4StartupPlrPropertiesDlg, C4GUI::IconButton>(C4GUI::Ico_None, rcBtn, 'C' /* 2do */, &C4StartupPlrPropertiesDlg::OnMovementBtn));
-	pClassicBtn->SetToolTip(szTip);
-	UpdatePlayerMovement();
-	// place buttons
-	// OK
-	C4GUI::Button *pBtnOK = C4GUI::newOKIconButton(C4Rect(147 - GetMarginLeft(), 295 + 35 - GetMarginTop(), 54, 33), C4GUI::Ico_None);
-	AddElement(pBtnOK);
-	// Cancel
-	C4GUI::Button *pBtnAbort = C4GUI::newCancelIconButton(C4Rect(317 - GetMarginLeft(), 16 - GetMarginTop(), 21, 21), C4GUI::Ico_None);
-	AddElement(pBtnAbort);
-	// New player
-	if (!pForPlayer)
+	x += flagWidth + PropGap;
+	addArrow(C4GUI::ArrowButton::Right, C4Rect(x, arrowY, size, size), &C4StartupPlrPropertiesDlg::OnClrChangeRight, szTip);
+	x += size + PropGroupGap;
+	auto addSlider = [&, sliderY = y](const uint32_t color, void (C4StartupPlrPropertiesDlg::*const callback)(int32_t)) mutable
 	{
-		// Set initial portrait and bigicon
-		C4Group hGroup;
-		const std::string portrait{std::format("Portrait{}.png", 1 + Random(5))};
-		if (hGroup.Open(Config.AtExePath(C4CFN_Graphics)))
-		{
-			hGroup.Extract(portrait.c_str(), Config.AtTempPath("Portrait.png"));
-			hGroup.Close();
-			SetNewPicture(Config.AtTempPath("Portrait.png"), true, true);
-			EraseItem(Config.AtTempPath("Portrait.png"));
-		}
+		C4Rect bounds{x, sliderY, right - x, PropSliderHeight};
+		auto *const slider = new C4GUI::ScrollBar(bounds, true, new C4GUI::ParCallbackHandler<C4StartupPlrPropertiesDlg, int32_t>(this, callback));
+		slider->SetSliderColor(color);
+		slider->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCOLORSTGB));
+		AddElement(slider);
+		sliderY += PropSliderHeight;
+		return slider;
+	};
+	pClrSliderR = addSlider(0xffff6b6b, &C4StartupPlrPropertiesDlg::OnClrSliderRChange);
+	pClrSliderG = addSlider(0xff63d47a, &C4StartupPlrPropertiesDlg::OnClrSliderGChange);
+	pClrSliderB = addSlider(0xff6ba5ff, &C4StartupPlrPropertiesDlg::OnClrSliderBChange);
+	y += 3 * PropSliderHeight + PropGap;
+
+	// keyboard or gamepad, mouse and the way to walk
+	if (HasControlChoice())
+	{
+		C4Facet &rfctCtrlPic = Game.GraphicsResource.fctKeyboard; // UpdatePlayerControl() will alternatively set fctGamepad
+		const int32_t pictureWidth{rfctCtrlPic.GetWidthByHeight(size)};
+		szTip = LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCONTROL);
+		addLabel(std::format("{}:", LoadResStr(C4ResStrTableKey::IDS_CTL_CONTROL)).c_str(), left, y, 200);
+		x = left;
+		const int32_t rowY{y + labelHeight};
+		addArrow(C4GUI::ArrowButton::Left, C4Rect(x, rowY, size, size), &C4StartupPlrPropertiesDlg::OnCtrlChangeLeft, szTip);
+		x += size + PropGap;
+		AddElement(pCtrlImg = new C4GUI::Picture(C4Rect(x, rowY, pictureWidth, size), true));
+		pCtrlImg->SetToolTip(szTip);
+		x += pictureWidth + PropGap;
+		addArrow(C4GUI::ArrowButton::Right, C4Rect(x, rowY, size, size), &C4StartupPlrPropertiesDlg::OnCtrlChangeRight, szTip);
+		x += size + PropGap;
+		AddElement(pMouseBtn = new PropIconButton(C4GUI::Ico_MouseOff, C4Rect(x, rowY, size, size), 'M', &C4StartupPlrPropertiesDlg::OnCtrlChangeMouse));
+		pMouseBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_PLAYERCONTROLMOUSE));
+		x += size + PropGroupGap;
+		addLabel(std::format("{}:", LoadResStr(C4ResStrTableKey::IDS_DLG_MOVEMENT)).c_str(), x, y, right - x);
+		const int32_t styleWidth{(right - x - PropGap) / 2};
+		AddElement(pJumpNRunBtn = new PropIconButton(C4GUI::Ico_None, C4Rect(x, rowY, styleWidth, size), 'J', &C4StartupPlrPropertiesDlg::OnMovementBtn));
+		pJumpNRunBtn->SetText(LoadResStr(C4ResStrTableKey::IDS_DLG_JUMPANDRUN));
+		pJumpNRunBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_JUMPANDRUN));
+		x += styleWidth + PropGap;
+		AddElement(pClassicBtn = new PropIconButton(C4GUI::Ico_None, C4Rect(x, rowY, styleWidth, size), 'C', &C4StartupPlrPropertiesDlg::OnMovementBtn));
+		pClassicBtn->SetText(LoadResStr(C4ResStrTableKey::IDS_DLG_CLASSIC));
+		pClassicBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DLGTIP_CLASSIC));
+		UpdatePlayerControl();
+		UpdatePlayerMovement();
+		y += labelHeight + size + PropGap;
 	}
+
+	// buttons
+	y += PropGap;
+	const int32_t buttonWidth{(right - left - PropGap) / 2};
+	AddElement(C4GUI::newOKButton(C4Rect(left, y, buttonWidth, PropButtonHeight)));
+	AddElement(C4GUI::newCancelButton(C4Rect(right - buttonWidth, y, buttonWidth, PropButtonHeight)));
+
+	// New player: one of the five Clonks
+	if (!pForPlayer) SetGamePicture(std::format("Portrait{}.png", 1 + SafeRandom(5)).c_str());
+	UpdatePictureButton();
+	UpdatePlayerColor(true);
 	// when called from player selection screen: input dlg always closed in the end
 	// otherwise, modal proc will delete
 	if (pMainDlg) SetDelOnClose();
-}
-
-void C4StartupPlrPropertiesDlg::DrawElement(C4FacetEx &cgo)
-{
-	C4Startup::Get()->Graphics.fctPlrPropBG.Draw(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY);
 }
 
 bool IsColorConflict(uint32_t dwClr1, uint32_t dwClr2);
@@ -1307,6 +1352,7 @@ void C4StartupPlrPropertiesDlg::OnClrSliderBChange(int32_t iNewVal)
 
 void C4StartupPlrPropertiesDlg::UpdatePlayerControl()
 {
+	if (!pCtrlImg) return;
 	// update keyboard image of selected control
 	C4Facet &rfctCtrlPic = (C4P.PrefControl < C4P_Control_GamePad1) ? Game.GraphicsResource.fctKeyboard : Game.GraphicsResource.fctGamepad;
 	pCtrlImg->SetFacet(rfctCtrlPic);
@@ -1339,8 +1385,9 @@ void C4StartupPlrPropertiesDlg::OnCtrlChangeMouse(C4GUI::Control *pBtn)
 void C4StartupPlrPropertiesDlg::UpdatePlayerMovement()
 {
 	// hightlight to control tyope that is selected
-	pJumpNRunBtn->SetFacet(C4Startup::Get()->Graphics.fctPlrCtrlType.GetPhase(C4P.PrefControlStyle ? 1 : 0, 1));
-	pClassicBtn->SetFacet(C4Startup::Get()->Graphics.fctPlrCtrlType.GetPhase(C4P.PrefControlStyle ? 0 : 1, 0));
+	if (!pJumpNRunBtn) return;
+	pJumpNRunBtn->SetHighlight(C4P.PrefControlStyle);
+	pClassicBtn->SetHighlight(!C4P.PrefControlStyle);
 }
 
 void C4StartupPlrPropertiesDlg::OnMovementBtn(C4GUI::Control *pBtn)
@@ -1375,6 +1422,8 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 		if (C4StartupPlrSelDlg::CheckPlayerName(PlrName, filename, pForPlayer ? &pForPlayer->GetFilename() : nullptr, true))
 		{
 			SCopy(PlrName.getData(), C4P.PrefName, C4MaxName);
+			// The icon has the color that was set when the picture was chosen
+			if (!gamePicture.empty()) SetGamePicture(std::string{gamePicture}.c_str());
 			C4Group PlrGroup;
 			bool fSucc = false;
 			// existent player: update file
@@ -1389,9 +1438,9 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 					if (PlrGroup.Open(filename.c_str()))
 					{
 						if (fClearPicture || fctNewPicture.Surface) PlrGroup.Delete(C4CFN_Portrait);
-						if (fClearBigIcon || fctNewBigIcon.Surface) PlrGroup.Delete(C4CFN_BigIcon);
+						if (fClearBigIcon) PlrGroup.Delete(C4CFN_BigIcon);
 						if (fctNewPicture.Surface) fctNewPicture.GetFace().SavePNG(PlrGroup, C4CFN_Portrait);
-						if (fctNewBigIcon.Surface) fctNewBigIcon.GetFace().SavePNG(PlrGroup, C4CFN_BigIcon);
+						if (fctNewBigIcon.Surface) SaveBigIcon(PlrGroup, fctNewBigIcon);
 						if (PlrGroup.Close()) fSucc = true;
 						if (fClearBigIcon || fctNewBigIcon.Surface) pForPlayer->GrabCustomIcon(fctNewBigIcon);
 						if (fClearPicture || fctNewPicture.Surface) pForPlayer->GrabPortrait(&fctNewPicture);
@@ -1431,13 +1480,15 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 					// Add BigIcon
 					if (fctNewBigIcon.Surface)
 					{
-						fctNewBigIcon.GetFace().SavePNG(PlrGroup, C4CFN_BigIcon);
+						SaveBigIcon(PlrGroup, fctNewBigIcon);
 					}
 					// Close group
 					if (PlrGroup.Close()) fSucc = true;
 					// update activate button text
 					if (pMainDlg)
 					{
+						// Only one player can use the touchscreen. With more, many scenarios would not start.
+						if (C4Mobile::IsTouchInput()) *Config.General.Participants = '\0';
 						pMainDlg->UpdatePlayerList();
 						pMainDlg->SelectItem(filename, true);
 					}
@@ -1456,94 +1507,59 @@ void C4StartupPlrPropertiesDlg::OnClosed(bool fOK)
 	Dialog::OnClosed(fOK);
 }
 
-bool C4StartupPlrPropertiesDlg::SetNewPicture(C4Surface &srcSfc, C4FacetExSurface *trgFct, int32_t iMaxSize, bool fColorize)
+bool C4StartupPlrPropertiesDlg::SetGamePicture(const char *const filename)
 {
-	if (fColorize)
-	{
-		C4Surface srcSfcClr;
-		if (!srcSfcClr.CreateColorByOwner(&srcSfc)) return false;
-		return trgFct->CopyFromSfcMaxSize(srcSfcClr, iMaxSize, C4P.PrefColorDw);
-	}
-	else
-	{
-		return trgFct->CopyFromSfcMaxSize(srcSfc, iMaxSize);
-	}
+	C4Group group;
+	C4Surface source, colored;
+	if (!group.Open(Config.AtExePath(C4CFN_Graphics)) || !source.Load(group, filename)) return false;
+	if (!fctNewPicture.CopyFromSfcMaxSize(source, C4MaxPictureSize)) return false;
+	gamePicture = filename;
+	return colored.CreateColorByOwner(&source) && fctNewBigIcon.CopyFromSfcMaxSize(colored, C4MaxBigIconSize, C4P.PrefColorDw);
 }
 
-void C4StartupPlrPropertiesDlg::SetNewPicture(const char *szFromFilename, bool fSetPicture, bool fSetBigIcon)
+bool C4StartupPlrPropertiesDlg::SetOwnPicture(const C4PictureCutout &picture)
 {
-	if (!szFromFilename)
-	{
-		// If szFromFilename==nullptr, clear picture/bigicon
-		if (fSetPicture) { fClearPicture = true; fctNewPicture.Clear(); }
-		if (fSetBigIcon) { fClearBigIcon = true; fctNewBigIcon.Clear(); }
-	}
-	else if (fSetPicture || fSetBigIcon)
-	{
-		// else set new picture/bigicon by loading and scaling if necessary.
-		C4Surface sfcNewPic;
-		C4Group SrcGrp;
-		StdStrBuf sParentPath;
-		GetParentPath(szFromFilename, &sParentPath);
-		bool fSucc = false;
-		if (SrcGrp.Open(sParentPath.getData()))
-		{
-			if (sfcNewPic.Load(SrcGrp, GetFilename(szFromFilename)))
-			{
-				fSucc = true;
-				if (fSetPicture) if (!SetNewPicture(sfcNewPic, &fctNewPicture, C4MaxPictureSize, false)) fSucc = false;
-				if (fSetBigIcon) if (!SetNewPicture(sfcNewPic, &fctNewBigIcon, C4MaxBigIconSize, true)) fSucc = false;
-			}
-		}
-		if (!fSucc)
-		{
-			// error!
-			GetScreen()->ShowErrorMessage(LoadResStr(C4ResStrTableKey::IDS_PRC_NOGFXFILE, szFromFilename, SrcGrp.GetError()).c_str());
-		}
-	}
-	// update icon
-	if (fSetBigIcon) UpdateBigIcon();
+	gamePicture.clear();
+	return picture.RenderTo(fctNewPicture, C4MaxPictureSize) && picture.RenderTo(fctNewBigIcon, C4MaxBigIconSize);
 }
 
 void C4StartupPlrPropertiesDlg::OnPictureBtn(C4GUI::Control *pBtn)
 {
-	std::string newPic;
-	bool setPicture = true;
-	bool setBigIcon = true;
-	if (C4PortraitSelDlg::SelectPortrait(GetScreen(), newPic, &setPicture, &setBigIcon))
+	auto dlg = std::make_unique<C4StartupPortraitDlg>(fctShownPicture.Surface ? static_cast<const C4Facet &>(fctShownPicture) : Game.GraphicsResource.fctPlayerClr, C4P.PrefColorDw);
+	const bool ok{GetScreen()->ShowModalDlg(dlg.get(), false)};
+	if (!C4GUI::IsGUIValid())
 	{
-		SetNewPicture(newPic.c_str(), setPicture, setBigIcon);
+		// deleted together with the screen
+		dlg.release();
+		return;
 	}
+	if (!ok || dlg->GetResult() == C4StartupPortraitDlg::Result::Unchanged) return;
+	const bool success{dlg->GetResult() == C4StartupPortraitDlg::Result::GamePicture ? SetGamePicture(dlg->GetGamePicture()) : SetOwnPicture(dlg->GetCutout())};
+	if (!success)
+	{
+		gamePicture.clear();
+		fctNewPicture.Clear();
+		fctNewBigIcon.Clear();
+		GetScreen()->ShowErrorMessage(LoadResStr(C4ResStrTableKey::IDS_ERR_LOADPICTURE));
+	}
+	UpdatePictureButton();
 }
 
-void C4StartupPlrPropertiesDlg::UpdateBigIcon()
+void C4StartupPlrPropertiesDlg::UpdatePictureButton()
 {
-	// new icon?
-	bool fHasIcon = false;
-	if (fctNewBigIcon.Surface)
+	if (pForPlayer && !fctNewPicture.Surface && !fctOldPicture.Surface)
 	{
-		pPictureBtn->SetFacet(fctNewBigIcon);
-		fHasIcon = true;
-	}
-	// old icon in existing player?
-	else if (!fClearBigIcon && pForPlayer)
-	{
-		C4Group PlrGroup;
-		if (PlrGroup.Open(pForPlayer->GetFilename().getData()))
+		C4Group group;
+		if (group.Open(pForPlayer->GetFilename().getData()))
 		{
-			if (PlrGroup.FindEntry(C4CFN_BigIcon))
-			{
-				if (fctOldBigIcon.Load(PlrGroup, C4CFN_BigIcon))
-				{
-					pPictureBtn->SetFacet(fctOldBigIcon);
-					fHasIcon = true;
-				}
-			}
+			for (const char *const name : {C4CFN_Portrait, C4CFN_BigIcon})
+				if (group.FindEntry(name) && fctOldPicture.Load(group, name)) break;
 		}
 	}
-	// no icon: Set default
-	if (!fHasIcon)
-	{
+	fctShownPicture.Clear();
+	CreatePlayerPicture(fctShownPicture, fctNewPicture.Surface ? fctNewPicture : fctOldPicture);
+	if (fctShownPicture.Surface)
+		pPictureBtn->SetFacet(fctShownPicture);
+	else
 		pPictureBtn->SetFacet(Game.GraphicsResource.fctPlayerClr);
-	}
 }

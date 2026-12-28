@@ -17,6 +17,8 @@
 /* Control packets contain all player input in the message queue */
 
 #include <C4Control.h>
+#include "C4Moderation.h"
+#include "C4WordFilter.h"
 
 #include <C4Object.h>
 #include <C4GameSave.h>
@@ -326,6 +328,16 @@ void C4ControlScript::CompileFunc(StdCompiler *pComp)
 
 // *** C4ControlPlayerSelect
 
+// the object count comes from the network, so it has to be checked before allocating memory for it
+static void CheckObjectCount(const int32_t count, StdCompiler &comp)
+{
+	static constexpr int32_t MaxObjectCount{1000000};
+	if (comp.isCompiler() && (count < 0 || count > MaxObjectCount))
+	{
+		comp.excCorrupt("object count out of range");
+	}
+}
+
 C4ControlPlayerSelect::C4ControlPlayerSelect(int32_t iPlr, const C4ObjectList &Objs)
 	: iPlr(iPlr), iObjCnt(Objs.ObjectCount())
 {
@@ -369,6 +381,7 @@ void C4ControlPlayerSelect::CompileFunc(StdCompiler *pComp)
 {
 	pComp->Value(mkNamingAdapt(iPlr,    "Player", -1));
 	pComp->Value(mkNamingAdapt(iObjCnt, "ObjCnt",  0));
+	CheckObjectCount(iObjCnt, *pComp);
 	// Compile array
 	if (pComp->isCompiler())
 	{
@@ -470,12 +483,13 @@ void C4ControlSyncCheck::Execute(const std::shared_ptr<spdlog::logger> &) const
 	if (Game.Control.isCtrlHost()) return;
 
 	// get the saved sync check data
-	C4ControlSyncCheck *pSyncCheck = Game.Control.GetSyncCheck(Frame), &SyncCheck = *pSyncCheck;
+	const C4ControlSyncCheck *const pSyncCheck{Game.Control.GetSyncCheck(Frame)};
 	if (!pSyncCheck)
 	{
 		Game.Control.SyncChecks.Add(CID_SyncCheck, new C4ControlSyncCheck(*this));
 		return;
 	}
+	const C4ControlSyncCheck &SyncCheck{*pSyncCheck};
 
 	// Not equal
 	if (Frame != pSyncCheck->Frame
@@ -496,6 +510,7 @@ void C4ControlSyncCheck::Execute(const std::shared_ptr<spdlog::logger> &) const
 		}
 		// Message
 		LogFatalNTr("Network: Synchronization loss!");
+		Game.Network.NetLog.Problem("Synchronization loss: the game differs from that of the others (frame {}, tick {})", Frame, ControlTick);
 		LogFatalNTr("Network: {} Frm {} Ctrl {} Rnc {} Rn3 {} Cpx {} PXS {} MMi {} Obc {} Oei {} Sct {}", szThis,            Frame,           ControlTick,           RandomCount,           Random3,           AllCrewPosX,           PXSCount,           MassMoverIndex,           ObjectCount,           ObjectEnumerationIndex,           SectShapeSum);
 		LogFatalNTr("Network: {} Frm {} Ctrl {} Rnc {} Rn3 {} Cpx {} PXS {} MMi {} Obc {} Oei {} Sct {}", szOther, SyncCheck.Frame, SyncCheck.ControlTick, SyncCheck.RandomCount, SyncCheck.Random3, SyncCheck.AllCrewPosX, SyncCheck.PXSCount, SyncCheck.MassMoverIndex, SyncCheck.ObjectCount, SyncCheck.ObjectEnumerationIndex, SyncCheck.SectShapeSum);
 		StartSoundEffect("SyncError");
@@ -588,10 +603,12 @@ void C4ControlClientUpdate::Execute(const std::shared_ptr<spdlog::logger> &) con
 		// log
 		if (iData)
 		{
+			Game.Network.NetLog.Note("Client {} activated", pClient->getName());
 			Log(C4ResStrTableKey::IDS_NET_CLIENT_ACTIVATED, strClient.getData(), pClient->getName());
 		}
 		else
 		{
+			Game.Network.NetLog.Problem("Client {} deactivated: too slow, disconnected or in the background", pClient->getName());
 			Log(C4ResStrTableKey::IDS_NET_CLIENT_DEACTIVATED, strClient.getData(), pClient->getName());
 		}
 		// activate/deactivate
@@ -655,6 +672,7 @@ void C4ControlClientRemove::Execute(const std::shared_ptr<spdlog::logger> &) con
 		return;
 	}
 	// remove client
+	Game.Network.NetLog.Note("Client {} removed: {}", pClient->getName(), strReason.getData());
 	if (!Game.Clients.Remove(pClient)) return;
 	// log
 	Log(C4ResStrTableKey::IDS_NET_CLIENT_REMOVED, strClient.getData(), pClient->getName(), strReason.getData());
@@ -728,8 +746,11 @@ void C4ControlJoinPlayer::Execute(const std::shared_ptr<spdlog::logger> &logger)
 		if (PlrData.getSize())
 		{
 			// create temp file
-			std::string playerFilename{std::format("{}-{}", pClient->getName(), GetFilename(szFilename))};
-			playerFilename = Config.AtTempPath(playerFilename.c_str());
+			// (both names come from the network and must not lead out of the temp path)
+			StdStrBuf tempName;
+			tempName.Copy(std::format("{}-{}", pClient->getName(), GetFilename(szFilename)).c_str());
+			C4InVal::ValidateString(tempName, C4InVal::VAL_Filename);
+			const std::string playerFilename{Config.AtTempPath(tempName.getData())};
 			// copy to it
 			if (PlrData.SaveToFile(playerFilename.c_str()))
 			{
@@ -961,6 +982,7 @@ void C4ControlEMMoveObject::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		C4ControlScript::CheckStrictness(Strict, *pComp);
+		CheckObjectCount(iObjectNum, *pComp);
 
 		delete[] pObjects; pObjects = new int32_t[iObjectNum];
 	}
@@ -1058,11 +1080,21 @@ void C4ControlEMDrawTool::CompileFunc(StdCompiler *pComp)
 
 void C4ControlMessage::Execute(const std::shared_ptr<spdlog::logger> &) const
 {
-	const char *szMessage = Message.getData();
+	// what others have written is shown without offensive words
+	const char *const original{Message.getData() ? Message.getData() : ""};
+	const std::string censored{eType == C4CMT_Sound ? std::string{original} : C4WordFilter::Censor(original)};
+	const char *szMessage = censored.c_str();
 	// get player
 	C4Player *pPlr = (iPlayer < 0 ? nullptr : Game.Players.Get(iPlayer));
 	// security
 	if (pPlr && pPlr->AtClient != iByClient) return;
+
+	// blocked participants stay silent
+	if (const C4Client *const sender{Game.Clients.getClientByID(iByClient)}; sender && !sender->isLocal() && eType != C4CMT_System)
+	{
+		if (eType != C4CMT_Sound && eType != C4CMT_Alert) C4Moderation::NoteMessage(*sender, original);
+		if (sender->IsBlocked()) return;
+	}
 
 	// should we flash the window?
 	bool alert = false;
@@ -1090,6 +1122,7 @@ void C4ControlMessage::Execute(const std::shared_ptr<spdlog::logger> &) const
 
 	// get lobby to forward to
 	C4GameLobby::MainDlg *pLobby = Game.Network.GetLobby();
+	const C4LogOnScreen onScreen;
 	switch (eType)
 	{
 	case C4CMT_Normal:
@@ -1352,11 +1385,13 @@ StdStrBuf C4ControlVote::getDescWarning() const
 void C4ControlVote::Execute(const std::shared_ptr<spdlog::logger> &) const
 {
 	// Log
-	C4Client *pClient = Game.Clients.getClientByID(iByClient);
+	const C4Client *const pClient{Game.Clients.getClientByID(iByClient)};
+	// the client might have left since sending the vote
+	const char *const clientName{pClient ? pClient->getName() : "???"};
 	if (fApprove)
-		Log(C4ResStrTableKey::IDS_VOTE_WANTSTO, pClient->getName(), getDesc().getData());
+		Log(C4ResStrTableKey::IDS_VOTE_WANTSTO, clientName, getDesc().getData());
 	else
-		Log(C4ResStrTableKey::IDS_VOTE_DOESNOTWANTTO, pClient->getName(), getDesc().getData());
+		Log(C4ResStrTableKey::IDS_VOTE_DOESNOTWANTTO, clientName, getDesc().getData());
 	// Save vote back
 	if (Game.Network.isEnabled())
 		Game.Network.AddVote(*this);
@@ -1601,7 +1636,7 @@ bool C4ControlCustomCommand::Allowed() const
 	return Game.IsRunning && Game.MessageInput.GetCommand(command.c_str());
 }
 
-std::string C4ControlCustomCommand::FormatScript() const
+std::string C4ControlCustomCommand::FormatScript() const try
 {
 	// the existence of cmd is checked already in Allowed()
 	const auto cmd = Game.MessageInput.GetCommand(command.c_str());
@@ -1673,6 +1708,12 @@ std::string C4ControlCustomCommand::FormatScript() const
 	}
 
 	return script;
+}
+catch (const fmt::format_error &e)
+{
+	// the format is given by the scenario
+	LogNTr(spdlog::level::err, "Invalid script of command \"{}\": {}", command, e.what());
+	return {};
 }
 
 void C4ControlInitScenarioPlayer::CompileFunc(StdCompiler *pComp)

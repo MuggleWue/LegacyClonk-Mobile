@@ -456,79 +456,6 @@ uint32_t CColorFadeMatrix::GetColorAt(int iX, int iY)
 	return dwResult;
 }
 
-void CStdShader::SetMacro(const std::string &key, const std::string &value)
-{
-	macros[key] = value;
-}
-
-void CStdShader::UnsetMacro(const std::string &key)
-{
-	macros.erase(key);
-}
-
-void CStdShader::SetSource(const std::string &source)
-{
-	this->source = source;
-}
-
-void CStdShader::SetType(Type type)
-{
-	this->type = type;
-}
-
-void CStdShader::Clear()
-{
-	source.clear();
-	macros.clear();
-}
-
-CStdShaderProgram *CStdShaderProgram::currentShaderProgram = nullptr;
-
-bool CStdShaderProgram::AddShader(CStdShader *shader)
-{
-	EnsureProgram();
-	if (std::find(shaders.cbegin(), shaders.cend(), shader) != shaders.cend())
-	{
-		return true;
-	}
-
-	if (AddShaderInt(shader))
-	{
-		shaders.push_back(shader);
-		return true;
-	}
-
-	return false;
-}
-
-void CStdShaderProgram::Clear()
-{
-	shaders.clear();
-}
-
-void CStdShaderProgram::Select()
-{
-	if (currentShaderProgram != this)
-	{
-		OnSelect();
-		currentShaderProgram = this;
-	}
-}
-
-void CStdShaderProgram::Deselect()
-{
-	if (currentShaderProgram)
-	{
-		currentShaderProgram->OnDeselect();
-		currentShaderProgram = nullptr;
-	}
-}
-
-CStdShaderProgram *CStdShaderProgram::GetCurrentShaderProgram()
-{
-	return currentShaderProgram;
-}
-
 void CStdDDraw::Default()
 {
 	RenderTarget = nullptr;
@@ -608,13 +535,21 @@ bool CStdDDraw::NoPrimaryClipper()
 	return true;
 }
 
+void CStdDDraw::GetDrawArea(int &width, int &height) const
+{
+	width = RenderTarget->Wdt;
+	height = RenderTarget->Hgt;
+}
+
 bool CStdDDraw::CalculateClipper(int *const iX, int *const iY, int *const iWdt, int *const iHgt)
 {
 	// no render target? do nothing
 	if (!RenderTarget || !Active) return false;
 	// negative/zero?
-	*iWdt = (std::min)(ClipX2, RenderTarget->Wdt - 1) - ClipX1 + 1;
-	*iHgt = (std::min)(ClipY2, RenderTarget->Hgt - 1) - ClipY1 + 1;
+	int width, height;
+	GetDrawArea(width, height);
+	*iWdt = (std::min)(ClipX2, width - 1) - ClipX1 + 1;
+	*iHgt = (std::min)(ClipY2, height - 1) - ClipY1 + 1;
 	*iX = ClipX1; if (*iX < 0) { *iWdt += *iX; *iX = 0; }
 	*iY = ClipY1; if (*iY < 0) { *iHgt += *iY; *iY = 0; }
 	if (*iWdt <= 0 || *iHgt <= 0)
@@ -1387,6 +1322,13 @@ bool CStdDDraw::Init(CStdApp *pApp, C4LogSystem &logSystem)
 	SaveDefaultGammaRamp(pApp->pWindow);
 
 	return true;
+}
+
+void CStdDDraw::DrawQuadDw(C4Surface *sfcTarget, const int *ipVtx, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4)
+{
+	float vtx[8];
+	std::copy_n(ipVtx, 8, vtx);
+	DrawQuadDw(sfcTarget, vtx, dwClr1, dwClr2, dwClr3, dwClr4);
 }
 
 void CStdDDraw::DrawBoxFade(C4Surface *sfcDest, int iX, int iY, int iWdt, int iHgt, uint32_t dwClr1, uint32_t dwClr2, uint32_t dwClr3, uint32_t dwClr4, int iBoxOffX, int iBoxOffY)

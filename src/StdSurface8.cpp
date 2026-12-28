@@ -56,6 +56,7 @@ void CSurface8::Clear()
 {
 	// clear bitmap-copy
 	delete[] Bits; Bits = nullptr;
+	Wdt = Hgt = Pitch = 0;
 	// clear pal
 	if (HasOwnPal()) delete pPal;
 	pPal = nullptr;
@@ -91,7 +92,7 @@ bool CSurface8::Create(int iWdt, int iHgt, bool fOwnPal)
 {
 	Clear();
 	// check size
-	if (!iWdt || !iHgt) return false;
+	if (iWdt <= 0 || iHgt <= 0 || iWdt > INT_MAX / iHgt) return false;
 	Wdt = iWdt; Hgt = iHgt;
 
 	// create/link to pal
@@ -112,7 +113,7 @@ bool CSurface8::Create(int iWdt, int iHgt, bool fOwnPal)
 
 bool CSurface8::Read(C4Group &hGroup, bool fOwnPal)
 {
-	int cnt, lcnt, iLineRest;
+	int cnt, lcnt;
 	CBitmap256Info BitmapInfo;
 	// read bmpinfo-header
 	if (!hGroup.Read(&BitmapInfo, sizeof(CBitmapInfo))) return false;
@@ -120,16 +121,16 @@ bool CSurface8::Read(C4Group &hGroup, bool fOwnPal)
 	if (BitmapInfo.Info.biBitCount == 8)
 	{
 		if (!hGroup.Read((reinterpret_cast<uint8_t *>(&BitmapInfo)) + sizeof(CBitmapInfo), sizeof(BitmapInfo) - sizeof(CBitmapInfo))) return false;
-		if (!hGroup.Advance(BitmapInfo.FileBitsOffset())) return false;
+		if (BitmapInfo.FileBitsOffset() < 0 || !hGroup.Advance(BitmapInfo.FileBitsOffset())) return false;
 	}
 	else
 	{
-		// read 24bpp
-		if (BitmapInfo.Info.biBitCount != 24) return false;
-		if (!hGroup.Advance((static_cast<CBitmapInfo>(BitmapInfo)).FileBitsOffset())) return false;
+		// 24bpp can't be read into an 8 bit surface
+		return false;
 	}
 
 	// Create and lock surface
+	if (!BitmapInfo.HasValidSize()) return false;
 	if (!Create(BitmapInfo.Info.biWidth, BitmapInfo.Info.biHeight, fOwnPal)) return false;
 
 	if (BitmapInfo.Info.biBitCount == 8)
@@ -151,7 +152,6 @@ bool CSurface8::Read(C4Group &hGroup, bool fOwnPal)
 	int iBufSize = DWordAligned(BitmapInfo.Info.biWidth * BitmapInfo.Info.biBitCount / 8);
 	uint8_t *pBuf = new uint8_t[iBufSize];
 	// Read lines
-	iLineRest = DWordAligned(BitmapInfo.Info.biWidth) - BitmapInfo.Info.biWidth;
 	for (lcnt = Hgt - 1; lcnt >= 0; lcnt--)
 	{
 		if (!hGroup.Read(pBuf, iBufSize))
@@ -160,15 +160,7 @@ bool CSurface8::Read(C4Group &hGroup, bool fOwnPal)
 		}
 		uint8_t *pPix = pBuf;
 		for (int x = 0; x < BitmapInfo.Info.biWidth; ++x)
-			switch (BitmapInfo.Info.biBitCount)
-			{
-			case 8:
-				SetPix(x, lcnt, *pPix++);
-				break;
-			case 24:
-				return false;
-				break;
-			}
+			SetPix(x, lcnt, *pPix++);
 	}
 	// free buffer again
 	delete[] pBuf;

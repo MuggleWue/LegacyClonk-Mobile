@@ -127,7 +127,7 @@ void StdCompilerBinWrite::WriteValue(const T &rValue)
 {
 	// Copy data
 	if (fSecondPass)
-		*Buf.getMPtr<T>(iPos) = rValue;
+		std::memcpy(Buf.getMPtr<char>(iPos), &rValue, sizeof(T));
 	iPos += sizeof(rValue);
 }
 
@@ -211,7 +211,7 @@ void StdCompilerBinRead::String(std::string &str, RawCompileType type)
 
 void StdCompilerBinRead::Raw(void *pData, size_t iSize, RawCompileType eType)
 {
-	if (iPos + iSize > Buf.getSize())
+	if (iSize > Buf.getSize() - iPos)
 	{
 		excEOF(); return;
 	}
@@ -229,12 +229,21 @@ template <class T>
 inline void StdCompilerBinRead::ReadValue(T &rValue)
 {
 	// Don't read beyond end of buffer
-	if (iPos + sizeof(T) > Buf.getSize())
+	if (sizeof(T) > Buf.getSize() - iPos)
 	{
 		excEOF(); return;
 	}
 	// Copy
-	rValue = *Buf.getPtr<T>(iPos);
+	if constexpr (std::same_as<T, bool>)
+	{
+		// any other value than 0 and 1 is not a valid bool
+		rValue = *Buf.getPtr<uint8_t>(iPos) != 0;
+	}
+	else
+	{
+		// the data is not necessarily aligned
+		std::memcpy(&rValue, Buf.getPtr<char>(iPos), sizeof(T));
+	}
 	iPos += sizeof(T);
 }
 
@@ -749,8 +758,10 @@ void StdCompilerINIRead::Raw(void *pData, size_t iSize, RawCompileType eType)
 	// Correct size?
 	if (Buf.getSize() != iSize)
 		Warn("got {} bytes raw data, but {} bytes expected!", Buf.getSize(), iSize);
-	// Copy
-	std::memmove(pData, Buf.getData(), iSize);
+	// Copy. Fill up missing data.
+	const auto available = std::min<std::size_t>(Buf.getSize(), iSize);
+	if (available) std::memcpy(pData, Buf.getData(), available);
+	std::memset(static_cast<char *>(pData) + available, 0, iSize - available);
 }
 
 std::string StdCompilerINIRead::getPosition() const
@@ -1016,6 +1027,8 @@ char StdCompilerINIRead::ReadEscapedChar()
 	// What type of escape?
 	switch (*++pPos)
 	{
+	// backslash at the end of the data: stay there
+	case '\0': return '\\';
 	case 'a': pPos++; return '\a';
 	case 'b': pPos++; return '\b';
 	case 'f': pPos++; return '\f';
@@ -1034,7 +1047,7 @@ char StdCompilerINIRead::ReadEscapedChar()
 		else
 		{
 			// Read everything that looks like it might be hexadecimal - MSVC does it this way, so do not sue me.
-			int iCode = 0;
+			unsigned int iCode = 0;
 			do
 			{
 				iCode = iCode * 16 + (isdigit(static_cast<unsigned char>(*pPos)) ? *pPos - '0' : *pPos - 'a' + 10); pPos++;
@@ -1049,7 +1062,7 @@ char StdCompilerINIRead::ReadEscapedChar()
 		else
 		{
 			// Read it the octal way.
-			int iCode = 0;
+			unsigned int iCode = 0;
 			do
 			{
 				iCode = iCode * 8 + (*pPos - '0'); pPos++;

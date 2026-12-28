@@ -101,7 +101,7 @@ private:
 	C4GameOptionsList *pOptionsList;
 	ScenDesc *pScenarioInfo;
 	C4GUI::TextWindow *pChatBox;
-	C4GUI::Label *pRightTabLbl;
+	C4GUI::WoodenLabel *pRightTabLbl;
 	C4GUI::Tabular *pRightTab;
 	C4GUI::Edit *pEdt; // chat input
 	C4GUI::CallbackButton<MainDlg> *btnRun; // host only
@@ -151,6 +151,8 @@ private:
 public:
 	MainDlg(bool fHost);
 	~MainDlg();
+
+	void TakeState(MainDlg &from); // continue where another lobby dialog has been replaced
 
 	// callback by network system
 	void OnClientJoin(C4Client *pNewClient); // called when a new client joined (connection not necessarily ready)

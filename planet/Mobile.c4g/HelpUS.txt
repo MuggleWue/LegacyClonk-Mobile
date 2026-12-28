@@ -1,0 +1,2367 @@
+# Written by tools/help/update_help.py from the game content (CC BY-NC 4.0). Do not edit.
+
+[Category_Basics]
+Name=Basics
+
+[Basics_Controls]
+Name=Controls
+Text=You control a Clonk. It can walk, jump, climb, swim and dig, and it carries things around.||The left side of the screen is the movement side: drag there to move the Clonk. The right side is the action side: dig, throw and use things there. Swap the sides in Options > Touch.||Practise all gestures in the lesson "Practise touch controls" under Learn.
+
+[Basics_Health]
+Name=Health and Breath
+Text=Every Clonk has energy. Falls, attacks, fire, acid and lava cost energy. When it is used up, the Clonk dies.||Food restores energy. In your home base, a Clonk recovers by itself as long as you have gold.||Under water, a Clonk runs out of breath. Come up in time.
+
+[Basics_Digging]
+Name=Digging and Mining
+Text=Clonks dig through soft ground such as earth and sand with their hands. This also uncovers things that are buried.||Hard ground such as rock, ore or gold needs explosives. You can collect the chunks and sell them.
+
+[Basics_Crafting]
+Name=Building
+Text=A construction kit lets you build structures: take it in your hand, tap the action side and choose a structure. Then bring the building material to the site and tap the movement side there to let your Clonk go on building.||The help lists the material needed for every structure. Each round decides which structures you may build.
+
+[Basics_Trade]
+Name=Trade
+Text=A structure with your flag is your home base. There you buy things and hire new Clonks. You sell gold and other finds there, too.||Go inside and tap the tiles at the bottom of the screen to open the menu for buying or selling.
+
+[Basics_Energy]
+Name=Energy
+Text=Many structures need energy. Wind generators, power plants and other structures produce it. Connect producers and consumers with a line kit.||The output of a wind generator depends on the wind. A power plant burns coal, wood or oil.
+
+[Basics_Player]
+Name=Your Player
+Text=Create players under 'Players' in the start menu and choose their name, color and picture. Tap 'Change picture' to use a photo from your device. Move it with one finger and enlarge it with two fingers.||In network games, the others see the name, color and picture.
+
+[Basics_Crew]
+Name=Crew
+Text=You often control several Clonks. The number at the top right shows how many you have. Tap it to switch to the next Clonk.||Clonks gain experience and rise in rank. They stay with your player and become stronger over time.
+
+[Basics_Combat]
+Name=Fighting
+Text=When hostile Clonks meet, they fight by themselves. From afar, attack with flints, bow and arrow or spears. Even a thrown rock hurts.||Armour and shields protect you.
+
+[Basics_Fire]
+Name=Fire and Explosives
+Text=Wood, oil, plants and many structures can burn. Fire spreads to things nearby. Water puts it out, so a burning Clonk should jump into water.||Flints explode on impact, T-flints and bombs after a short time. Keep your distance!
+
+[Basics_Magic]
+Name=Casting Spells
+Text=Mages cast spells. Tap the action side while the mage has nothing in their hands, and choose a spell.||Spells cost magic energy. It recharges at a magic tower, for example.
+
+[Basics_Safety]
+Name=Safety When Playing with Others
+Text=Offensive words in the chat, in names and in titles of games only appear as asterisks.||If somebody bothers you, you can block or report the player. Hold your finger on their name in the lobby. During the game, open "Network" in the menu: next to each name there is a button for blocking and one for reporting.||You no longer see messages and games of blocked players, and they cannot join your games. Unblock them in Options > Network.||A report is sent as an email to the publisher of the app. Report a game in the list with the "Report" button.||Do not share personal data.
+
+[Category_Touch]
+Name=Gestures
+
+[Touch_Walk]
+Name=Walking
+Text=Put your thumb on the movement side and drag it sideways. The Clonk walks in this direction until you let go. Drag the other way to turn round.
+
+[Touch_Jump]
+Name=Jumping
+Text=Drag up on the movement side to jump. Drag diagonally to jump in that direction.||You can also tap the button with the arrow on the action side. This way, you walk with one thumb and jump with the other. Switch the button on and off in Options > Touch.
+
+[Touch_Climb]
+Name=Climbing
+Text=Walk against a steep wall and the Clonk holds on to it. Now drag up or down on the movement side to climb. On ceilings, the Clonk moves along hand over hand.||Drag away from the wall to let go, or down when hanging from a ceiling.
+
+[Touch_Interact]
+Name=Entering and Grabbing
+Text=Tap the movement side to interact with something nearby: enter or leave a structure, grab or let go of a lorry, or go on building at a construction site.||Drag on the movement side to push a lorry that you hold.
+
+[Touch_Use]
+Name=Using
+Text=Tap the action side to use the item in your hand, for example the construction kit or a loaf of bread. With empty hands, the Clonk chops the tree it stands in front of.||In a structure and at a lorry, a tap puts something in or takes something out.||Tap an item at the top left to take it in the hand.
+
+[Touch_Dig]
+Name=Digging
+Text=Hold a finger on the action side. The Clonk digs towards your finger until you let go. Move the finger to change the direction.
+
+[Touch_Steer]
+Name=Steering While Digging
+Text=Hold one thumb on the action side to make the Clonk dig. Drag your other thumb on the movement side meanwhile to dig in that direction. This way, your finger does not cover the place where it digs.
+
+[Touch_Throw]
+Name=Throwing
+Text=Swipe quickly across the action side. The Clonk throws the item in its hand in the direction of the swipe. It does not matter where on the action side you swipe.||Swipe briskly and let go at once. If the finger rests, the Clonk digs instead of throwing. While climbing and swimming, it only drops the item.
+
+[Touch_Drop]
+Name=Putting Down
+Text=Swipe down quickly on the action side. The Clonk puts down the item in its hand instead of throwing it.
+
+[Touch_Commands]
+Name=Tiles at the Bottom
+Text=The tiles show what your Clonk can do right now: enter a structure, buy something, control a vehicle or cast a spell. Tap a tile to do it. Hold it to read what it does.||You can also open the additional menu of the Clonk by tapping with two fingers at the same time.
+
+[Touch_Words]
+Name=Key Names in Game Texts
+Text=Some texts in the game name the keys of the classic controls. This is how to do it with your fingers:||Up, down, left, right: drag in that direction on the movement side. For a double press, drag twice in quick succession.||Throw: swipe quickly across the action side. In a structure and at a vehicle, tap the action side instead.||Dig: hold a finger on the action side.||Double dig: tap the action side. If your Clonk is holding on to a vehicle, tap the matching tile at the bottom.||Special: tap with two fingers at the same time.
+
+[Touch_View]
+Name=View
+Text=Put two fingers down at the same time. Spread them to get closer, and pinch them to see more. Drag both in the same direction to move the view. As soon as you control the Clonk, the view follows it again.
+
+[Touch_Menu]
+Name=Player Menu
+Text=Tap anywhere with three fingers at the same time. The player menu opens. Save, change options and end the round there. The button at the top right opens this menu, too.
+
+[Category_Animals]
+Name=Bestiary
+
+[Category_Structures]
+Name=Structures
+
+[Category_Vehicles]
+Name=Vehicles
+
+[Category_Weapons]
+Name=Weapons
+
+[Category_Items]
+Name=Items
+
+[Category_Materials]
+Name=Materials
+
+[Category_Food]
+Name=Food
+
+[Category_Plants]
+Name=Plants
+
+[Category_Magic]
+Name=Spells
+
+[Category_Rules]
+Name=Goals and Rules
+
+[ALN6]
+Name=Aquacit
+Text=Adaption of the aliens to liquids.
+Package=Hazard
+
+[ALN2]
+Name=Arocit
+Text=Arocites are dangerous monsters that attack by jumping at the enemy with their razor sharp claws.
+Package=Hazard
+
+[ALN5]
+Name=Berserk
+Text=ALIENZZZZZzzzzzzzzzzzzzzzzzzzzzzz..........
+Package=Hazard
+
+[BISO]
+Name=Bison
+Text=Peaceful prairie dweller. And the basis of living for the indians.
+Package=Western
+
+[BEAR]
+Name=Bear
+Text=The bear lives in the forests.
+Package=Western
+
+[ICCR]
+Name=Ice crow
+Text=Hazard to air travel.
+Package=Fantasy
+
+[FMNS]
+Name=Fire monster
+Text=Dangerous inhabitant of volcanic areas.
+Package=Objects
+
+[FSKE]
+Name=Firesnake
+Text=Poisonous.
+Package=Fantasy
+
+[FISH]
+Name=Fish
+Text=Harmless ocean dweller.
+Package=Objects
+
+[GHCR]
+Name=Ghost crow
+Text=Hazard to air travel.
+Package=Western
+
+[SHRK]
+Name=Shark
+Text=Lord of the sea.
+Package=Objects
+
+[FRCS]
+Name=Small force field
+Text=Protects a single clonk or a small group of clonks.
+Package=Objects
+
+[MONS]
+Name=Monster
+Text=They want no harm.
+Package=Objects
+
+[PIRA]
+Name=Piranha
+Text=Not so harmless dweller of the lakes and streams of Amazonia.
+Package=Far Worlds
+
+[ALN4]
+Name=Pyrocit
+Text=Pyrocites are even more dangerous as Arocites. If they are wounded, the lapse into a blind rage, start to burn and explode at enemies.
+Package=Hazard
+
+[SNKE]
+Name=Snake
+Text=Poisonous.
+Package=Objects
+
+[SEAL]
+Name=Seal
+Text=Marine mammal and superb swimmer hunting for fish in the depths of the ocean, then returning to the coast to rest.
+Package=Far Worlds
+
+[BBRD]
+Name=Death crow
+Text=Hazard to air travel.
+Package=Western
+
+[BIRD]
+Name=Bird
+Text=Hazard to air travel.
+Package=Objects
+
+[WHRS]
+Name=Wild horse
+Text=A wild plain animal.||It can be tamed by getting on and pressing the key in the other direction to calm it. Then it becomes a normal ride hores.
+Package=Western
+
+[WIPF]
+Name=Wipf
+Text=Happy little creatures.
+Package=Objects
+
+[ALN1]
+Name=Worm
+Text=Omigod it's a worm! Hobbies: Schlorzing(tm) and eating Wipfs.
+Package=Hazard
+
+[AHUT]
+Name=Alchemy hut
+Text=The homebase of the alchemists.
+Package=Fantasy
+
+[CPAL]
+Name=Alchemical room
+Text=Flints and other things can be produced here.
+Package=Knights
+
+[ANVL]
+Name=Anvil
+Text=The anvil produces weapons, construction kits, and numerous other items.||Grab and double click 'dig'. The smith needs to carry the required materials.
+Package=Objects
+
+[WTNT]
+Name=Work tent
+Text=Weapons can be produced here.||Bandits can train their boss here.
+Package=Western
+
+[CPTL]
+Name=Bounding tower left
+Text=Serves as outside wall and entrance to a castle or to close off rooms.
+Package=Knights
+
+[CPTR]
+Name=Bounding tower right
+Text=Serves as outside wall and entrance to a castle or to close off rooms.
+Package=Knights
+
+[CPWL]
+Name=Outside wall left
+Text=Staircase and outside wall of a castle.
+Package=Knights
+
+[CPWR]
+Name=Outside wall right
+Text=Staircase and outside wall of a castle.
+Package=Knights
+
+[OVEN]
+Name=Oven
+Text=Operated with wood and dough.
+Package=Knights
+
+[HUT1]
+Name=Bamboo hut
+Text=The smallest and lightest structure that serves as home base. Highly vulnerable to enemy attacks.
+Package=Objects
+
+[BANK]
+Name=Bank
+Text=The bank is the central building of the town. Without a bank there are no money transactions possible.|Therefore you should take care of the bank.
+Package=Western
+
+[CPHC]
+Name=Hatch
+Text=The hatch may be built into a basement.
+Package=Knights
+
+[DRCK]
+Name=Derrick
+Text=Pumps liquids from underground reservoirs. Grab and up, down for drill adjust.
+Package=Objects
+
+[CST2]
+Name=Castle
+Text=A large and safe home base featuring a stairway to move vehicles to the top platform.
+Package=Objects
+
+[SHOF]
+Name=Sheriffs Office
+Text=The home of law and order.|The office contains weapons for a sheriff.
+Package=Western
+
+[CHEM]
+Name=Chemical plant
+Text=Explosives production facility.
+Package=Objects
+
+[DYNM]
+Name=Dynamo
+Text=With the dynamo you are able to produce power independent of coal and wind. Grab and double click 'dig'.
+Package=Western
+
+[FRGE]
+Name=Forge
+Text=Produces annealing metal for the anvil. Fired with coal.
+Package=Knights
+
+[POS1]
+Name=Flagpole
+Text=Marks your realm of power.
+Package=Western
+
+[ELEV]
+Name=Elevator
+Text=The elevator will automatically move to pick up waiting clonks, but may also be switched to permanent movement.
+Package=Objects
+
+[FSTW]
+Name=Fish tower
+Text=The fish tower serves as landmark of a successfull underwater settlement.||It also has the practical use of repelling unwanted sharks and attracting useful smaller fish.
+Package=Far Worlds
+
+[FLAK]
+Name=Flak turret
+Text=A stationary flak emplacement. Ideal to shoot down annoying shuttles.
+Package=Hazard
+
+[RSRC]
+Name=Research lab
+Text=Players can research new construction plans here.
+Package=Objects
+
+[IGL2]
+Name=Big Igloo
+Text=A Kazhgie, the community igloo of the Inuit offers space for several occupants. This is also where the kajaks are built.
+Package=Far Worlds
+
+[CTW0]
+Name=Cannon tower
+Text=The cannon tower is useful to bombard distant villages or defend at medium range. You can build various types of guns in the workshop and then attach them by pushing them into the cannon tower.
+Package=Objects
+
+[GIDL]
+Name=Gold statue
+Text=Status symbol.
+Package=Objects
+
+[CPH1]
+Name=Hall
+Text=Honorable rulers require a large throne room.
+Package=Knights
+
+[HEDQ]
+Name=Headquarters
+Text=From here come the orders.
+Package=Western
+
+[MTNT]
+Name=Main tent
+Text=The tepee serves as couvert and protection for the indians.
+Package=Western
+
+[FNDR]
+Name=Foundry
+Text=Turns ore and firing fuel into metal.
+Package=Objects
+
+[HUT2]
+Name=Wooden cabin
+Text=A somewhat sturdier home base with solid basement.
+Package=Objects
+
+[MTIP]
+Name=Chief tepee
+Text=The tepee serves as couvert and protection for the indians.
+Package=Western
+
+[HUT3]
+Name=Cabin
+Text=A safe home base.
+Package=Objects
+
+[IGLO]
+Name=Igloo
+Text=Even in arctic climate you can set up a base.
+Package=Objects
+
+[CPR2]
+Name=Chamber
+Text=A small, multifuncitonal room.
+Package=Knights
+
+[CST1]
+Name=Small castle
+Text=The Clonk's home is his castle.
+Package=Objects
+
+[FDRS]
+Name=Small foundry
+Text=Allows you to produce metal from ore and burning fuel even in camp or small rooms.
+Package=Knights
+
+[CLD1]
+Name=Cauldron
+Text=Serves to prepare numerous cooked meals. The free standing cauldron needs a burning camp fire.
+Package=Far Worlds
+
+[CPOF]
+Name=Office
+Text=The office serves as home base within the catsle. If marked with a flag, you can buy and sell material here.
+Package=Knights
+
+[POWR]
+Name=Power plant
+Text=Turns coal, oil, or wood into energy.
+Package=Objects
+
+[CPKT]
+Name=Kitchen
+Text=Prepare meals for the inhabitants of your castle here. The stove is operated with fire wood.
+Package=Knights
+
+[DRST]
+Name=Drugstore
+Text=In the drugstore can be bought what a cowboy needs.
+Package=Western
+
+[STIP]
+Name=Storage
+Text=The storage serves to store food. The indian can heal itself here, if the is enought food.
+Package=Western
+
+[FCFR]
+Name=Camp fire
+Text=A little fire to prepare meat in the wilderness.|Can be split to a burning piece of wood by clicking 'dig'.
+Package=Western
+
+[CPR1]
+Name=Storage
+Text=Store your castle supplies here.
+Package=Knights
+
+[PALS]
+Name=Palisade
+Text=Surround your camp with these protective walls.
+Package=Far Worlds
+
+[PAL2]
+Name=Palisade with hatch
+Text=Jump from the right to reach the hatch.
+Package=Far Worlds
+
+[PRCA]
+Name=Particle turret
+Text=The particle turret is a must for the effective defense against vehicles.
+Package=Hazard
+
+[PUMP]
+Name=Pump
+Text=Transports liquids through pipes.
+Package=Objects
+
+[SALO]
+Name=Saloon
+Text=After a long day the cowboy relaxes in the smoky Saloon. Here he enjoys his whisky or starts a fight.
+Package=Western
+
+[SBBA]
+Name=Sandbags
+Text=Simple sandbags. Protects from projectiles but is weak to explosions.
+Package=Hazard
+
+[NTIP]
+Name=Shaman tepee
+Text=The shaman tepee serves to store mana and to construct magic amulets.||Indians can train their chief here.
+Package=Western
+
+[CST3]
+Name=Dark castle
+Text=Ascend to the platforms through commands 'left' and 'right'.
+Package=Objects
+
+[SGNL]
+Name=Signal
+Text=Controls trains. Grab to set: down (through), up (halt and go), left/right (halt and turn), throw (load/unload), double dig (deconstruct).||Items and vehicles can be automatically loaded if they are placed at the point where the wagon comes to a halt.
+Package=Objects
+
+[IDOL]
+Name=Statue
+Text=Remnant of past civilizations.
+Package=Objects
+
+[SPDM]
+Name=Superdome
+Text=Can contain a complete village.
+Package=Far Worlds
+
+[SAWM]
+Name=Sawmill
+Text=Cuts trees to wood.
+Package=Objects
+
+[TGST]
+Name=Telegraph Station
+Text=Serves for communication between cities far from each other.|Press 'Jump' to open the menu.
+Package=Western
+
+[THRN]
+Name=Throne
+Text=The seat of the castle's lord. Grab to turn left or right.
+Package=Knights
+
+[TIPI]
+Name=Tepee
+Text=The tepee serves as couvert and protection for the indians.
+Package=Western
+
+[TTPL]
+Name=Totem pole
+Text=The mystic centre of every Indian camp.||Adds 50 mystic points for your clan. Can only be build once.
+Package=Western
+
+[CPT1]
+Name=Staircase
+Text=Inside the staircase, click 'up' or 'down' to reach the level above or below.
+Package=Knights
+
+[CPT2]
+Name=Tower
+Text=Serves as outside wall and entrance to a castle or to close off rooms.
+Package=Knights
+
+[TWR2]
+Name=Guard tower
+Text=Grab to control. 'Left' and 'right' to operate gates.
+Package=Objects
+
+[AMRY]
+Name=Armory
+Text=Weapons can be produced here.||Cavalrymen can train a captain here.
+Package=Western
+
+[CPW1]
+Name=Wall
+Text=Basic element for a room in a castle.
+Package=Knights
+
+[WTOW]
+Name=Water tower
+Text=Stores water.
+Package=Western
+
+[WRKS]
+Name=Workshop
+Text=Factory for vehicles and heavy weapons.
+Package=Objects
+
+[WMIL]
+Name=Windmill
+Text=Supplies your settlement with energy.
+Package=Objects
+
+[RSU1]
+Name=Residential unit
+Text=Not comfortable but a useful residential unit.
+Package=Far Worlds
+
+[WZKP]
+Name=Wizard keep
+Text=An advanced wizard tower which can be made into a homebase using a flag.||Cast spells with 'left' or 'right' in the specified direction.||In the spell menu you will also find an option to ascend to the tower's platform.
+Package=Fantasy
+
+[WTWR]
+Name=Magic tower
+Text=Converts crystal and lightning strikes to magical energy. Magic clonks can recharge magical energy in the tower.
+Package=Objects
+
+[MWKS]
+Name=Magic workshop
+Text=Various magical instruments can be built here.||Also, you can cast spells as you can from the wizard tower.
+Package=Fantasy
+
+[TENT]
+Name=Tent
+Text=The tent serves as mobile home base. An empty tent can be grabbed and the packed in.
+Package=Knights
+
+[CPT4]
+Name=Draw bridge left
+Text=Tower with draw bridge on the left.
+Package=Knights
+
+[CPT3]
+Name=Draw bridge right
+Text=Tower with draw bridge on the right.
+Package=Knights
+
+[XBOW]
+Name=Crossbow
+Text=The only effective surface-to-air defense. Can be loaded with various types of arrows.
+Package=Objects
+
+[CTW5]
+Name=Artillery cannon
+Text=The artillery cannon rotates very slow and needs lots of gunpowder, but shoots extremely far and is also able to transport Clonks.
+Package=Objects
+
+[DPOT]
+Name=Dough pot
+Text=In this pot you can mix dough from flour and water.
+Package=Knights
+
+[BALN]
+Name=Balloon
+Text=The first means of air travel known to clonks. Unfortunately, it depends on the direction of the wind.
+Package=Objects
+
+[BED1]
+Name=Bed
+Text=Tired knights rest here.
+Package=Knights
+
+[ACT3]
+Name=Lightning cannon
+Text=The lightning cannon will hurl deadly charges at it's unfortunate target. Electric energy can be loaded from battery units or crystals. Very effective against air attacks.
+Package=Objects
+
+[BWRC]
+Name=Bow rack
+Text=Holds up to three bows.
+Package=Knights
+
+[BRDG]
+Name=Bridge segment
+Text=Double click 'dig' to lock segments in place.
+Package=Objects
+
+[OTBL]
+Name=Office table
+Text=Produces work.
+Package=Hazard
+
+[STMG]
+Name=Steam engine
+Text=Pulls train wagons. Double click 'dig' to connect.
+Package=Objects
+
+[DRGN]
+Name=Dragon
+Text=The dragon is know to be the mightiest living being in the world of the clonks. His enormous wingspan carries him to any height in the sky. His fiery breath is a danger to anyone who has made himself a dragon's enemy.||Dragons usually live reclusively in their lairs atop mountains or sky islands. Their eggs require the heat of fire applied over a long time in order to hatch.||Skilled magicians have learned the dragon call spell, allowing them to summon a free dragon to their location and mount it to engage their opponent in the sky.
+Package=Fantasy
+
+[DEGG]
+Name=Dragon egg
+Text=Home of a young dragon, very robust. It will hatch if fire is applied over a long time.
+Package=Fantasy
+
+[ACT1]
+Name=Flame thrower
+Text=Flame thrower unit for the cannon tower. Fuelled with oil barrels.
+Package=Objects
+
+[LICN]
+Name=Liquid cannon
+Text=The liquid cannon shoots lava, acid, oil, or water across long distances into the enemy base or other hard to reach areas. It will use any liquid stored in barrels in the cannon tower. You can also supply liquids by pumping them into the cannon tower with a drain pipe connection.
+Package=Objects
+
+[GT4V]
+Name=Gatling gun
+Text=The gatling gun is probably the most powerful firearm in the Wild West.||The magazine can be loaded into the gun by clicking 'throw', by clicking again the barrage will start, until the gun is empty, the player releases it, or clicks 'throw' again.
+Package=Western
+
+[GTBL]
+Name=Glasstable
+Text=A glass table. Likes to be broken.
+Package=Hazard
+
+[CANN]
+Name=Cannon
+Text=Heavy artillery. Requires one load of gunpowder per shot.
+Package=Objects
+
+[WODC]
+Name=Wood container
+Text=For firewood storage.
+Package=Knights
+
+[KAJK]
+Name=Kajak
+Text=Light fur boat of the Inuit made from leather and bones.||Push the kajak carefully into the water, then hit double 'up' to enter.||To get out, paddle close to the shore and hit double 'up'.
+Package=Far Worlds
+
+[CTW3]
+Name=Combat cannon
+Text=The combat cannon rotates quickly, needs very little gunpowder but cannot shoot very far. It is mostly suitable for defending the base.
+Package=Objects
+
+[CCAN]
+Name=Cannon
+Text=The cannon shoots Cannonballs. It needs one load of gunpowder per shot.|To transport the cannon easily you can put it on horses (double click 'dig').
+Package=Western
+
+[CATA]
+Name=Catapult
+Text=Medium range weapon. Doesn't require gunpowder, but offers only fairly low accuracy. Adjust the fire power using the 'up' and 'down' keys.
+Package=Objects
+
+[CNDL]
+Name=Candle
+Text=Creates atmosphere.
+Package=Knights
+
+[LTBL]
+Name=Laboratorytable
+Text=Table to do reasearch.
+Package=Hazard
+
+[STFW]
+Name=Store framework
+Text=A classy framework to store one's meat. Stores up to seven pieces of meat.
+Package=Western
+
+[LHPT]
+Name=Leather painting
+Text=Creates indian flair.||Adds 5 mystic points for your clan. Can be build at most 5 times.
+Package=Western
+
+[LORY]
+Name=Lorry
+Text=Useful to transport large amounts of material. Holds up to 50 items.
+Package=Objects
+
+[CTW7]
+Name=Anti-air cannon
+Text=The anti-air cannon is designed to fend off blimps or balloons and operates very quickly. It requires little material to build and can shoot all types of arrows.
+Package=Objects
+
+[BLMP]
+Name=Blimp
+Text=Absolute air dominance.
+Package=Objects
+
+[TANK]
+Name=Marauder
+Text=The ultimative battle tank.
+Package=Hazard
+
+[MR4V]
+Name=Mortar
+Text=Heavy artillery. Requires one load of gunpowder per shot.
+Package=Western
+
+[HORS]
+Name=Horse
+Text=Loyal friend of the clonks.||The Horse can be routed by grabbing and pressing 'Left' or 'Right'.||Climb it with 'Jump'. The Horse can Walk, Trot and Gallopp. While galloping, you are able to jump with the command 'Up'. Jump off with double 'down'.||Put on the horse on a wagon with double 'dig'.
+Package=Knights
+
+[COAC]
+Name=Coach
+Text=For transportation of large amounts of material. Enter and click 'up' to get on the driver's seat. Put on the horses with double click 'dig'.
+Package=Knights
+
+[SHRC]
+Name=Shield rack
+Text=Holds up to four shields.
+Package=Knights
+
+[CT10]
+Name=shockwave cannon
+Text=The shockwave cannon is a powerful weapon to defend your base. It needs energy and takes a long time to reload.
+Package=Far Worlds
+
+[SWRC]
+Name=Sword rack
+Text=Holds up to five swords.
+Package=Knights
+
+[SLBT]
+Name=Sailboat
+Text=To get across small lakes.||Grab and push into water to launch, then board and grab the boat to steer. Double 'up' to drop sail, then push onto land.
+Package=Objects
+
+[SHTL]
+Name=Shuttle
+Text=Armored shuttle for the transport of reinforcements into the area of operation.
+Package=Hazard
+
+[SPRC]
+Name=Spear rack
+Text=Holds up to five spears.
+Package=Knights
+
+[CHAR]
+Name=Chair
+Text=A chair! :D
+Package=Hazard
+
+[TEL2]
+Name=Telegraph pole
+Text=Wire pole
+Package=Western
+
+[TABL]
+Name=Table
+Text=Furniture.
+Package=Knights
+
+[THRC]
+Name=Tomahawk rack
+Text=A rack for ten tomahawks.
+Package=Western
+
+[CTW8]
+Name=Torpedo cannon
+Text=The torpedo cannon rotates very slow, but shoots its torpedos with infinite range and devasting power towards the enemy.
+Package=Far Worlds
+
+[SKLT]
+Name=Skulltotem
+Text=An indian totem, bewitched by the shaman to attract lightnings and thus protects the camp.||Adds 5 mystic points for your clan. Can be build at most 5 times.
+Package=Western
+
+[SUB1]
+Name=Submarine
+Text=Enter through turret, exit with double 'up'. Loaded torpedoes can be launched via 'dig'.
+Package=Objects
+
+[WAGN]
+Name=Wagon
+Text=For fast transportation of large amounts of material. Controls a connected engine.
+Package=Objects
+
+[ARCH]
+Name=Archery
+Text=For bow practise.
+Package=Knights
+
+[AXE1]
+Name=Axe
+Text=Heavy but slow hand weapon.
+Package=Knights
+
+[BZWP]
+Name=Bazooka
+Text=For the bazooka, there does not exist such a thing as a barrier. Even moving targets are no problem due to heat seeking missiles.
+Package=Hazard
+
+[BLTB]
+Name=Blow tube
+Text=Hit 'throw' to use the blow tube, aim with 'up' and 'down', then click 'throw' to fire. Requires suitable arrows, of course.
+Package=Far Worlds
+
+[BOW1]
+Name=Bow
+Text=Precision long range weapon.||Control 'throw' to aim 'up', 'down', 'left', 'right'. Control 'throw' to fire. Switch inventory or double click 'left' or 'right' to quit aiming.||With mouse control, fire by simply clicking in the target direction. Switch inventory to quit.
+Package=Knights
+
+[FBMP]
+Name=Fire bomb
+Text=Incendiary.
+Package=Objects
+
+[FARP]
+Name=Fire arrow pack
+Text=Highly inflammable ammunition for bow and crossbow.
+Package=Objects
+
+[DYNB]
+Name=Dynamite box
+Text=Containes 5 rolls of dynamite.|Press 'dig' double to take one out. Can be detonated with an ignition box. The explosive force depends on the remaining number of dynamites in the box.
+Package=Western
+
+[ENWP]
+Name=Energy rifle
+Text=Amongst the assault pistol, this fully-automatic rifle is another popular assault weapon. It's primarily used to destroy enemy vehicles.
+Package=Hazard
+
+[FLNT]
+Name=Flintstone
+Text=Explodes on contact.
+Package=Objects
+
+[FTWP]
+Name=Flame Thrower
+Text=Feared in close combat, the flame thrower toasts any enemy who fails to get out of its range.
+Package=Hazard
+
+[PARP]
+Name=Poison arrows
+Text=Six poison tipped blow tube arrows.
+Package=Far Worlds
+
+[TARP]
+Name=Poisoned arrow pack
+Text=Poisoned ammunition for crossbow and bow.
+Package=Western
+
+[GRAP]
+Name=Grenade pack
+Text=Contains 12 grenades.
+Package=Hazard
+
+[GLWP]
+Name=Grenadelauncher
+Text=The grenade launcher does not only feature great firepower but also high accuracy even at long distances.
+Package=Hazard
+
+[SB4V]
+Name=Sticky bomb
+Text=Use "Activate" to stick it to vehicles. These will explode after 5 seconds.
+Package=Western
+
+[CABL]
+Name=Cannonball
+Text=A cannonball for the cannon. Launched by the cannon the ball explodes with a lot of slivers.
+Package=Western
+
+[QUIV]
+Name=Quiver
+Text=Can contain up to 30 arrows.
+Package=Western
+
+[TM4V]
+Name=Landmine
+Text=The landmine blows up itself in contact with living and will fling many fragments.
+Package=Western
+
+[BOW2]
+Name=Long-bow
+Text=Precision long range weapon for indians.||Control 'throw' to aim 'up', 'down', 'left', 'right'. Control 'throw' to fire. Switch inventory or double click 'left' or 'right' to quit aiming.||With mouse control, fire by simply clicking in the target direction. Switch inventory to quit.
+Package=Western
+
+[LANC]
+Name=Lance
+Text=The horseman's weapon in a tournament or against enemy foot soldiers.||Collect the lance by grabbing it. Put on or tale off with double 'dig'.||In gallop, the rider can set the attack height by repeatedly clicking riding direction.
+Package=Knights
+
+[MIWP]
+Name=Minigun
+Text=The minigun is the ne plus ultra of the machine gun caliber.
+Package=Hazard
+
+[MEZL]
+Name=Chainsaw
+Text=Handy tool for sawing and chopping down trees of all kind.
+Package=Hazard
+
+[GGWP]
+Name=Particle cannon
+Text=The particle cannon accelerates tiny particles to a velocity nearly to the speed of light. Alternatively, it can shoot a powerful electric wave.
+Package=Hazard
+
+[AMBO]
+Name=Cartridge box
+Text=Ammunition for rifle and revolver.
+Package=Western
+
+[ARP2]
+Name=Arrows
+Text=Six arrows for the blow tube.
+Package=Far Worlds
+
+[ARWP]
+Name=Arrow pack
+Text=Ammunition for bow and crossbow.
+Package=Objects
+
+[PGWP]
+Name=Pumpgun
+Text=The pumpgun shoots many shots at once. Because of that the pumpgun is the ultimate weapon in close-combat.
+Package=Hazard
+
+[REVR]
+Name=Revolver
+Text=Without no cowboy will leave the house.||Hit 'throw' once to load and continue with 'throw' to fire.
+Package=Western
+
+[ARMR]
+Name=Armor
+Text=Heavy protection in armed battle.
+Package=Knights
+
+[GUNP]
+Name=Gunpowder
+Text=Needed to load cannons.
+Package=Objects
+
+[SHIE]
+Name=Shield
+Text=Protection in armed battle.
+Package=Knights
+
+[SLNG]
+Name=Slingshot
+Text=To sling away objects. Press 'throw' to spin the sling, 'throw' again to sling the object away. You can select the desired projectile while spinning.
+Package=Far Worlds
+
+[BRMR]
+Name=Black Armor
+Text=Suit of the mysterious dark hero. Protects more than the regular armor.
+Package=Knights
+
+[SWOR]
+Name=Sword
+Text=Only knights can use the sword.
+Package=Knights
+
+[SPR1]
+Name=Spear
+Text=Serves to hunt unfriendly neighbours and lunch.
+Package=Far Worlds
+
+[XARP]
+Name=Explosive arrow pack
+Text=Explosive ammunition for bow and crossbow.
+Package=Objects
+
+[PIWP]
+Name=Assault pistol
+Text=The assault pistol is a part of the standard equipment of a Hazardclonk. Awesome firepower is granted through the small built-in grenade launcher.
+Package=Hazard
+
+[SFLN]
+Name=Super-Flint
+Text=More powerful than the natural flint.
+Package=Objects
+
+[STFN]
+Name=Super-T-Flint
+Text=Extended fusing time. Bigger blast.
+Package=Objects
+
+[SABR]
+Name=Saber
+Text=Can be used in a hand-to-hand combat by cavalrymen.
+Package=Western
+
+[TFLN]
+Name=T-Flint
+Text=Useful in mining, as it will explode with a delay.
+Package=Objects
+
+[EFLN]
+Name=Tera-Flint
+Text=Absolute detonation force.
+Package=Objects
+
+[TOMA]
+Name=Tomahawk
+Text=Hand weapon of the indians.
+Package=Western
+
+[TRP1]
+Name=Torpedo
+Text=Submarine weapon. Can be launched from the submarine and explodes on impact.
+Package=Objects
+
+[WPPL]
+Name=Weapon plans
+Text=This object enables a player to acquire all construction plans for weapons and numerous other useful items.||If this object is available or can be bought within a scenario, the numerous plans need not be specified in the scenario settings.
+Package=Knights
+
+[WINC]
+Name=Winchester
+Text=Precision long range weapon.||Start aiming with hitting 'throw', 'up' and 'down' to aim and fire with 'throw'. Break aiming with press 'right double' or 'left double'.||Press single 'throw' to reload if the clonk carries cartridges.
+Package=Western
+
+[ALC_]
+Name=Alchemist's bag
+Text=The alchemist's bag can be fastened with 'double dig' and then be worn invisibly by any clonk.||Every clonk wearing an alchemist's bag can process various items and materials via the context menu, turning them into alchemic ingredients which are stored in the bag from whence they are used up when casting spells or mixing alchemic potions.
+Package=Fantasy
+
+[AMUL]
+Name=Amulet
+Text=Turns an Inuk into an Angakok shaman. Each amulet has to be assigned to one of the magic circles (life, death, or mystic) first. Life amulets will then produce magic energy according to your tribe population.
+Package=Far Worlds
+
+[FIPL]
+Name=Fishing pole
+Text=Used to catch fish. Requires bait. Start fishing by double click 'dig' next to the ice shelf border.
+Package=Far Worlds
+
+[ANRK]
+Name=Anorak
+Text=Protects from freezing temperatures.
+Package=Far Worlds
+
+[BANP]
+Name=Banner
+Text=Set up by double click 'dig'.
+Package=Knights
+
+[ADM3]
+Name=Battery
+Text=Holds electric charge strong enough for six shots from the lightning cannon.
+Package=Objects
+
+[CNKT]
+Name=Construction kit
+Text=Construction kits are used to create new buildings. Sufficient space and level ground are required for the construction site. One or multiple clonks can be assigned to work on a site. Depending on the rule set, additional material might be needed to complete the structure.
+Package=Objects
+
+[GSAP]
+Name=Jerrycan
+Text=Filled with 100 units of gasoline.
+Package=Hazard
+
+[KSLM]
+Name=Bio upgrade
+Text=This attachment enables some weapons to fire alien bio slime.
+Package=Hazard
+
+[AMBI]
+Name=Bison amulet
+Text=The bison amulet gives more strength.
+Package=Western
+
+[BCOR]
+Name=Blue coral
+Text=Can be molten to glass.
+Package=Far Worlds
+
+[CPPL]
+Name=Castle plans
+Text=This object enables a player to acquire all construction plans for castle elements.||If this object is available or can be bought within a scenario, the numerous plans need not be specified in the scenario settings.
+Package=Knights
+
+[CALU]
+Name=Calumet
+Text=A pipe for the indian.
+Package=Western
+
+[WIRR]
+Name=Wire roll
+Text=Connect by pressing dig double. Is enough for approximately 20 steps of a clonk.
+Package=Western
+
+[ENAP]
+Name=Energy cell
+Text=This cell accumulates 75 energy.
+Package=Hazard
+
+[TPIT]
+Name=Pitfall
+Text=Crossing livings will stumble. Sometimes the rope rips.
+Package=Western
+
+[TGIN]
+Name=Gin trap
+Text=The gin trap causes gread damage but it needs to be realigned after a single use.
+Package=Western
+
+[BARL]
+Name=Barrel
+Text=To fill, submerge in liquid.
+Package=Objects
+
+[BC4V]
+Name=Binoculars
+Text=Binoculars to look farther.
+Package=Western
+
+[IGNB]
+Name=Ignition box
+Text=For detonating of big explosive charges.||Put down the dynamite box , connect the ignition box with pressing on 'dig' double, stay away, detonate by pressing 'dig' double again.
+Package=Western
+
+[FMEG]
+Name=Fire monster egg
+Text=Fire monsters lay eggs, too.
+Package=Objects
+
+[PFIR]
+Name=Fire potion
+Text=Protects the clonk temporarily against fire.
+Package=Fantasy
+
+[AMFH]
+Name=Fish amulet
+Text=The fish amulet lets the wearer swim faster.
+Package=Western
+
+[PFIS]
+Name=Fish potion
+Text=The clonk can temporary swim faster and is able to hold his breath longer.
+Package=Fantasy
+
+[FLAG]
+Name=Flag
+Text=The flag marks your home base in which you can buy or sell material and reload energy.
+Package=Objects
+
+[AMKL]
+Name=Research amulet
+Text=The research amulet enables you to research new building plans.
+Package=Western
+
+[TMAN]
+Name=Mantrap
+Text=Anyone who steps into this will gain a painful experience. Has restricted durability.
+Package=Western
+
+[GLAS]
+Name=Glass
+Text=Construction material for underwater structures.
+Package=Far Worlds
+
+[GCOR]
+Name=Green coral
+Text=Universal construction material for underwater structures.
+Package=Far Worlds
+
+[MLLT]
+Name=Mallet
+Text=A tool made from wood and bone. Needed for all kinds of crafts.
+Package=Far Worlds
+
+[HARP]
+Name=Harpoon
+Text=Helpful when hunting seals. Pay attention not to lose your harpoon to the icy depths underneath the shelves.
+Package=Far Worlds
+
+[PHEA]
+Name=Healing potion
+Text=Heals the clonk.
+Package=Fantasy
+
+[PIMM]
+Name=Immunity potion
+Text=Grants the clonk a temporary immunity against curses and other negative magic effects. Existing curses will be healed.
+Package=Fantasy
+
+[JTPK]
+Name=Jetpack
+Text=Allows the clonk to fly over short distances.
+Package=Hazard
+
+[GBLT]
+Name=Goblet
+Text=Magical container of liquids. Replenishes the bearer's energy.
+Package=Fantasy
+
+[CRWN]
+Name=Crown
+Text=Sign of power and wealth.
+Package=Fantasy
+
+[FETB]
+Name=Bait feathers
+Text=This little bait is made out of feathers. It is less acttractivate for fish but recyclable.
+Package=Western
+
+[KLAS]
+Name=Laser
+Text=Provides more accurate aim techniques and adcanced weapon technologies.
+Package=Hazard
+
+[LMIN]
+Name=Laser mine
+Text=Installs an almost invisible barrier on which every larger object is hurled away by an explosion.
+Package=Hazard
+
+[LNKT]
+Name=Line kit
+Text=Used to create power lines and pipes. Instructions: select 'connect line' in front of a supply building, then walk to a consumer building and select 'connect line' again. The first line connected to a pump always becomes a source pipe, the second line becomes a drain pipe.
+Package=Objects
+
+[NLGT]
+Name=Neonlight
+Text=Temporarily radiates a bright light.
+Package=Hazard
+
+[PMAN]
+Name=Mana potion
+Text=Increases the clonk's magic energy level.
+Package=Fantasy
+
+[MEDI]
+Name=Medipack
+Text=Heals the user.
+Package=Hazard
+
+[KNFE]
+Name=Knife
+Text=A simple tool made from bone.
+Package=Far Worlds
+
+[MINE]
+Name=Mine
+Text=Once activated, the mine will remain almost invisible till it is destroyed or triggered.
+Package=Hazard
+
+[MEGG]
+Name=Monster egg
+Text=Home of the baby monsters.
+Package=Objects
+
+[PMON]
+Name=Monster potion
+Text=The clonk gains temporary strength and hardiness.
+Package=Fantasy
+
+[ADM1]
+Name=Munitions pack
+Text=Ten explosive bullets for the anti-air cannon in a handy little pack.
+Package=Objects
+
+[TNET]
+Name=Net
+Text=The net is attached to a tree. When a living crosses, it will be trapped. Clonks can free themselves after some time.|Doesn't work with big creatures.
+Package=Western
+
+[NVDN]
+Name=Novodekan
+Text=One dose will cause slight temporarily paralysis but heal even strong injuries.
+Package=Hazard
+
+[MIAP]
+Name=Missiles
+Text=Four missiles.
+Package=Hazard
+
+[RCOR]
+Name=Red coral
+Text=Construction material and burning fuel.
+Package=Far Worlds
+
+[SAC1]
+Name=Sack
+Text=Holds up to ten items.||Put down and grab the sack to add or take out some items. Then hit double click 'dig' to pick up the sack.
+Package=Far Worlds
+
+[KSDL]
+Name=Saddle
+Text=Double click 'dig' to put on.||With the saddle bag, the horse can carry up to five objects.
+Package=Knights
+
+[BOWL]
+Name=Bowl
+Text=A simple bowl made of wood.
+Package=Western
+
+[HSHD]
+Name=Shield generator
+Text=Protects only but effectively against energy weapons.
+Package=Hazard
+
+[AMSN]
+Name=Snake amulet
+Text=The snake amulet protects the wearer from the effects of poisoning and reduces damage.
+Package=Western
+
+[SCRL]
+Name=Scroll
+Text=Clonks who are adept with magic can store a spell on it (double dig).
+Package=Fantasy
+
+[SMIN]
+Name=Swarmmine
+Text=Releases floating swarm mines which will explode on contact with a living.
+Package=Hazard
+
+[PSTO]
+Name=Stone potion
+Text=Reduces the damage of blows and hits dealt to the clonk.
+Package=Fantasy
+
+[FLSH]
+Name=Flashlight
+Text=Lights up dark walks.
+Package=Hazard
+
+[WSKI]
+Name=Waterskin
+Text=To store drinking water.||A full waterskin can be used up to three times before it is empty.
+Package=Western
+
+[AD4V]
+Name=Drum magazine
+Text=Ammunition for the Gatling Gun.||Can only overlap in the armory with other magazines.
+Package=Western
+
+[DRSU]
+Name=Support Drone
+Text=The support drone supports the clonk in battles if it is armed with a weapon.
+Package=Hazard
+
+[AMBR]
+Name=Bird amulet
+Text=The bird amulet lets the indian jump higher.
+Package=Western
+
+[BEGG]
+Name=Bird egg
+Text=Home of the baby birds.
+Package=Objects
+
+[KRFL]
+Name=Weaponpart
+Text=Part of something that once was a weapon. Combineable with other weapons.
+Package=Hazard
+
+[DCO3]
+Name=Tapestry
+Text=Rolled-up tapestry which can be affixed to empty castle walls. Can be crafted on the anvil.
+Package=Knights
+
+[WBRL]
+Name=Water barrel
+Text=Contains water.
+Package=Objects
+
+[AMWI]
+Name=Wipf amulet
+Text=The wipf amulet lets the wearer run and dig faster.
+Package=Western
+
+[PWIP]
+Name=Wipf potion
+Text=Grants the clonk temporary athletic skills.
+Package=Fantasy
+
+[TZAP]
+Name=Zap trap
+Text=The zap trap consists of a zap nest carefully attached to the ground with a bunch of leather. Anyone who walks over it will get involved in an angry horde of zaps.
+Package=Western
+
+[ZAPN]
+Name=Zap nest
+Text=Very fragile. Releases zaps when dropped.
+Package=Objects
+
+[BOOK]
+Name=Magic book
+Text=Clonks who are adept with magic can store spells in it (double dig). Its main advantage compared to the scroll is reusability and the option to store up to five spells.
+Package=Fantasy
+
+[TENP]
+Name=Tent pack
+Text=Set up by double click 'dig'.
+Package=Knights
+
+[CNCR]
+Name=Concrete
+Text=Serves to create level basements.
+Package=Objects
+
+[BBON]
+Name=Bison bone
+Text=A lot of tools and weapons can be built from bones.
+Package=Western
+
+[ORE1]
+Name=Chunk of ore
+Text=Needed to create metal in a foundry.
+Package=Objects
+
+[FETH]
+Name=Feathers
+Text=Required for all kinds of different crafts.
+Package=Western
+
+[LIQG]
+Name=Liquid granite
+Text=Harder than concrete.
+Package=Objects
+
+[GOLD]
+Name=Chunk of gold
+Text=Miner's desire.
+Package=Objects
+
+[WOOD]
+Name=Wood
+Text=Needed for construction or as firing material.
+Package=Objects
+
+[COAL]
+Name=Coal
+Text=Firing fuel.
+Package=Objects
+
+[CRYS]
+Name=Crystal
+Text=Holds a magical energy charge.
+Package=Objects
+
+[LTHR]
+Name=Leather
+Text=Sturdy material for clothing, boats and numerous other important items.
+Package=Far Worlds
+
+[LOAM]
+Name=Loam
+Text=Loam can be used to build walls and bridges.
+Package=Objects
+
+[METL]
+Name=Metal
+Text=Needed for a variety of structures. Can also be used to create more resistant walls and bridges.
+Package=Objects
+
+[SLTR]
+Name=Snake leather
+Text=Sturdy material for clothing, boats and numerous other important items.
+Package=Western
+
+[SPHR]
+Name=Sulphur
+Text=Base substance for explosives.
+Package=Objects
+
+[TEND]
+Name=Tendon
+Text=Required for all kinds of different crafts.
+Package=Western
+
+[ROPE]
+Name=Rope
+Text=Required for all kinds of different crafts.
+Package=Far Worlds
+
+[ROCK]
+Name=Rock
+Text=The most natural of all elements in Clonk.
+Package=Objects
+
+[WLTR]
+Name=Wipf leather
+Text=Sturdy material for clothing, boats and numerous other important items.
+Package=Western
+
+[BRED]
+Name=Bread
+Text=A nutritious meal.
+Package=Knights
+
+[DOGH]
+Name=Bread dough
+Text=Mixed from flour and water. Baked to bread.
+Package=Knights
+
+[FSHM]
+Name=Fishmeat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[MEAT]
+Name=Meat
+Text=Foodstuff also refills life energy.
+Package=Far Worlds
+
+[CBRD]
+Name=Cooked Bird
+Text=A little feast.
+Package=Far Worlds
+
+[FHMC]
+Name=Cooked fishmeat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[MEAC]
+Name=Cooked meat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[SMAC]
+Name=Cooked snake meat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[BMAC]
+Name=Cooked bird meat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[WDBR]
+Name=Wooden barrel
+Text=A simple container which is cheap and easy to produce but can only hold water.
+Package=Knights
+
+[COKI]
+Name=Cookie
+Text=Teatime!
+Package=Knights
+
+[COOD]
+Name=Cookie dough
+Text=Cookie base.
+Package=Knights
+
+[FLOU]
+Name=Flour
+Text=Needed for baking.
+Package=Knights
+
+[SMET]
+Name=Snake meat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[BMET]
+Name=Bird meat
+Text=Foodstuff also refills life energy.
+Package=Western
+
+[WDWB]
+Name=Water barrel
+Text=Contains water.
+Package=Knights
+
+[WHKY]
+Name=Wompfberry Whisky
+Text=Highly alcoholic Wompfberry whisky. Every cowboy's favourite drink! Both invigorating and intoxicating.
+Package=Western
+
+[TRE1]
+Name=Tree
+Text=Chop down and cut to wood.
+Package=Objects
+
+[TREE]
+Name=Tree behavior
+Text=Controls tree behavior.
+Package=Objects
+
+[BUSH]
+Name=Bush
+Text=Chop and cut to wood.
+Package=Objects
+
+[GRAS]
+Name=Grass
+Text=Grows green.
+Package=Objects
+
+[CACT]
+Name=Cactus
+Text=Survivor in hot and dry climate.
+Package=Objects
+
+[BONE]
+Name=Bone
+Text=Macabre decoration.
+Package=Objects
+
+[VINE]
+Name=Vine
+Text=Scaling route for the jungle clonk.
+Package=Far Worlds
+
+[SHEL]
+Name=Shell
+Text=Contains a pearl.
+Package=Objects
+
+[TRE4]
+Name=Coniferous tree
+Text=Chop down and cut to wood.
+Package=Objects
+
+[PLM1]
+Name=Palm
+Text=Chop down and cut to wood.
+Package=Objects
+
+[MUSH]
+Name=Mushroom
+Text=A delicious mushroom.
+Package=Fantasy
+
+[SKUL]
+Name=Skull
+Text=May be found in desert areas.
+Package=Objects
+
+[SWD1]
+Name=Seaweed
+Text=Grows at the bottom of the sea.
+Package=Objects
+
+[WMPF]
+Name=Wompfberry
+Text=Juicy and tasty!
+Package=Fantasy
+
+[BSH2]
+Name=Wompfberry bush
+Text=Wompfberries grow on this bush.
+Package=Fantasy
+
+[MART]
+Name=Artefact
+Text=With this powerful spell you can store spells in objects. The spells can be activated in different ways.
+Package=Fantasy
+
+[RVLT]
+Name=Revaluation
+Text=Will upgrade a clonk to sorcerer powers for the duration of the round.
+Package=Objects
+
+[ASIT]
+Name=Assistance
+Text=Helpful spirits will send a load of items down to the earth.
+Package=Far Worlds
+
+[POSE]
+Name=Possession
+Text=The sorcerer takes temporarily the full control of an animal close to him.||Some animals are very strong and useful in fights, others are more practical for peaceful situation.
+Package=Fantasy
+
+[MBLS]
+Name=Bloodsucker
+Text=Fires a bloodsucking projectile.
+Package=Fantasy
+
+[BORW]
+Name=Borrow
+Text=The indian puts his mind in an animal close to him. For the control he has to meditate all the time and may not be disturbed.||Some animals are very strong and useful in fights, others are more practical for peaceful situation.
+Package=Western
+
+[MDBT]
+Name=Dragon's breath
+Text=Creates a mighty blast of fire.
+Package=Fantasy
+
+[DGCL]
+Name=Dragon call
+Text=Calls a dragon next to the sorcerer.
+Package=Fantasy
+
+[SMIC]
+Name=Summon icecrow
+Text=Cummons an ice crow, which an be ridden by the magican.
+Package=Fantasy
+
+[MICS]
+Name=Icestrike
+Text=Casts an aimable icestrike.
+Package=Fantasy
+
+[ELX1]
+Name=Elixir
+Text=Removes all negative status effects and heals the selected clonk a bit.||Doesn't extinguish or warm the clonk in contrary to the recovery spell. It also can't remove curses.
+Package=Fantasy
+
+[MQKE]
+Name=Earthquake
+Text=Will shake the ground and cause cracks in the earth.
+Package=Objects
+
+[ETFL]
+Name=Eternal Flame
+Text=This spell will summon permanent flames that will yield an effective barrier.
+Package=Objects
+
+[FRFS]
+Name=Firefist
+Text=This spell will cast a load of fire balls in all directions.
+Package=Objects
+
+[MFBL]
+Name=Fiery lump
+Text=Conjures a fiery lump into the hands of the wizard. This can then be thrown away.
+Package=Fantasy
+
+[MFRB]
+Name=Fireball
+Text=Throws a fire ball in the direction that the caster is aiming at.
+Package=Fantasy
+
+[MFSK]
+Name=Fire snakes
+Text=Summons some firy snakes, which attack enemys.
+Package=Fantasy
+
+[FHSK]
+Name=Fishskin
+Text=The magician can walk and breath under water.
+Package=Fantasy
+
+[MFWL]
+Name=Flame wall
+Text=A flame wall emerges straight in front of the magician.
+Package=Fantasy
+
+[MGFL]
+Name=Summon flint
+Text=Summons a flint.
+Package=Far Worlds
+
+[MFWV]
+Name=Frost wave
+Text=Casts an frostwave which flings enemys away.
+Package=Fantasy
+
+[SMGC]
+Name=Summon ghost crow
+Text=Cummons an ghost crow, which an be ridden by the magican.
+Package=Western
+
+[ELX2]
+Name=Recovery
+Text=Removes all negative status effects, extinguishes fire, and heals the selected clonk completely.||But it can't remove curses.
+Package=Fantasy
+
+[MGUP]
+Name=Gravitation Up
+Text=Raise gravitation by 20 percent.
+Package=Objects
+
+[MGDW]
+Name=Gravitation Down
+Text=Reduce gravitation by 20 percent.
+Package=Objects
+
+[DTFH]
+Name=Death of Fish
+Text=Archaic dynamite fishing.
+Package=Far Worlds
+
+[DTSL]
+Name=Death of Seal
+Text=Kills all seals in range with a shock wave of concentrated air.
+Package=Far Worlds
+
+[MGAD]
+Name=Death of Animal
+Text=Kills a lot of animals in the vicinity.
+Package=Far Worlds
+
+[GGHG]
+Name=Heal group
+Text=Heals a few wounded clonks near the sorcerer.
+Package=Fantasy
+
+[MGHL]
+Name=Heal
+Text=Heals a wounded clonk.
+Package=Objects
+
+[SFHN]
+Name=Satisfy Hunger
+Text=Will reduce the feeling of hunger.
+Package=Far Worlds
+
+[MFFS]
+Name=Local force field
+Text=Shields a single clonk or a small group of clonks.
+Package=Objects
+
+[MCOK]
+Name=Cook
+Text=Cooking with magic is fun!||With this spell all kinds of dead animals can be cooked.
+Package=Fantasy
+
+[MGTJ]
+Name=Toad jump
+Text=The caster does a huge jump.
+Package=Western
+
+[MFFA]
+Name=Air Shelter Force Shield
+Text=Protects a complete village.
+Package=Objects
+
+[EXTG]
+Name=Extinguish
+Text=Use this spell when your magic clonk is caught on fire.
+Package=Objects
+
+[MBRG]
+Name=Magic Brigde
+Text=Creates a temporary force bridge.
+Package=Objects
+
+[MGRP]
+Name=Magic replication
+Text=This spell creates a copy of the sorcerer. It can be used for confusing tactics.
+Package=Fantasy
+
+[MLGT]
+Name=Magical lightning
+Text=Incinerates trees and electrifies enemy clonks.
+Package=Objects
+
+[MGBW]
+Name=Magic bow
+Text=Casts arrows.
+Package=Fantasy
+
+[MMED]
+Name=Meditation
+Text=The clonk drains magicenegy of his environment. The mediation is very difficult. If the clonk is disturbed, he loses all magicenergy.
+Package=Fantasy
+
+[MMTR]
+Name=Meteorite storm
+Text=One of the most powerful spells against enemy settlements.
+Package=Objects
+
+[NXGD]
+Name=Next Grade
+Text=Raises the magic level of the amulet.
+Package=Far Worlds
+
+[MBOT]
+Name=Blackout
+Text=Surrounding clonks will fall asleep.
+Package=Fantasy
+
+[MPRE]
+Name=Rain
+Text=Summons a rain cloud above the clonk.
+Package=Western
+
+[XCRS]
+Name=Reincarnation
+Text=This spell grants the magician a second life.
+Package=Fantasy
+
+[MGSW]
+Name=Snowball
+Text=This magical projectile will make the target freeze and causes damage. Quite useable for seal hunting, too.
+Package=Far Worlds
+
+[MSRK]
+Name=Shrink
+Text=Shriks the clonk.
+Package=Western
+
+[GZ9Z]
+Name=Guarding zaps
+Text=Summons a few zaps, which fly close to the magician and attack all approaching enemies for a while.
+Package=Fantasy
+
+[GVTY]
+Name=Float
+Text=Lets float objects around the clonk.
+Package=Fantasy
+
+[MGPL]
+Name=Plague
+Text=Poisons all nearby clonks.
+Package=Far Worlds
+
+[LGT2]
+Name=Strong Lightning
+Text=A targeted electrical discharge.
+Package=Far Worlds
+
+[MSSH]
+Name=Stone shield
+Text=Protects the clonk.
+Package=Fantasy
+
+[MARK]
+Name=Rock strike
+Text=Throws some rocks.
+Package=Fantasy
+
+[CMFG]
+Name=Camouflage
+Text=Transforms the magician temporarily into a rock. This is an perfect hiding place. Exit the rock by clicking double-dig. This will work, however, only if the rock is outside.
+Package=Objects
+
+[MTNL]
+Name=Temporary tunnel
+Text=Creates a temporary tunnel in a given direction.
+Package=Fantasy
+
+[MINV]
+Name=Invisibility
+Text=A mighty spell that renders the magician invisible.
+Package=Objects
+
+[RUND]
+Name=Raise undead
+Text=A dead clonk will rise as undead.
+Package=Fantasy
+
+[LGCN]
+Name=Lightning concealment
+Text=A very striking spell which can confuse your enemy.
+Package=Fantasy
+
+[EXTM]
+Name=Extermination
+Text=This spell will summon extremely destructive forces. The magician will die in this attack taking almost everything alive around with him to the dark realm.
+Package=Far Worlds
+
+[MVLC]
+Name=Volcano
+Text=Summons a lava cleft from the ground.
+Package=Objects
+
+[MWWV]
+Name=Waterwave
+Text=Casts a waterwave which flings enemies away and extinguishes fires.
+Package=Western
+
+[MWND]
+Name=Wind
+Text=Temporary wind control.
+Package=Objects
+
+[ABLA]
+Name=Air blast
+Text=A compressional air wave flings away objects, animals and clonks.
+Package=Fantasy
+
+[MGWP]
+Name=Wormhole
+Text=Creates a magic warp hole which ends somewhere in the landscape. All objects around this hole are affected.
+Package=Objects
+
+[MWP2]
+Name=Wormhole to Base
+Text=Creates a worm hole leading directly into the own home base.
+Package=Objects
+
+[MWTH]
+Name=Warm
+Text=Warms the clonk.
+Package=Far Worlds
+
+[RMMG]
+Name=Random Magic
+Text=Creates a random spell.
+Package=Objects
+
+[WOLI]
+Name=Walk on liquids
+Text=The sorcerer gains the ability to walk over liquids.
+Package=Fantasy
+
+[ALCO]
+Name=Alchemy
+Text=Spells need alchemic components.
+Package=Fantasy
+
+[GAH_]
+Name=Alienhunt
+Text=You have to destroy all aliens.
+Package=Hazard
+
+[ALAR]
+Name=Aliens
+Text=When this rule is active you can add some aliens to the map.
+Package=Hazard
+
+[NODR]
+Name=Arena
+Text=This rule takes care that no objects lie around.|Therefore the inventory of a dieing clonk is removed and other dropped objects vanish after a short time.
+Package=Hazard
+
+[GAS_]
+Name=Assault
+Text=The goal of the attacking team is to destroy the main target. The defending team has to prevent that no matter what. After the attacker team has won, the teams will be switched. The team who defeats the defender team faster wins the round.
+Package=Hazard
+
+[CNMT]
+Name=Construction Material
+Text=Construction needs material.
+Package=Objects
+
+[CP4V]
+Name=Counted potions
+Text=You can take only some potions from the cauldron, after that he's cleaning him.
+Package=Western
+
+[GBR_]
+Name=Bombing Run
+Text=You have to transport the bomb trough the enemies' goal. If you go through the goal yourself you receive two points, when you just shoot the bomb, you get one point.
+Package=Hazard
+
+[CNSW]
+Name=Chop trees
+Text=Trappers can saw trees to wood by hand.
+Package=Western
+
+[GCTF]
+Name=Capture the flag
+Text=Capture the enemy flag and carry it to your own.
+Package=Hazard
+
+[REAC]
+Name=Release Clonk
+Text=Select this item in the rule menu to release the controlled clonk.
+Package=Objects
+
+[GTDM]
+Name=Deathmatch
+Text=Gain the needed number of kills. Alone or in teams is irrelevant.
+Package=Hazard
+
+[GDOM]
+Name=Domination
+Text=Whenever a team is able to conquer every marked position, the team gains a point.
+Package=Hazard
+
+[NDWA]
+Name=Thirst
+Text=All clonks must drink to survive. If they don't they will lose energy after a while.
+Package=Western
+
+[COAN]
+Name=Collectible animals
+Text=Wipfs, fishes and snakes can be collected by Clonks and in lorries.
+Package=Objects
+
+[ENRG]
+Name=Power usage
+Text=Power consumers such as the elevator need to be connected to a power source such as the windmill using line construction kits.
+Package=Objects
+
+[OREM]
+Name=Ore Mining
+Text=All ore needs to be mined and sold.
+Package=Objects
+
+[FGRV]
+Name=Flag removeable
+Text=The flag can be removed from buildings.
+Package=Objects
+
+[WTRS]
+Name=Research at Wizardtower
+Text=You can research new spells in a wizardtower.
+Package=Objects
+
+[STSN]
+Name=Buildings can snow in
+Text=Buildings won't clear snow in front of them and thus can snow in.
+Package=Objects
+
+[MONE]
+Name=Money Points
+Text=Each player has to gain the indicated number of money points.
+Package=Objects
+
+[THBA]
+Name=Team home base material
+Text=Allied players share common base material.
+Package=Objects
+
+[TKNW]
+Name=Team knowledge
+Text=Allied players share their construction plans.
+Package=Objects
+
+[TACC]
+Name=Team account
+Text=Allied players share a common account.
+Package=Objects
+
+[GLDM]
+Name=Goldmine
+Text=All gold needs to be mined and sold.
+Package=Objects
+
+[NDFO]
+Name=Hunger
+Text=All clonks must eat to survive. If they don't they will lose energy after a while.
+Package=Western
+
+[DRSI]
+Name=Individual offers
+Text=If this rule is enabled, each player buys from his own homebase material in the drugstore.
+Package=Western
+
+[IGIB]
+Name=Insta GIB
+Text=Everyone gets a weapon which kills instantly with only one hit.
+Package=Hazard
+
+[NOCA]
+Name=No camping
+Text=With this rule "campers" (people who sit only at the same place) were punished after some time.
+Package=Hazard
+
+[FF4V]
+Name=No friendly fire
+Text=You can't damage your team with your own bullets.
+Package=Western
+
+[NMTT]
+Name=No metal in front of buildings
+Text=Metal bridges can't be built in front of enemy buildings.
+Package=Objects
+
+[NW4V]
+Name=No wallhack
+Text=Nobody can shoot through walls.
+Package=Western
+
+[NR4V]
+Name=No recruitments
+Text=You can't train any sheriffs, captains, bosses or chiefs.
+Package=Western
+
+[NOAM]
+Name=No ammo
+Text=With this rule weapons do not need ammo.
+Package=Hazard
+
+[ENGI]
+Name=Engineer
+Text=All constructable objects have to be built.
+Package=Objects
+
+[GLMS]
+Name=Last Man Standing
+Text=Last man standing wins the match!
+Package=Hazard
+
+[TSCS]
+Name=Order supply
+Text=You can order supply for the homebase resp. the drugstore.
+Package=Western
+
+[MT4V]
+Name=More totem
+Text=You can build more than just one Totem.
+Package=Western
+
+[MELE]
+Name=Melee
+Text=All players or teams fight each other until only one survivor remains.
+Package=Objects
+
+[MNTK]
+Name=Monsterkill
+Text=All monsters and monster eggs have to be removed.
+Package=Objects
+
+[AMSP]
+Name=Ammo supply
+Text=If this rule is enabled, all armories produce automatically ammo.
+Package=Western
+
+[RSTR]
+Name=Restart
+Text=This rule allows the player to start again.
+Package=Objects
+
+[RSNB]
+Name=Snow balls
+Text=Snow balls can be dug out of snow by pressing 'dig' again while digging.
+Package=Objects
+
+[ST4V]
+Name=Seekable Traps
+Text=Everyone can seek traps.
+Package=Western
+
+[VALG]
+Name=Settlement points
+Text=Each player has to gain the indicated number of score points.
+Package=Objects
+
+[CHOS]
+Name=Rule chooser
+Text=The first player may choose the rules at the beginning and configures the goal if activated.
+Package=Hazard
+
+[TSCG]
+Name=Connection
+Text=Two telegraph stations need a connection.
+Package=Western
+
+[LSBS]
+Name=Loss of base
+Text=Players are eliminated when they lose their last base building.
+Package=Objects
+
+[KILC]
+Name=Kill The Captain
+Text=The highest rank clonk of each player will be the captain. If this captain is killed, the player will be eliminated.
+Package=Objects
+
+[CTFL]
+Name=Capture The Flag
+Text=Players are eliminated by loss of their flags (i.e. through selling).
+Package=Objects
+
+[WPST]
+Name=Weapon stay
+Text=Every spawnpoint contains an object for every player not only for one if activated.
+Package=Hazard
+
+[WPCH]
+Name=WeaponChoice
+Text=With this rule you can buy weapons at the start/after a relaunch.
+Package=Hazard
+
+[RACE]
+Name=Race
+Text=The first player who reaches the goal wins.
+Package=Objects
+
+[RVLR]
+Name=Rivalry
+Text=The Player who fullfills all goals first, wins. All the others lose.
+Package=Objects
+
+[WPHT]
+Name=Wipf rescue
+Text=All wipfs have to be caught and sold. If the goal object is placed multiple times, the respective number of wipfs may die before the goal is lost.
+Package=Objects
+
+[NTMG]
+Name=Spells affect all clonks
+Text=Attack magic can affect friendly clonks as well. Hostile clonks can benefit from group magic.
+Package=Fantasy
+
+[MGES]
+Name=Magic energy supply
+Text=Regularly supplies magic clonks with magic energy.
+Package=Fantasy
+
+[NMGE]
+Name=No magic energy
+Text=Spells don't need magic energy.
+Package=Fantasy
+
+[GAS2]
+Name=Destruction
+Text=The goal is destroying all targets of the enemy.
+Package=Hazard
+
+[OILP]
+Name=Oil Production
+Text=All oil needs to be extracted and all oil barrels must be sold.
+Package=Objects

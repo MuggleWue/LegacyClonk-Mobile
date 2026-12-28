@@ -287,7 +287,7 @@ public:
 	virtual ~C4AulFunc();
 
 	C4AulScript *Owner; // owner
-	char Name[C4AUL_MAX_Identifier]; // function name
+	char Name[C4AUL_MAX_Identifier + 1]; // function name
 
 protected:
 	C4AulFunc *Prev, *Next; // linked list members

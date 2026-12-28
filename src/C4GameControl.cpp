@@ -62,7 +62,7 @@ bool C4GameControl::InitNetwork(C4Client *pLocal)
 	eMode = CM_Network; fPreInit = fInitComplete = true;
 	fHost = pLocal->isHost(); iClientID = pLocal->getID();
 	// control rate by parameters
-	ControlRate = Game.Parameters.ControlRate;
+	ControlRate = BoundBy<int32_t>(Game.Parameters.ControlRate, 1, C4MaxControlRate);
 	// ok
 	return true;
 }
@@ -81,7 +81,7 @@ bool C4GameControl::InitReplay(C4Group &rGroup)
 	eMode = CM_Replay; fInitComplete = true;
 	fHost = false; iClientID = C4ClientIDUnknown;
 	// control rate by parameters
-	ControlRate = Game.Parameters.ControlRate;
+	ControlRate = BoundBy<int32_t>(Game.Parameters.ControlRate, 1, C4MaxControlRate);
 	// just in case
 	StopRecord();
 	// ok
@@ -259,7 +259,11 @@ bool C4GameControl::Prepare()
 			return true;
 
 		// check GameGo
-		return Network.CtrlReady(ControlTick);
+		{
+			const bool ready{Network.CtrlReady(ControlTick)};
+			Game.Network.NetLog.OnControl(ready);
+			return ready;
+		}
 
 	case CM_None:
 		assert(!"Unhandled switch case");

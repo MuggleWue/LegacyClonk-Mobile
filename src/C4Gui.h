@@ -29,6 +29,7 @@
 #include "C4FacetEx.h"
 #include "C4ForwardDeclarations.h"
 #include "C4GamePadCon.h"
+#include "C4GuiDesign.h"
 #include "C4Id.h"
 #include "C4KeyboardInput.h"
 #include "C4LogBuf.h"
@@ -87,10 +88,10 @@ class C4Sec1TimerCallback;
 #define C4GUI_ToolTipColor      0xFF483222
 
 // winner/loser color marking
-#define C4GUI_WinningTextColor       0xffffdf00
-#define C4GUI_WinningBackgroundColor 0x4faf7a00
+#define C4GUI_WinningTextColor       0xffffe08a
+#define C4GUI_WinningBackgroundColor 0x38ffd060
 #define C4GUI_LosingTextColor        0xffffffff
-#define C4GUI_LosingBackgroundColor  0x7fafafaf
+#define C4GUI_LosingBackgroundColor  0x1cffffff
 
 // border colors for 3D-frames
 #define C4GUI_BorderAlpha   0xaf
@@ -115,13 +116,17 @@ class C4Sec1TimerCallback;
 #define C4GUI_ScrollThumbWdt 16 // only for non-dynamic scroll thumbs
 
 // button size
-#define C4GUI_ButtonHgt         32 // height of buttons
+#define C4GUI_ButtonHgt         44 // height of buttons
 #define C4GUI_BigButtonHgt      40 // height of bigger buttons (main menu)
-#define C4GUI_ButtonAreaHgt     40 // height of button areas
+#define C4GUI_ButtonAreaHgt     52 // height of button areas
 #define C4GUI_DefButtonWdt     140 // width of default buttons
 #define C4GUI_DefButton2Wdt    120 // width of default buttons if there are two of them
 #define C4GUI_DefButton2HSpace  10 // horzontal space between two def dlg buttons
 
+#define C4GUI_CheckBoxSize        28 // size of the checkbox square
+#define C4GUI_ListRowHgt          44 // height of entries in lists to choose from
+#define C4GUI_FieldHgt            36 // height of edit fields and combo boxes
+#define C4GUI_ContextEntryHgt     40 // height of entries in context menus
 #define C4GUI_CheckBoxLabelSpacing 4 // pixels between checkbox box and label
 
 // list box item spacing
@@ -233,7 +238,8 @@ class MenuHandler; class ContextHandler;
 bool ExpandHotkeyMarkup(StdStrBuf &sText, char &rcHotkey);
 
 // make color readable on black: max alpha to 0x1f, max color hues
-uint32_t MakeColorReadableOnBlack(uint32_t &rdwClr);
+uint32_t MakeColorReadableOnBlack(uint32_t &rdwClr); // also used by scripts, so the result must stay the same as in LegacyClonk
+uint32_t GetReadableTextColor(uint32_t color); // brighter if the color is too dark for text on glass
 
 struct FLOAT_RECT
 {
@@ -445,6 +451,7 @@ public:
 	virtual void MouseEnter(CMouse &rMouse) {} // called when mouse cursor enters element region
 	virtual void MouseLeave(CMouse &rMouse) {} // called when mouse cursor leaves element region
 
+	virtual bool OnTouchZoom(float factor) { return false; } // two fingers move apart (factor > 1) or together; returns whether the element can do that
 	virtual void StartDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam); // called by element in MouseInput: start dragging
 	virtual void DoDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam);    // called by mouse: dragging process
 	virtual void StopDragging(CMouse &rMouse, int32_t iX, int32_t iY, uint32_t dwKeyParam);  // called by mouse: mouse released after dragging process
@@ -499,6 +506,7 @@ public:
 		if ((pContextHandler = pNewHd)) pNewHd->Ref();
 	}
 
+	void DrawPanel(C4FacetEx &cgo); // background for lists and texts
 	virtual ContextHandler *GetContextHandler(); // get context handler to be used (own or parent)
 
 	friend class Container; friend class TextWindow; friend class ListBox;
@@ -536,7 +544,7 @@ public:
 	void SetText(std::string_view toText, bool fAllowHotkey = true); // update text
 	const char *GetText() { return sText.getData(); } // retrieve current text
 	void SetClickFocusControl(Control *pToCtrl) { pClickFocusControl = pToCtrl; }
-	void SetColor(uint32_t dwToClr, bool fMakeReadableOnBlack = true) { dwFgClr = fMakeReadableOnBlack ? MakeColorReadableOnBlack(dwToClr) : dwToClr; } // update label color
+	void SetColor(uint32_t dwToClr, bool fMakeReadableOnBlack = true) { dwFgClr = fMakeReadableOnBlack ? GetReadableTextColor(dwToClr) : dwToClr; } // update label color
 	void SetX0(int32_t iToX0);
 	void SetAutosize(bool fToVal) { fAutosize = fToVal; }
 	void SetHyperlink(const char *szURL); // make blue and underlined and open this URL when clicked
@@ -560,7 +568,10 @@ protected:
 	virtual int32_t GetLeftIndent() override { return fctIcon.Surface ? rcBounds.Hgt : 0; }
 	int32_t GetRightIndent() const { return iRightIndent; }
 
+	bool underlined{true};
+
 public:
+	void SetUnderlined(bool on) { underlined = on; }
 	WoodenLabel(const char *szLblText, const C4Rect &rcBounds, uint32_t dwFClr = 0xffffffff, CStdFont *pFont = nullptr, int32_t iAlign = ACenter, bool fMarkup = true)
 		: Label(szLblText, rcBounds, iAlign, dwFClr, pFont, true, true, fMarkup), tAutoScrollDelay(0), tLastChangeTime(0), iScrollPos(0), iScrollDir(0), iRightIndent(0)
 	{
@@ -741,6 +752,7 @@ enum Icons
 	Ico_NoSound = 52,
 
 	Ico_Extended = 0x100, // icon index offset for extended icons
+	Ico_Symbol = 0x200, // line symbols; see StartupSymbol::AsIcon
 
 	Ico_Ex_RecordOff      = Ico_Extended + 0,
 	Ico_Ex_RecordOn       = Ico_Extended + 1,
@@ -769,6 +781,12 @@ public:
 	Icon(const C4Rect &rcBounds, Icons icoIconIndex);
 
 	void SetIcon(Icons icoNewIconIndex);
+	virtual void DrawElement(C4FacetEx &cgo) override;
+
+private:
+	Icons iIcon{Ico_None};
+
+public:
 	static C4FacetEx GetIconFacet(Icons icoIconIndex);
 };
 
@@ -864,6 +882,7 @@ public:
 class ScrollBar : public Element
 {
 protected:
+	uint32_t sliderColor{0}; // 0 for the default
 	bool fScrolling; // if set, scrolling is currently enabled
 	bool fAutoHide; // if set, bar is made invisible if scrolling is not possible anyway
 	int32_t iScrollThumbSize; // height(/width) of scroll thumb
@@ -913,6 +932,8 @@ public:
 	~ScrollBar();
 
 	// change style
+	void SetSliderColor(uint32_t color) { sliderColor = color; } // of the filled part
+
 	void SetDecoration(ScrollBarFacets *pToGfx, bool fAutoHide)
 	{
 		pCustomGfx = pToGfx; this->fAutoHide = fAutoHide;
@@ -1118,13 +1139,14 @@ protected:
 	uint32_t dwClr;
 	bool fHasClr;
 	bool fHighlight; // if true, the button is highlighted permanently
+	int32_t iIcon{Ico_None};
 
 	virtual void DrawElement(C4FacetEx &cgo) override; // draw icon and highlight if necessary
 
 public:
 	IconButton(Icons eUseIcon, const C4Rect &rtBounds, char cHotkey);
 	void SetIcon(Icons eUseIcon);
-	void SetFacet(const C4Facet &rCpy, uint32_t dwClr = 0u) { fctIcon = rCpy; }
+	void SetFacet(const C4Facet &rCpy, uint32_t dwClr = 0u) { fctIcon = rCpy; iIcon = Ico_None; }
 	void SetColor(uint32_t dwClr) { fHasClr = true; this->dwClr = dwClr; }
 	void SetHighlight(bool fToVal) { fHighlight = fToVal; }
 };
@@ -1280,6 +1302,7 @@ public:
 		this->pFont = pFont; this->dwEnabledClr = dwEnabledClr; this->dwDisabledClr = dwDisabledClr;
 	}
 
+	int32_t GetBoxSize() { return std::min<int32_t>(rcBounds.Hgt, C4GUI_CheckBoxSize); }
 	static bool GetStandardCheckBoxSize(int *piWdt, int *piHgt, const char *szForCaptionText, CStdFont *pUseFont); // get needed size to construct a checkbox
 };
 
@@ -1315,6 +1338,14 @@ public:
 	void ScrollToBottom() // set scrolling to bottom range
 	{
 		if (pClientWindow) pClientWindow->ScrollToBottom();
+	}
+
+	void CopyText(const TextWindow &from)
+	{
+		if (!pLogBuffer || !from.pLogBuffer) return;
+		pLogBuffer->Lines.CopyLines(from.pLogBuffer->Lines);
+		pLogBuffer->UpdateHeight();
+		ScrollToBottom();
 	}
 
 	void ClearText(bool fDoUpdate)
@@ -1380,7 +1411,8 @@ public:
 	class Entry : public Element
 	{
 	private:
-		int32_t GetIconIndent() { return (icoIcon == -1) ? 0 : rcBounds.Hgt + 2; }
+		int32_t GetIconSize() { return std::min<int32_t>(rcBounds.Hgt, 24); }
+		int32_t GetIconIndent() { return icoIcon <= Ico_None ? 0 : GetIconSize() + 8; }
 
 	protected:
 		StdStrBuf sText; // entry text
@@ -1758,6 +1790,13 @@ public:
 	virtual Screen *GetScreen() override { return this; } // return contained screen
 	static Screen *GetScreenS() { return pScreen; } // get global screen
 
+	// Whether a finger at this position is for a dialog or menu and not for the game
+	bool IsTouchTarget(int32_t iX, int32_t iY);
+	// Whether the element below the finger is in a list or text that can be moved
+	bool IsTouchScrollable() const;
+	bool TouchZoom(float factor); // two fingers on the touched element; returns whether it can be zoomed
+	// The list entry below the finger, if there is one
+	const Element *GetDoubleTapTarget() const;
 	bool IsActive() { return !!GetTopDialog(); } // return whether GUI is active
 
 	bool KeyAny(); // to be called on keystrokes; resets some tooltip-times
@@ -1778,6 +1817,7 @@ public:
 	int32_t GetLastContextMenuIndex() { return ContextMenu::GetLastMenuIndex(); } // get last opened context-menu (lowest level)
 	bool HasContext() { return !!pContext; }
 
+	bool HasDialogAboveScreen(); // true if a dialog lies on the screen that fills the display
 	bool HasFullscreenDialog(bool fIncludeFading); // true if on fullscreen dialog is visible
 	Dialog *GetFullscreenDialog(bool fIncludeFading); // return dlg pointer to first found fullscreen dialog
 

@@ -138,6 +138,8 @@ private:
 		void OnCtxTakeOver(C4GUI::Element *pListItem, const int32_t &idPlayer);
 		void OnCtxRemove(C4GUI::Element *pListItem);
 		void OnCtxNewColor(C4GUI::Element *pListItem);
+		void OnCtxBlock(C4GUI::Element *pListItem);
+		void OnCtxReport(C4GUI::Element *pListItem);
 
 		void OnTeamComboFill(C4GUI::ComboBox_FillCB *pFiller);
 		bool OnTeamComboSelChange(C4GUI::ComboBox *pForCombo, int32_t idNewSelection);
@@ -207,6 +209,8 @@ private:
 		void OnCtxActivate(C4GUI::Element *pListItem); // toggle player/observer
 		void OnCtxInfo(C4GUI::Element *pListItem); // show info dlg (modal)
 		void OnCtxToggleMute(C4GUI::Element *pListItem); // toggle /sound mute/unmute
+		void OnCtxBlock(C4GUI::Element *pListItem);
+		void OnCtxReport(C4GUI::Element *pListItem);
 		void OnBtnAddPlr(C4GUI::Control *btn);
 	};
 

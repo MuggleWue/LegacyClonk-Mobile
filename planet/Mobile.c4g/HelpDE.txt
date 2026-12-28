@@ -1,0 +1,2367 @@
+# Written by tools/help/update_help.py from the game content (CC BY-NC 4.0). Do not edit.
+
+[Category_Basics]
+Name=Grundlagen
+
+[Basics_Controls]
+Name=Steuerung
+Text=Du steuerst einen Clonk. Er kann laufen, springen, klettern, schwimmen und graben und trägt Gegenstände mit sich.||Die linke Seite des Bildschirms ist die Laufseite: Dort ziehst du, um den Clonk zu bewegen. Die rechte Seite ist die Handlungsseite: Dort gräbst, wirfst und benutzt du. Unter Einstellungen > Touch tauschst du die Seiten.||Alle Gesten übst du unter Lernen in der Lernrunde „Touch-Steuerung üben“.
+
+[Basics_Health]
+Name=Leben und Atem
+Text=Jeder Clonk hat Lebensenergie. Stürze, Angriffe, Feuer, Säure und Lava kosten Energie. Ist sie aufgebraucht, stirbt der Clonk.||Essen gibt Energie zurück. In deiner Heimatbasis erholt sich der Clonk von selbst, solange du Gold hast.||Unter Wasser geht dem Clonk der Atem aus. Tauche rechtzeitig auf.
+
+[Basics_Digging]
+Name=Graben und Abbauen
+Text=Clonks graben sich mit den Händen durch weichen Boden wie Erde und Sand. Dabei kommen auch Gegenstände zum Vorschein, die im Boden stecken.||Für harten Boden wie Fels, Erz oder Gold brauchst du Sprengstoff. Die Brocken, die dabei entstehen, kannst du aufsammeln und verkaufen.
+
+[Basics_Crafting]
+Name=Bauen
+Text=Mit einem Baukasten errichtest du Gebäude: Nimm ihn in die Hand, tippe auf die Handlungsseite und wähle ein Gebäude aus. Bringe dann das Baumaterial zur Baustelle und tippe dort auf die Laufseite, damit dein Clonk weiterbaut.||Das nötige Material steht hier in der Hilfe bei jedem Gebäude. Jede Runde legt selbst fest, welche Gebäude du bauen darfst.
+
+[Basics_Trade]
+Name=Handel
+Text=Ein Gebäude mit deiner Flagge ist deine Heimatbasis. Dort kaufst du Dinge und heuerst neue Clonks an. Gold und andere Fundstücke verkaufst du dort auch.||Gehe hinein und tippe auf die Kacheln unten auf dem Bildschirm, um das Kaufmenü oder das Verkaufsmenü zu öffnen.
+
+[Basics_Energy]
+Name=Energie
+Text=Viele Gebäude brauchen Energie. Windrad, Kraftwerk und andere Gebäude erzeugen sie. Mit einem Leitungsbausatz verbindest du Erzeuger und Verbraucher.||Beim Windrad hängt die Leistung vom Wind ab. Das Kraftwerk verbrennt Kohle, Holz oder Öl.
+
+[Basics_Player]
+Name=Dein Spieler
+Text=Unter 'Spieler' im Startmenü legst du Spieler an und wählst Namen, Farbe und Bild. Mit 'Bild ändern' nimmst du ein Foto von deinem Gerät. Verschiebe es mit einem Finger und vergrößere es mit zwei Fingern.||In Netzwerkspielen sehen die Mitspieler Namen, Farbe und Bild.
+
+[Basics_Crew]
+Name=Mannschaft
+Text=Oft steuerst du mehrere Clonks. Oben rechts steht, wie viele du hast. Tippe darauf, um zum nächsten Clonk zu wechseln.||Clonks sammeln Erfahrung und steigen im Rang auf. Sie bleiben deinem Spieler erhalten und werden mit der Zeit stärker.
+
+[Basics_Combat]
+Name=Kämpfen
+Text=Treffen sich verfeindete Clonks, prügeln sie sich von selbst. Aus der Ferne triffst du mit Feuersteinen, Pfeil und Bogen oder Speeren. Schon ein geworfener Stein tut weh.||Rüstungen und Schilde schützen dich.
+
+[Basics_Fire]
+Name=Feuer und Sprengstoff
+Text=Holz, Öl, Pflanzen und viele Gebäude können brennen. Das Feuer greift auf Dinge in der Nähe über. Wasser löscht es. Ein brennender Clonk springt also am besten ins Wasser.||Feuersteine explodieren beim Aufprall, T-Flints und Bomben nach kurzer Zeit. Halte Abstand!
+
+[Basics_Magic]
+Name=Zaubern
+Text=Zauberclonks wirken Zauber. Tippe auf die Handlungsseite, wenn der Zauberer nichts in der Hand hat, und wähle einen Zauber aus.||Zauber kosten magische Energie. Sie lädt sich zum Beispiel an einem Zauberturm wieder auf.
+
+[Basics_Safety]
+Name=Schutz beim Spielen mit anderen
+Text=Anstößige Wörter im Chat, in Namen und in Spieltiteln erscheinen nur als Sternchen.||Stört dich jemand, kannst du den Spieler blockieren oder melden. Halte dazu im Warteraum den Finger auf seinen Namen. Während des Spiels öffnest du im Menü „Netzwerk“: Neben jedem Namen steht ein Knopf zum Blockieren und einer zum Melden.||Von blockierten Spielern siehst du keine Nachrichten und Spiele mehr, und sie können deinen Spielen nicht beitreten. Unter Einstellungen > Netzwerk gibst du sie wieder frei.||Eine Meldung schickst du als E-Mail an den Herausgeber der App. Ein Spiel in der Liste meldest du mit dem Knopf „Melden“.||Gib keine persönlichen Daten weiter.
+
+[Category_Touch]
+Name=Gesten
+
+[Touch_Walk]
+Name=Laufen
+Text=Lege den Daumen auf die Laufseite und ziehe ihn zur Seite. Der Clonk läuft in diese Richtung, bis du loslässt. Ziehst du in die andere Richtung, kehrt er um.
+
+[Touch_Jump]
+Name=Springen
+Text=Ziehe auf der Laufseite nach oben, um zu springen. Ziehst du schräg nach oben, springt der Clonk in diese Richtung.||Du kannst auch den Knopf mit dem Pfeil auf der Handlungsseite antippen. So läufst du mit dem einen Daumen und springst mit dem anderen. Unter Einstellungen > Touch schaltest du den Knopf ein und aus.
+
+[Touch_Climb]
+Name=Klettern
+Text=Laufe gegen eine steile Wand: Der Clonk hält sich fest. Ziehe nun auf der Laufseite nach oben oder unten, um zu klettern. An Decken hangelt er sich entlang.||Ziehe von der Wand weg, um loszulassen, und an der Decke nach unten.
+
+[Touch_Interact]
+Name=Betreten und Anfassen
+Text=Tippe kurz auf die Laufseite, um mit etwas in der Nähe umzugehen: ein Gebäude betreten und wieder verlassen, eine Lore anfassen und loslassen oder an einer Baustelle weiterbauen.||Eine angefasste Lore schiebst du, indem du auf der Laufseite ziehst.
+
+[Touch_Use]
+Name=Benutzen
+Text=Tippe auf die Handlungsseite, um den Gegenstand in der Hand zu benutzen, zum Beispiel den Baukasten oder ein Brot. Mit leeren Händen fällt der Clonk den Baum, vor dem er steht.||Im Gebäude und an einer Lore legst du durch Tippen etwas hinein oder nimmst etwas heraus.||Welchen Gegenstand er in der Hand hat, wählst du links oben durch Antippen.
+
+[Touch_Dig]
+Name=Graben
+Text=Halte einen Finger auf der Handlungsseite. Der Clonk gräbt dorthin, wo dein Finger liegt, bis du loslässt. Ziehst du den Finger weiter, ändert er die Richtung.
+
+[Touch_Steer]
+Name=Graben lenken
+Text=Halte einen Daumen auf der Handlungsseite, damit der Clonk gräbt. Ziehst du dabei mit dem anderen Daumen auf der Laufseite, gräbt er in diese Richtung. So behältst du die Stelle im Blick, an der er gräbt.
+
+[Touch_Throw]
+Name=Werfen
+Text=Wische schnell über die Handlungsseite. Der Clonk wirft den Gegenstand in seiner Hand in die Richtung, in die du wischst. Wo auf der Handlungsseite du wischst, ist egal.||Wische zügig und lass sofort los. Bleibt der Finger liegen, gräbt der Clonk, statt zu werfen. Beim Klettern und Schwimmen lässt er den Gegenstand nur fallen.
+
+[Touch_Drop]
+Name=Ablegen
+Text=Wische auf der Handlungsseite schnell nach unten. Der Clonk legt den Gegenstand in seiner Hand ab, statt ihn zu werfen.
+
+[Touch_Commands]
+Name=Kacheln am unteren Rand
+Text=Die Kacheln zeigen, was dein Clonk gerade tun kann: ein Gebäude betreten, etwas kaufen, ein Fahrzeug steuern oder zaubern. Tippe auf eine Kachel, um es zu tun. Halte sie gedrückt, um zu lesen, was sie bewirkt.||Das Zusatzmenü des Clonks öffnest du auch, indem du mit zwei Fingern gleichzeitig tippst.
+
+[Touch_Words]
+Name=Tastennamen in Spieltexten
+Text=Manche Texte im Spiel nennen die Tasten der klassischen Steuerung. So machst du es mit den Fingern:||Rauf, Runter, Links, Rechts: auf der Laufseite in diese Richtung ziehen. Bei einem Doppelklick ziehst du zweimal kurz hintereinander.||Werfen: schnell über die Handlungsseite wischen. Im Gebäude und an einem Fahrzeug tippst du stattdessen auf die Handlungsseite.||Graben: einen Finger auf der Handlungsseite halten.||Doppelklick auf Graben: auf die Handlungsseite tippen. Hält dein Clonk ein Fahrzeug fest, tippe auf die passende Kachel am unteren Rand.||Spezial: mit zwei Fingern gleichzeitig tippen.
+
+[Touch_View]
+Name=Ansicht
+Text=Setze zwei Finger gleichzeitig auf. Spreize sie, um näher heranzugehen, und ziehe sie zusammen, um mehr zu sehen. Ziehst du beide in dieselbe Richtung, bewegt sich die Ansicht. Sobald du den Clonk steuerst, folgt sie ihm wieder.
+
+[Touch_Menu]
+Name=Spielermenü
+Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts.
+
+[Category_Animals]
+Name=Bestiarium
+
+[Category_Structures]
+Name=Gebäude
+
+[Category_Vehicles]
+Name=Fahrzeuge
+
+[Category_Weapons]
+Name=Waffen
+
+[Category_Items]
+Name=Gegenstände
+
+[Category_Materials]
+Name=Material
+
+[Category_Food]
+Name=Essen
+
+[Category_Plants]
+Name=Pflanzen
+
+[Category_Magic]
+Name=Zauber
+
+[Category_Rules]
+Name=Ziele und Regeln
+
+[ALN6]
+Name=Aquacit
+Text=Adaption der Aliens an flüssige Umgebung.
+Package=Hazard
+
+[ALN2]
+Name=Arocit
+Text=Arociten sind gefährliche Monster, die ihre Feinde bevorzugt aus dem Hinterhalt anspringen und mit ihren messerscharfen Klauen schwere Verletzungen hinterlassen.
+Package=Hazard
+
+[ALN5]
+Name=Berserker
+Text=Die Berserker sind die absoluten Krieger der Alienrasse. Sie zerreißen alles was sich ihnen den Weg stellt mit ihren riesigen Klauen.
+Package=Hazard
+
+[BISO]
+Name=Bison
+Text=Friedliebende Prärielebewesen. Lebensgrundlage der Indianer.
+Package=Western
+
+[BEAR]
+Name=Bär
+Text=Der Bär lebt in den Wäldern, und meidet die Clonks. Wenn er jedoch angegriffen wird, wird er machmal auch ziemlich aggressiv.
+Package=Western
+
+[ICCR]
+Name=Eiskrähe
+Text=Verunsichert den Luftraum.
+Package=Fantasy
+
+[FMNS]
+Name=Feuermonster
+Text=Gefährliche Einwohner vulkanischer Gegenden.
+Package=Objekte
+
+[FSKE]
+Name=Feuerschlange
+Text=Giftiges Reptil.
+Package=Fantasy
+
+[FISH]
+Name=Fisch
+Text=Kleiner Bewohner des Meeres.
+Package=Objekte
+
+[GHCR]
+Name=Geisterkrähe
+Text=Verunsichert den Luftraum.
+Package=Western
+
+[SHRK]
+Name=Hai
+Text=Der unangefochtene Herrscher der Meere und Seen.
+Package=Objekte
+
+[FRCS]
+Name=Kleines Kraftfeld
+Text=Zum Schutz eines Clonks oder einer Gruppe von Clonks.
+Package=Objekte
+
+[MONS]
+Name=Monster
+Text=Friedliebende grüne Zeitgenossen.
+Package=Objekte
+
+[PIRA]
+Name=Piranha
+Text=Kleiner Bewohner der Gewässer um den Amazonas.
+Package=Ferne Welten
+
+[ALN4]
+Name=Pyrocit
+Text=Pyrociten sind noch gefährlicher als Arociten. Werden sie verletzt, verfallen sie in eine wilde Raserei, gehen in Flammen auf und explodieren an Feinden.
+Package=Hazard
+
+[SNKE]
+Name=Schlange
+Text=Giftiges Reptil.
+Package=Objekte
+
+[SEAL]
+Name=Seehund
+Text=Meeressäugetier. Als hervorragender Schwimmer geht der Seehund in den Tiefen des eisigen Meeres auf die Jagd nach Fischen, bevor er sich wieder auf dem Eis ausruht.
+Package=Ferne Welten
+
+[BBRD]
+Name=Todeskrähe
+Text=Greift gerne unvorsichtige Clonks an.
+Package=Western
+
+[BIRD]
+Name=Vogel
+Text=Verunsichert den Luftraum.
+Package=Objekte
+
+[WHRS]
+Name=Wildpferd
+Text=Ein wildes Prärielebewesen.||Es lässt sich zähmen indem man auf das Pferd aufsteigt und immer die Richtungstaste in Gegenrichtung drückt, um es zu beruhigen. Dann wird es zu einem normalen Reitpferd. Cowboys müssen beim Zähmen einen Sattel in der Hand halten, Indianer brauchen keinen Sattel.
+Package=Western
+
+[WIPF]
+Name=Wipf
+Text=Lebenslustige pelzige Beuteltiere.
+Package=Objekte
+
+[ALN1]
+Name=Wurm
+Text=Ih, ein Wurm! Windet sich, und verspeist gerne genüsslich Wipfe.
+Package=Hazard
+
+[AHUT]
+Name=Alchemiehütte
+Text=Die Heimatsbasis der Alchemisten.
+Package=Fantasy
+
+[CPAL]
+Name=Alchemieraum
+Text=Hier lassen sich unter Anderem Sprengstoffe herstellen.
+Package=Ritter
+
+[ANVL]
+Name=Amboss
+Text=Mit dem Amboss lassen sich verschiedene Handwaffen sowie Bausätze herstellen.||Anfassen und Doppelklick auf Graben. Der Clonk sollte das benötigte Material bei sich tragen.
+Package=Objekte
+
+[WTNT]
+Name=Arbeitszelt
+Text=Hier können Waffen und Dynamit hergestellt werden.||Banditen können hier ihren Boss ausbilden.
+Package=Western
+
+[CPTL]
+Name=Außenturm links
+Text=Dient als Treppenhaus und Außenmauer einer Burg.
+Package=Ritter
+
+[CPTR]
+Name=Außenturm rechts
+Text=Dient als Treppenhaus und Außenmauer einer Burg.
+Package=Ritter
+
+[CPWL]
+Name=Außenwand links
+Text=Treppenhaus und Außenmauer einer Burg.
+Package=Ritter
+
+[CPWR]
+Name=Außenwand rechts
+Text=Treppenhaus und Außenmauer einer Burg.
+Package=Ritter
+
+[OVEN]
+Name=Backofen
+Text=Mit einem Holzfeuer beheizt, können hier Teigwaren gebacken werden.
+Package=Ritter
+
+[HUT1]
+Name=Bambushütte
+Text=Das kleinste und leichteste Gebäude, das als Heimatbasis dienen kann. Leider sehr anfällig für gegnerische Angriffe.
+Package=Objekte
+
+[BANK]
+Name=Bank
+Text=Die Bank stellt das zentrale Gebäude der Stadt dar. Ohne eine Bank sind keinerlei Geldgeschäfte mehr möglich!|Deshalb sollte auf die Bank gut Acht gegeben werden.
+Package=Western
+
+[CPHC]
+Name=Bodenklappe
+Text=Kann in Fundamente eingebaut werden um dort nach unten durchzusteigen.
+Package=Ritter
+
+[DRCK]
+Name=Bohrturm
+Text=Pumpt Flüssigkeiten aus unterirdischen Lagern. Anfassen, Rauf und Runter für Zuflussrohr-Bohrung. Die Bohrung kann auch Stein und Granit durchdringen. Ist der Bohrturm mit einer Abflussleitung an ein Gebäude angeschlossen, stellt er automatisch das Pumpen ein, sobald in diesem Gebäude keine Fässer mehr vorhanden sind, die die geförderte Flüssigkeit aufnehmen könnten.
+Package=Objekte
+
+[CST2]
+Name=Burg
+Text=Eine große und sichere Heimatbasis mit Aufstiegsturm, um Fahrzeuge auf die Plattform zu schaffen.
+Package=Objekte
+
+[SHOF]
+Name=Büro des Sheriffs
+Text=Von hier halten Recht und Ordnung Einzug im Westen.|Für einen Sheriff liegen hier drin Waffen bereit.
+Package=Western
+
+[CHEM]
+Name=Chemiefabrik
+Text=Zur Herstellung von Sprengstoffen.
+Package=Objekte
+
+[DYNM]
+Name=Dynamo
+Text=Mit dem Dynamo kann man rohstoffunabhängig billigen Strom erzeugen, indem ein Clonk ihn bedient. Anfassen und Doppelklick "Graben" startet die Stromerzeugung.
+Package=Western
+
+[FRGE]
+Name=Esse
+Text=Erhitzt Metall auf schmiedefähige Temperaturen. Das Feuer benötigt Kohle.
+Package=Ritter
+
+[POS1]
+Name=Fahnenmast
+Text=Markiert weithin sichtbar den Herrschaftsbereich.
+Package=Western
+
+[ELEV]
+Name=Fahrstuhl
+Text=Der Fahrstuhl fährt automatisch zu wartenden Clonks, kann aber auch in den Dauerbetrieb geschaltet werden.
+Package=Objekte
+
+[FSTW]
+Name=Fischturm
+Text=Der Fischturm dient als Wahrzeichen einer erfolgreichen Unterwassersiedlung.||Er hat den praktischen Nutzen, dass der unliebsame Haie abwehrt und auf friedliche Nutzfische anziehend wirkt.
+Package=Ferne Welten
+
+[FLAK]
+Name=Flakstellung
+Text=Eine stationäre Flak-Stellung. Optimal um nervige Shuttles vom Himmel zu holen.
+Package=Hazard
+
+[RSRC]
+Name=Forschungslabor
+Text=Hier können Spieler weitere Baupläne erforschen.
+Package=Objekte
+
+[IGL2]
+Name=Gemeinschaftsiglu
+Text=Das Kazhgie, das Gemeinschaftsiglu der Inuks, bietet Platz für mehrere Inuks. Hier werden auch die Kajaks hergestellt.
+Package=Ferne Welten
+
+[CTW0]
+Name=Geschützturm
+Text=Der Geschützturm ist geeignet zum Beschuss ferner Siedlungen oder zur Abwehr nahender Gegner. In der Werkstatt können verschiedene Arten von Geschützaufsätzen hergestellt und anschließend durch Hineinschieben in den Geschützturm montiert werden.
+Package=Objekte
+
+[GIDL]
+Name=Goldstatue
+Text=Statussymbol.
+Package=Objekte
+
+[CPH1]
+Name=Halle
+Text=Würdige Burgen brauchen auch eine große Halle.
+Package=Ritter
+
+[HEDQ]
+Name=Hauptquartier
+Text=Von hier werden die Befehle erteilt.
+Package=Western
+
+[MTNT]
+Name=Hauptzelt
+Text=Das Hauptzelt dient dem Trapper als Heimatbasis. Manchmal nutzen auch Banditen solch ein Zelt als Basis.
+Package=Western
+
+[FNDR]
+Name=Hochofen
+Text=Erzeugt aus Erz und Brennmaterial Metall.
+Package=Objekte
+
+[HUT2]
+Name=Holzhütte
+Text=Eine etwas stabilere Heimatbasis mit Fundament.
+Package=Objekte
+
+[MTIP]
+Name=Häuptlingszelt
+Text=Das Häuptlingszelt ist das Zentrum des Stammes. Ohne vermehrt sich der Stamm nicht. Mit 'Rauf' kann die aktuelle Bevölkerung des Stammes abgefragt werden.||Mit 'Graben' kann ein befreundeter Spieler dem Stamm beitreten. Die Spieler teilen sich dann die Gebäude und die Baupläne.
+Package=Western
+
+[HUT3]
+Name=Hütte
+Text=Eine solide Heimatbasis, die auch vor Angriffen Schutz bietet.
+Package=Objekte
+
+[IGLO]
+Name=Iglu
+Text=Auch im ewigen Eis läßt sich eine Basis errichten.
+Package=Objekte
+
+[CPR2]
+Name=Kammer
+Text=Ein kleiner, multifunktionaler Raum.
+Package=Ritter
+
+[CST1]
+Name=Kleine Burg
+Text=Das Zuhause des Clonks ist seine Burg.
+Package=Objekte
+
+[FDRS]
+Name=Kleiner Hochofen
+Text=Ermöglicht auch im Feldlager oder in kleineren Räumen die Herstellung von Metall aus Erz und Brennmaterial.
+Package=Ritter
+
+[CLD1]
+Name=Kochtopf
+Text=Im Kochtopf lassen sich verschiedene Nahrungsmittel schmackhaft zubereiten. Der freistehende Kochtopf benötigt ein Lagerfeuer.
+Package=Ferne Welten
+
+[CPOF]
+Name=Kontor
+Text=Das Kontor dient als Heimatbasis innerhalb der Burg. Ist es mit einer Flagge bestückt, kann hier Material gekauft und verkauft werden.
+Package=Ritter
+
+[POWR]
+Name=Kraftwerk
+Text=Energieerzeugung mit fossilen Brennstoffen. Verarbeitet Kohle, Öl und Holz.
+Package=Objekte
+
+[CPKT]
+Name=Küche
+Text=Hier lassen sich Nahrungsmitteln zubereiten. Der Herd wird mit Feuerholz betrieben.
+Package=Ritter
+
+[DRST]
+Name=Laden
+Text=Im Drugstore gibts alles, was ein Cowboy braucht.
+Package=Western
+
+[STIP]
+Name=Lager
+Text=Das Lager dient zum Aufbewahren von Lebensmitteln. Hier kann sich der Indianer auch heilen, wenn genug Nahrung vorhanden ist.
+Package=Western
+
+[FCFR]
+Name=Lagerfeuer
+Text=Ein kleines Feuer um mitten in der Wildnis Fleisch zuzubereiten.|Kann mit 'Graben' zu einem Stück brennendem Holz zerlegt werden.
+Package=Western
+
+[CPR1]
+Name=Lagerraum
+Text=Zur Unterbringung von Material und Gerät.
+Package=Ritter
+
+[PALS]
+Name=Palisade
+Text=Zur Befestigung eines Lagers.
+Package=Ferne Welten
+
+[PAL2]
+Name=Palisade mit Aufstieg
+Text=Mit einem Sprung von rechts können kletternde Clonks die Leiter zum Aufstieg erreichen.
+Package=Ferne Welten
+
+[PRCA]
+Name=Partikelgeschütz
+Text=Das Partikelgeschütz ist ein Muss für die effektive Verteidigung gegen Fahrzeuge.
+Package=Hazard
+
+[PUMP]
+Name=Pumpe
+Text=Ermöglicht den Transport von Flüssigkeiten.
+Package=Objekte
+
+[SALO]
+Name=Saloon
+Text=Hier verbringt der Westernheld seine Freizeit. Hier kann man eine Schlägerei anzetteln oder sich einen Whisky holen.
+Package=Western
+
+[SBBA]
+Name=Sandsäcke
+Text=Simple Sandsäcke. Projektile werden effektiv aufgehalten, aber wenige Explosionen können den Haufen zerstören.
+Package=Hazard
+
+[NTIP]
+Name=Schamanenzelt
+Text=Das Schamanenzelt dient der Herstellung von Amuletten. Auf 'Graben' kann man die Mystikpunkte des Stammes abfragen. Je mehr dieser Punkte ein Stamm hat desto größer ist die Manaausbeute beim Zerkleinern von Knochen und desto besser wirken die Tränke.||Indianer können hier ihren Häuptling ausbilden.
+Package=Western
+
+[CST3]
+Name=Schloss
+Text=Die Krönung jeder Siedlung und nebenbei die stabilste aller Basen.|Durch die Kommandos 'Links' und 'Rechts' gelangt man auf die beiden Plattformen, von denen aus zwei Niedergänge wieder zurück ins Schloss führen.
+Package=Objekte
+
+[SGNL]
+Name=Signal
+Text=Haltepunkt für einen Zug. Bedienung durch Anfassen: Runter (durchfahren), Rauf (anhalten und weiterfahren), Links/Rechts (anhalten und umkehren), Werfen (ein-/ausladen) und Doppelklick auf Graben (Signal abbauen).||Gegenstände und Fahrzeuge können automatisch eingeladen werden, indem sie an der Stelle abgelegt werden, an der der angekuppelte Waggon zum Stehen kommt.
+Package=Objekte
+
+[IDOL]
+Name=Statue
+Text=Überbleibsel vergangener Kulturen.
+Package=Objekte
+
+[SPDM]
+Name=Superkuppel
+Text=Kann eine ganze Siedlung beherbergen.
+Package=Ferne Welten
+
+[SAWM]
+Name=Sägewerk
+Text=Gefällte Bäume können hier zu Bau- oder Feuerholz zerkleinert werden.
+Package=Objekte
+
+[TGST]
+Name=Telegrafenstation
+Text=Dient der Kommunikation entfernter Städte.|Mit 'Springen' wird das Menu geöffnet.
+Package=Western
+
+[THRN]
+Name=Thron
+Text=Hier hat der Burgherr seinen Platz. Der Thron kann durch Anfassen in die gewünschte Richtung gedreht werden.
+Package=Ritter
+
+[TIPI]
+Name=Tipi
+Text=Das Tipi dient als Unterschlupf und Schutz der Indianer. Es bietet Wohnraum für zwei Indianer.
+Package=Western
+
+[TTPL]
+Name=Totempfahl
+Text=Das mystische Zentrum eines jeden Indianerlagers.||Bringt 50 Mystikpunkte. Kann nur einmal gebaut werden.
+Package=Western
+
+[CPT1]
+Name=Treppenhaus
+Text=Im Treppenhaus Kommando 'Rauf' oder 'Runter', um ins darüber- bzw. darunterliegende Treppenhaus zu gelangen.
+Package=Ritter
+
+[CPT2]
+Name=Turm
+Text=Dient als Eingang und Außenmauer einer Burg oder als Treppenhaus und zum Abschließen von Räumen.
+Package=Ritter
+
+[TWR2]
+Name=Wachturm
+Text=Wirksamer Schutz vor Angriffen. Mit zwei Falltoren und Aufstiegstreppe. Anfassen und Kommando Rechts/Links zur Bedienung der Tore.
+Package=Objekte
+
+[AMRY]
+Name=Waffenlager
+Text=Hier können Waffen und Dynamit hergestellt werden.||Kavalleristen können hier einen Captain ausbilden.
+Package=Western
+
+[CPW1]
+Name=Wand
+Text=Grundlage für einen Raum in einer Burg.
+Package=Ritter
+
+[WTOW]
+Name=Wasserturm
+Text=Dient als Wasserspeicher.
+Package=Western
+
+[WRKS]
+Name=Werkstatt
+Text=Fabrik für Fahrzeuge und schwere Waffen.
+Package=Objekte
+
+[WMIL]
+Name=Windrad
+Text=Liefert Energie für andere Gebäude und Maschinen.
+Package=Objekte
+
+[RSU1]
+Name=Wohneinheit
+Text=Nicht sehr bequeme, aber praktische kleine Wohneinheit.
+Package=Ferne Welten
+
+[WZKP]
+Name=Zauberkastell
+Text=Ein forgeschrittener Zauberturm, der auch als Heimatbasis dienen kann.||Mit 'Links' und 'Rechts' kann in die jeweilige Richtung gezaubert werden, wenn genug Zauberenergie vorhanden ist.||Im Zaubermenü findet sich außerdem die Option für den Aufstieg zur Plattform.
+Package=Fantasy
+
+[WTWR]
+Name=Zauberturm
+Text=Wandelt Kristalle und Blitze in Zauberenergie um. Zauberclonks können im Turm Energie aufladen.
+Package=Objekte
+
+[MWKS]
+Name=Zauberwerkstatt
+Text=Dient dem Herstellen von diversen magischen Produkten.||Außerdem können von hier aus auch Zaubersprüche ausgesprochen werden.
+Package=Fantasy
+
+[TENT]
+Name=Zelt
+Text=Das Zelt dient als transportable Heimatbasis. Ein leeres Zelt kann angefasst und dann eingepackt werden.
+Package=Ritter
+
+[CPT4]
+Name=Zugbrücke links
+Text=Turm mit Zugbrücke links.
+Package=Ritter
+
+[CPT3]
+Name=Zugbrücke rechts
+Text=Turm mit Zugbrücke rechts.
+Package=Ritter
+
+[XBOW]
+Name=Armbrust
+Text=Die einzig wirksame Waffe gegen Luftangriffe. Kann mit Pfeilen verschiedener Art geladen werden.
+Package=Objekte
+
+[CTW5]
+Name=Artilleriegeschütz
+Text=Das Artilleriegeschütz ist sehr langsam und verbraucht viel Schießpulver, dafür schießt es extrem weit und kann auch Clonks transportieren - was allerdings nochmals viel Schießpulver verbraucht.
+Package=Objekte
+
+[DPOT]
+Name=Backtrog
+Text=Im Backtrog lässt sich aus verschiedenen Zutaten Teig herstellen.
+Package=Ritter
+
+[BALN]
+Name=Ballon
+Text=Das erste den Clonks bekannte Fluggerät. Leider auf den Wind angewiesen.
+Package=Objekte
+
+[BED1]
+Name=Bett
+Text=Erholsamer Schlaf für müde Ritter.
+Package=Ritter
+
+[ACT3]
+Name=Blitzgeschütz
+Text=Das Blitzgeschütz schießt mit gefährlichen elektrischen Entladungen auf seine Gegner. Die benötigte Elektrizität liefern Kristalle oder Batterien. Einschlagende Blitze werden ebenso verwertet. Muss am Geschützturm montiert werden. Eignet sich besonders gut um Luftfahrzeuge unter Beschuss zu nehmen.
+Package=Objekte
+
+[BWRC]
+Name=Bogenständer
+Text=Hält bis zu drei Bögen.
+Package=Ritter
+
+[BRDG]
+Name=Brückensegment
+Text=Vorsichtig an Kanten heranschieben. Doppelklick 'Graben' zum Verankern.
+Package=Objekte
+
+[OTBL]
+Name=Bürotisch
+Text=Produziert Arbeit.
+Package=Hazard
+
+[STMG]
+Name=Dampfmaschine
+Text=Zugmaschine für Waggons. Ankuppeln mit Doppelklick auf 'Graben'. Hält automatisch an Signalen.
+Package=Objekte
+
+[DRGN]
+Name=Drache
+Text=Der Drache gilt als mächtigstes Lebewesen in der Welt der Clonks. Mit seinen Flügeln von ernormer Spannweite erhebt er sich in die Lüfte. Mit seinem feurigen Atem ist er eine Bedrohung für jeden, der ihn sich zum Feind macht.||Der Drache lebt zumeist zurückgezogen in seinem Drachenhorst, wohin er nach kurzen Erkundungsflügen ins Umfeld immer wieder zurückkehrt. Seine Eier werden nur durch großen, langanhaltenden Einfluss von Feuer ausgebrütet.||Ausreichend erfahrene Magier beherrschen den Drachenruf-Zauber, mit dem sie einen freien Drachen zu sich rufen und ihn anschließend reiten können, um sich in luftiger Höhe feurige Duelle mit ihren Widersachern zu liefern.
+Package=Fantasy
+
+[DEGG]
+Name=Drachenei
+Text=Herberge eines neuen Drachen, sehr robust. Es vermag durch massives Einwirken von Feuer aufgebrochen werden.
+Package=Fantasy
+
+[ACT1]
+Name=Flammenwerfer
+Text=Tanke den Flammenwerferaufsatz für den Geschützturm mit Ölfässern. Ein Fass liefert Öl für vier Schuss. Die beschränkte Reichweite gleicht der Flammenwerfer durch seine Effektivität bei der Abwehr angreifender Gegner aus.
+Package=Objekte
+
+[LICN]
+Name=Flüssigkeitsgeschütz
+Text=Das Flüssigkeitsgeschütz befördert Lava, Säure, Öl oder Wasser problemlos durch die Luft in die gegnerische Basis oder andere schwer erreichbare Stellen. Es nutzt dabei bei jedem Schuss den im Geschützturm in Fässern vorhandenen Flüssigkeitsvorrat. Entsprechende Pumpkraft vorausgesetzt kann man so also bequem Stollen von unvorbereiteten Clonks mit Lava füllen.
+Package=Objekte
+
+[GT4V]
+Name=Gatling
+Text=Die Gatling ist die wohl stärkste Schusswaffe im Wilden Westen.||Das Magazin wird mit 'Werfen' eingeladen, bei einem erneuten Klick beginnt das Trommelfeuer, so lange bis entweder die Gatling leer ist, der Spieler sie loslässt oder erneut auf 'Werfen' klickt.
+Package=Western
+
+[GTBL]
+Name=Glastisch
+Text=Ein Glastisch. Zerbricht gerne.
+Package=Hazard
+
+[CANN]
+Name=Haubitze
+Text=Mächtige Langstreckenwaffe. Benötigt für einen Schuss eine Ladung Schießpulver.
+Package=Objekte
+
+[WODC]
+Name=Holzbehälter
+Text=Für die Lagerung von Feuerholz.
+Package=Ritter
+
+[KAJK]
+Name=Kajak
+Text=Leichtes Fellboot der Inuit, das aus Knochen und Leder hergestellt wird.||Das Kajak vorsichtig ins Wasser schieben, dabei aber festhalten. Dann Einsteigen durch Doppelklick 'Rauf'.||Zum Aussteigen bis ganz an die Eiskante heranfahren, dann mit Doppelklick 'Rauf' an Land springen. Vorsicht, das Wasser ist kalt.||Kleinere Gegenstände können während der Fahrt eingesammelt und im Kajak verstaut werden. Die Harpune kann auch während der Fahrt geworfen werden.
+Package=Ferne Welten
+
+[CTW3]
+Name=Kampfgeschütz
+Text=Das Kampfgeschütz kann sich relativ schnell drehen und benötigt wenig Schießpulver, hat dafür aber eine geringe Reichweite. Es eignet sich besonders zur Verteidigung der Basis.
+Package=Objekte
+
+[CCAN]
+Name=Kanone
+Text=Die Kanone kann Kanonenkugeln zusammen mit Schießpulver verschießen.|Zum einfacheren Transport kann die Kanone an Pferde angespannt werden (Doppelklick 'Graben').
+Package=Western
+
+[CATA]
+Name=Katapult
+Text=Fernwaffe mit mittlerer Reichweite. Benötigt kein Schießpulver, dafür leider relativ niedrige Treffsicherheit. Durch die Kommandos 'Hoch' und 'Runter' wird die Feuerstärke eingestellt.
+Package=Objekte
+
+[CNDL]
+Name=Kerze
+Text=Schafft Atmosphäre.
+Package=Ritter
+
+[LTBL]
+Name=Labortisch
+Text=Ablage und Platz für allerlei Forschungen.
+Package=Hazard
+
+[STFW]
+Name=Lagergestell
+Text=Ein stilvolles Gestell um Fleisch aufzubewahren. Fasst bis zu sieben Fleischstücke.
+Package=Western
+
+[LHPT]
+Name=Ledergemälde
+Text=Sorgt für indianische Atmosphäre.||Bringt 5 Mystikpunkte. Kann nur 5 mal gebaut werden.
+Package=Western
+
+[LORY]
+Name=Lore
+Text=Erleichtert den Transport größerer Materialmengen. Fasst bis zu 50 Objekte.
+Package=Objekte
+
+[CTW7]
+Name=Luftabwehrgeschütz
+Text=Das Luftabwehrgeschütz ist hauptsächlich zur Abwehr von Luftangriffen geeignet. Es benötigt wenig Baumaterial und kann alle 3 Pfeilsorten schießen. Sofern vorhanden, werden immer zwei Pfeile auf einmal geschossen.
+Package=Objekte
+
+[BLMP]
+Name=Luftschiff
+Text=Absolute Luftherrschaft.
+Package=Objekte
+
+[TANK]
+Name=Marauder
+Text=Der ultimative Kampfpanzer.
+Package=Hazard
+
+[MR4V]
+Name=Mörser
+Text=Mächtige Langstreckenwaffe. Benötigt für einen Schuss eine Ladung Schießpulver.
+Package=Western
+
+[HORS]
+Name=Pferd
+Text=Treuer Begleiter des Clonk.||Das Pferd kann durch Anfassen und die Kommandos 'Rechts' und 'Links' geführt werden.||Aufsteigen durch 'Springen'. Das Pferd beherrscht die drei Gangarten Gehen, Trab und Galopp. Im Galopp springen durch Kommando 'Rauf'. Absitzen durch Doppelklick 'Runter'.||Anspannen durch Doppelklick auf 'Graben'.
+Package=Ritter
+
+[COAC]
+Name=Planwagen
+Text=Für den Transport von großen Materialmengen. Einsteigen und aufsitzen durch Kommando 'Rauf'. Pferde mit Doppelklick 'Graben' anspannen.
+Package=Ritter
+
+[SHRC]
+Name=Schildständer
+Text=Hält bis zu vier Schilde.
+Package=Ritter
+
+[CT10]
+Name=Schockwellenaufsatz
+Text=Der Schockwellenaufsatz ist eine mächtige Waffe um seine Basis zu verteidigen. Er benötigt Strom und lädt sehr lange nach.
+Package=Ferne Welten
+
+[SWRC]
+Name=Schwertständer
+Text=Hält bis zu fünf Schwerter.
+Package=Ritter
+
+[SLBT]
+Name=Segelboot
+Text=Zum Überqueren kleinerer Gewässer.||Anfassen und ins Wasser schieben. An Bord gehen und Anfassen zum Steuern. Doppelt 'Rauf' zum Anlanden, dann schnell wieder anfassen und das Boot an Land ziehen.
+Package=Objekte
+
+[SHTL]
+Name=Shuttle
+Text=Gepanzertes Shuttle zum Transport von Verstärkung ins Einsatzgebiet.
+Package=Hazard
+
+[SPRC]
+Name=Speerständer
+Text=Hält bis zu fünf Speere.
+Package=Ritter
+
+[CHAR]
+Name=Stuhl
+Text=Ein Stuhl! :D
+Package=Hazard
+
+[TEL2]
+Name=Telegrafenmast
+Text=Die Stütze für den "singenden Draht".
+Package=Western
+
+[TABL]
+Name=Tisch
+Text=Einrichtungsgegenstand.
+Package=Ritter
+
+[THRC]
+Name=Tomahawkhalter
+Text=Eine Haltevorrichtung für bis zu 10 Tomahawks.
+Package=Western
+
+[CTW8]
+Name=Torpedowerfer
+Text=Der Torpedowerferaufsatz dreht sich nicht sehr schnell, macht dies jedoch durch seine unbegrenzte Reichweite und Durchschlagskraft wieder wett.
+Package=Ferne Welten
+
+[SKLT]
+Name=Totenschädeltotem
+Text=Ein Totem der Indianer, vom Schamanen verzaubert um Blitze anzuziehen und somit das Lager zu schützen.||Bringt 5 Mystikpunkte. Kann nur 5 mal gebaut werden.
+Package=Western
+
+[SUB1]
+Name=U-Boot
+Text=Einstieg durch den Turm, Ausstieg mit Doppel-'Rauf'. Geladene Torpedos können per 'Graben' abgefeuert werden.
+Package=Objekte
+
+[WAGN]
+Name=Waggon
+Text=Für den schnellen Transport großer Materialmengen. Steuert eine angekuppelte Zugmaschine.
+Package=Objekte
+
+[ARCH]
+Name=Zielscheibe
+Text=Hiermit üben fleißige Bogenschützen.
+Package=Ritter
+
+[AXE1]
+Name=Axt
+Text=Waffe mit großer Durchschlagkraft.
+Package=Ritter
+
+[BZWP]
+Name=Bazooka
+Text=Für die Bazooka existieren keine Hindernisse. Selbst bewegte Ziele stellen dank wärmesuchender Lenkraketen kein Problem dar.
+Package=Hazard
+
+[BLTB]
+Name=Blasrohr
+Text=Das Blasrohr durch Kommando 'Werfen' ansetzen, dann mit 'Rauf' und 'Runter' zielen und mit Kommando 'Werfen' feuern. Benötigt selbstverständlich passende Pfeile.
+Package=Ferne Welten
+
+[BOW1]
+Name=Bogen
+Text=Zielgenaue Langstreckenwaffe.||Kommando Werfen, dann Hoch, Runter, Rechts, Links zum Zielen und Kommando Werfen zum Abfeuern. Inventarwechsel oder doppelt Rechts oder Links zum Abbrechen.||Bei Maussteuerung kann durch einen einfachen Bewegungsklick in die entsprechende Richtung geschossen werden. Zielen abbrechen durch Inventarwechsel.
+Package=Ritter
+
+[FBMP]
+Name=Brandbombe
+Text=Leicht entzündend.
+Package=Objekte
+
+[FARP]
+Name=Brandpfeilpaket
+Text=Hochentzündliche Munition für Armbrust und Bogen.
+Package=Objekte
+
+[DYNB]
+Name=Dynamitkiste
+Text=Enthält 5 Dynamitstangen.|Einzelne Stangen herausnehmen über Doppelklick auf Graben. Kann mit einem Fernzünder gesprengt werden, wobei die Sprengkraft jedoch von den übrig gebliebenen Dynamitstangen abhängt.
+Package=Western
+
+[ENWP]
+Name=Energiegewehr
+Text=Dieses vollautomatische Gewehr ist neben der Sturmpistole eine weitere beliebte Sturmwaffe. Sie wird hauptsächlich dafür benutzt, feindliche Vehikel außer Gefecht zu setzen.
+Package=Hazard
+
+[FLNT]
+Name=Feuerstein
+Text=Explodiert durch Erschütterung.
+Package=Objekte
+
+[FTWP]
+Name=Flammenwerfer
+Text=Gefürchtet im Nahkampf, röstet der Flammenwerfer jeden Feind der ihm zu nahe kommt gut durch.
+Package=Hazard
+
+[PARP]
+Name=Giftpfeile
+Text=Sechs Giftpfeile für das Blasrohr.
+Package=Ferne Welten
+
+[TARP]
+Name=Giftpfeilpaket
+Text=Giftmunition für Armbrust und Bogen.
+Package=Western
+
+[GRAP]
+Name=Granatenpack
+Text=Beinhaltet 12 Granaten.
+Package=Hazard
+
+[GLWP]
+Name=Granatenwerfer
+Text=Der Granatenwerfer besitzt nicht nur eine große Durchschlagskraft, sondern kann mit etwas Übung selbst auf großer Entfernung genau treffen.
+Package=Hazard
+
+[SB4V]
+Name=Haftbombe
+Text=Mit 'Doppeltgraben' an Fahrzeuge heften. Diese explodieren nach 5 Sekunden.
+Package=Western
+
+[CABL]
+Name=Kanonenkugel
+Text=Eine Kanonenkugel für die Kanone. Wird sie mit der Kanone abgeschossen kommt es zu einer splitterreichen Explosion.
+Package=Western
+
+[QUIV]
+Name=Köcher
+Text=Kann bis zu 30 Pfeile aufnehmen.
+Package=Western
+
+[TM4V]
+Name=Landmine
+Text=Die Landmine jagt sich bei Lebewesenkontakt in die Luft und setzt dabei zahlreiche Splitter frei.
+Package=Western
+
+[BOW2]
+Name=Langbogen
+Text=Zielgenaue Langstreckenwaffe der Indianer.||Kommando Werfen, dann Hoch, Runter, Rechts, Links zum Zielen und Kommando Werfen zum Abfeuern. Inventarwechsel oder doppelt Rechts oder Links zum Abbrechen.||Bei Maussteuerung kann durch einen einfachen Bewegungsklick in die entsprechende Richtung geschossen werden. Zielen abbrechen durch Inventarwechsel.
+Package=Western
+
+[LANC]
+Name=Lanze
+Text=Die Waffe des Ritters zu Pferde im Turnier oder gegen gegnerische Fußsoldaten.||Die Lanze kann wie andere Objekte oder durch Anfassen eingesammelt werden. An- und ablegen mit Doppelklick auf Graben.||Der Reiter kann im Gallop durch ein wiederholtes Kommando in Reitrichtung die Angriffshöhe bestimmen.
+Package=Ritter
+
+[MIWP]
+Name=Minigun
+Text=Hart an der Grenze zu einer Maschinenkanone, stellt die Minigun das non plus ultra der Maschinengewehre dar.
+Package=Hazard
+
+[MEZL]
+Name=Motorsäge
+Text=Hilfreiches Utensil zum Fällen und Zerlegen von Bäumen aller Art.
+Package=Hazard
+
+[GGWP]
+Name=Partikelkanone
+Text=Die Partikelkanone feuert kleinste Partikel mit annähernd Lichtgeschwindigkeit ab.|Alternativ kann sie auch eine Ladungskugel abfeuern, die nahe gelegene elektrische Objekte lahmlegt.
+Package=Hazard
+
+[AMBO]
+Name=Patronenschachtel
+Text=Munition für Winchester und Revolver.
+Package=Western
+
+[ARP2]
+Name=Pfeile
+Text=Sechs Pfeile für das Blasrohr.
+Package=Ferne Welten
+
+[ARWP]
+Name=Pfeilpaket
+Text=Munition für Armbrust und Bogen.
+Package=Objekte
+
+[PGWP]
+Name=Pumpgun
+Text=Die Pumpgun feuert pro Ladung große Geschossmengen ab. Das macht sie im Nahkampf zu einer unübertroffenen Waffe.
+Package=Hazard
+
+[REVR]
+Name=Revolver
+Text=Ohne ihn geht kein Cowboy auf die Straße.||Einmal 'Werfen' drücken zum Laden und dann weiterhin 'Werfen' zum freien Feuern.
+Package=Western
+
+[ARMR]
+Name=Rüstung
+Text=Starker Schutz für den bewaffneten Zweikampf. An- und Ablegen durch Doppelklick auf Graben.
+Package=Ritter
+
+[GUNP]
+Name=Schießpulver
+Text=Für den Betrieb von Geschützen.
+Package=Objekte
+
+[SHIE]
+Name=Schild
+Text=Schützt im bewaffneten Zweikampf.
+Package=Ritter
+
+[SLNG]
+Name=Schleuder
+Text=Zum Verschleudern von Objekten. Einmal 'Werfen' zum Schwung holen, nochmal 'Werfen' zum Verschießen des Objekts. Während des Schwungholens kann im Inventar das gewünschte Projektil ausgewählt werden.
+Package=Ferne Welten
+
+[BRMR]
+Name=Schwarze Rüstung
+Text=Die Bekleidung des mysteriösen dunklen Helden. Schützt besser als die normale Rüstung.
+Package=Ritter
+
+[SWOR]
+Name=Schwert
+Text=Verschafft einen großen Vorteil im Zweikampf. Nur dafür ausgelegte Clonks können das Schwert benutzen.
+Package=Ritter
+
+[SPR1]
+Name=Speer
+Text=Dient der Jagd auf unliebsame Nachbarn und das Mittagessen.
+Package=Ferne Welten
+
+[XARP]
+Name=Sprengpfeilpaket
+Text=Explosive Munition für Armbrust und Bogen.
+Package=Objekte
+
+[PIWP]
+Name=Sturmpistole
+Text=Die Sturmpistole gehört zur Standardausrüstung eines Hazardclonks. Für die nötige Durchschlagskraft sorgt der eingebaute kleine Granatenwerfer.
+Package=Hazard
+
+[SFLN]
+Name=Super-Flint
+Text=Durchschlagender als der natürliche Flint.
+Package=Objekte
+
+[STFN]
+Name=Super-T-Flint
+Text=Längere Verzögerungszeit. Größere Sprengkraft.
+Package=Objekte
+
+[SABR]
+Name=Säbel
+Text=Kann von einem Kavalleristen im Nahkampf eingesetzt werden.
+Package=Western
+
+[TFLN]
+Name=T-Flint
+Text=Explodiert erst mit Verzögerung, daher geeignet für den Bergbau.
+Package=Objekte
+
+[EFLN]
+Name=Tera-Flint
+Text=Absolute Sprengkraft.
+Package=Objekte
+
+[TOMA]
+Name=Tomahawk
+Text=Handwaffe der Indianer.
+Package=Western
+
+[TRP1]
+Name=Torpedo
+Text=Unterwasserwaffe. Kann vom U-Boot abgefeuert werden und explodiert beim Auftreffen.
+Package=Objekte
+
+[WPPL]
+Name=Waffenpläne
+Text=Dieses Objekt ermöglicht es einem Spieler, in den Besitz der Baupläne für Waffen und Einrichtungsgegenstände zu kommen.||Wenn dieses Objekt zur Startausrüstung eines Spielers gehört oder in der Heimatbasis gekauft werden kann, brauchen die Waffen nicht gesondert in den Szenarioeigenschaften als Baupläne ausgewählt zu sein.
+Package=Ritter
+
+[WINC]
+Name=Winchester
+Text=Zielsichere Langstreckenwaffe.||Anlegen durch Kommando 'Werfen', Zielen durch 'Rauf' und 'Runter', Feuern durch 'Werfen'. Zielen abbrechen durch  doppelt 'Links' oder 'Rechts'.||Einmal Werfen zum Nachladen, sofern der Clonk Patronen bei sich trägt
+Package=Western
+
+[ALC_]
+Name=Alchemiebeutel
+Text=Der Alchemiebeutel kann durch Doppelklick auf Graben angelegt werden und wird dann unsichtbar getragen.||Ein jeder Clonk, der einen Alchemiebeutel trägt, kann über das Kontextmenü bestimmte Gegenstände und Materialien zu alchemischen Zutaten verarbeiten, die dann im Beutel verstaut werden, von wo aus sie beim Sprechen von Zaubern oder der Zubereitung alchemischer Tränke verwendet werden.
+Package=Fantasy
+
+[AMUL]
+Name=Amulett
+Text=Macht den Inuk zum Angakok, einem Schamanen. Ein Amulett muss erst einem Magiezirkel (Leben, Tod oder Mystik) zugewiesen werden. Nur Angakoks profitieren von einem Amulett, da nur sie Zauberenergie aufladen können.
+Package=Ferne Welten
+
+[FIPL]
+Name=Angel
+Text=Hiermit können Fische gefangen werden. Es wird natürlich ein Köder benötigt. Geangelt wird mit Doppelklick auf Graben nahe der Wasserkante.
+Package=Ferne Welten
+
+[ANRK]
+Name=Anorak
+Text=Schützt den Clonk vor eisigen Temperaturen.
+Package=Ferne Welten
+
+[BANP]
+Name=Banner
+Text=Aufstellen durch Doppelklick auf Graben.
+Package=Ritter
+
+[ADM3]
+Name=Batterie
+Text=Lädt elektrische Geräte auf. Der enthaltene Strom liefert sechs Schüsse für das Blitzgeschütz.
+Package=Objekte
+
+[CNKT]
+Name=Bausatz
+Text=Mit Bausätzen können Gebäude errichtet werden. Es müssen genug Platz und ein ausreichend ebener Untergrund vorhanden sein. Wenn die Baustelle eingerichtet ist, kann einem oder mehreren Clonks der Befehl zum Bauen gegeben werden. Gegebenenfalls wird noch entsprechendes Baumaterial benötigt.
+Package=Objekte
+
+[GSAP]
+Name=Benzinkanister
+Text=Gefüllt 100 Einheiten Benzin.
+Package=Hazard
+
+[KSLM]
+Name=Bioaufsatz
+Text=Mit diesem Aufsatz können einige Waffen den Bioschleim der Aliens selber verschießen.
+Package=Hazard
+
+[AMBI]
+Name=Bisonamulett
+Text=Mit dem Bisonamulett wird der Träger stärker.
+Package=Western
+
+[BCOR]
+Name=Blaue Koralle
+Text=Kann zu Glas eingeschmolzen werden.
+Package=Ferne Welten
+
+[CPPL]
+Name=Burgbaupläne
+Text=Dieses Objekt ermöglicht es einem Spieler, in den Besitz der Baupläne für Burgelemente zu kommen.||Wenn dieses Objekt zur Startausrüstung eines Spielers gehört oder in der Heimatbasis gekauft werden kann, brauchen z.B. die zahlreichen Burgelemente nicht gesondert in den Szenarioeigenschaften als Baupläne ausgewählt zu sein.
+Package=Ritter
+
+[CALU]
+Name=Calumet
+Text=Eine Pfeife, mit der sich der Indianer berauschen kann.
+Package=Western
+
+[WIRR]
+Name=Drahtrolle
+Text=Verbinden mit Doppelklick auf Graben. Reicht für etwa 20 Clonkschritte.
+Package=Western
+
+[ENAP]
+Name=Energiezelle
+Text=Diese Zelle speichert 75 Energie.
+Package=Hazard
+
+[TPIT]
+Name=Fallstrick
+Text=Vorbeilaufende Lebewesen stolpern hier. Kann reißen.
+Package=Western
+
+[TGIN]
+Name=Fangeisen
+Text=Das Fangeisen verursacht großen Schaden, muss aber nach einmaligem Einsatz neu aufgestellt werden.
+Package=Western
+
+[BARL]
+Name=Fass
+Text=Zum Auffüllen untertauchen.
+Package=Objekte
+
+[BC4V]
+Name=Fernglas
+Text=Ein Fernglas um weiter sehen zu können.||Es lässt sich mit 'Doppelgraben' bedienen, wonach man mit 'Werfen' den Sichtpunkt bestimmen oder zwischen Clonk und Sichtpunkt wechseln kann. Zum Aufhören nochmal auf 'Doppelgraben' drücken.
+Package=Western
+
+[IGNB]
+Name=Fernzünder
+Text=Zum Fernzünden großer Sprengladungen.||Dynamitkiste ablegen, Fernzünder mit Doppelklick auf Graben anschließen, sicheren Abstand einnehmen, zünden mit Doppelklick auf Graben.
+Package=Western
+
+[FMEG]
+Name=Feuermonsterei
+Text=Auch Feuermonster legen Eier.
+Package=Objekte
+
+[PFIR]
+Name=Feuertrank
+Text=Schützt den Clonk temporär vor Feuer.
+Package=Fantasy
+
+[AMFH]
+Name=Fischamulett
+Text=Mit dem Fischamulett kann der Clonk besser schwimmen.
+Package=Western
+
+[PFIS]
+Name=Fischtrank
+Text=Lässt den Clonk temporär schneller schwimmen und länger die Luft anhalten.
+Package=Fantasy
+
+[FLAG]
+Name=Flagge
+Text=Die Flagge dient zur Markierung der Heimatbasis. Weht die Flagge auf einem Gebäude, so kann in diesem Gebäude Material gekauft und verkauft und Energie aufgeladen werden.
+Package=Objekte
+
+[AMKL]
+Name=Forschungsamulett
+Text=Das Forschungsamulett ermöglicht das Erforschen neuer Baupläne.
+Package=Western
+
+[TMAN]
+Name=Fußangel
+Text=Wer in diese Falle tritt, macht eine schmerzhafte Erfahrung. Hat nur begrenzte Haltbarkeit.
+Package=Western
+
+[GLAS]
+Name=Glas
+Text=Baustoff für diverse Unterwasserstrukturen.
+Package=Ferne Welten
+
+[GCOR]
+Name=Grüne Koralle
+Text=Universelles Baumaterial für Unterwasserstrukturen.
+Package=Ferne Welten
+
+[MLLT]
+Name=Hammer
+Text=Ein Hammer aus Holz und Knochen. Wird für Bau und Handwerk benötigt.
+Package=Ferne Welten
+
+[HARP]
+Name=Harpune
+Text=Hilfreich bei der Jagd auf Seehunde. Der erfahrene Jäger achtet natürlich darauf, dass seine wertvolle Jagdwaffe nicht durch unvorsichtiges Werfen verlorengeht.
+Package=Ferne Welten
+
+[PHEA]
+Name=Heiltrank
+Text=Heilt den Clonk.
+Package=Fantasy
+
+[PIMM]
+Name=Immunitätstrank
+Text=Macht den Clonk temporär immun gegen Flüche und andere negative Zaubereffekte. Bereits bestehende Flüche werden bei Benutzung geheilt.
+Package=Fantasy
+
+[JTPK]
+Name=Jetpack
+Text=Ermöglicht das Fliegen über kurze Strecken.
+Package=Hazard
+
+[GBLT]
+Name=Kelch
+Text=Magisches Trinkgefäß. Bringt, wenn gefüllt, dem Träger Lebensenergie.
+Package=Fantasy
+
+[CRWN]
+Name=Krone
+Text=Zeichen von Macht und Reichtum.
+Package=Fantasy
+
+[FETB]
+Name=Köderfedern
+Text=Dieser kleine Köder ist aus Federn gebastelt. Er wirkt weniger anziehend als Fleisch, ist dafür aber wiederverwendbar.
+Package=Western
+
+[KLAS]
+Name=Laser
+Text=Ermöglicht genauere Zieltechniken und verbesserte Waffentechnologie.
+Package=Hazard
+
+[LMIN]
+Name=Lasermine
+Text=Stellt eine beinahe unsichtbare Barrieren auf, an der alle größeren Objekte durch eine Explosion zurückgeschleudert werden.
+Package=Hazard
+
+[LNKT]
+Name=Leitungsbausatz
+Text=Zum Verlegen von Energieleitungen und Rohren. Anwendung: vor einem Versorgergebäude 'Leitung anschließen' wählen, dann vor das Zielgebäude laufen und wieder 'Leitung anschließen' wählen. Die erste an eine Pumpe angeschlossene Leitung wird immer ein Zuflussrohr, die zweite ein Abflussrohr.
+Package=Objekte
+
+[NLGT]
+Name=Leuchtstab
+Text=Bringt temporär Licht ins Dunkel.
+Package=Hazard
+
+[PMAN]
+Name=Manatrank
+Text=Flößt dem Clonk Zauberenergie ein.
+Package=Fantasy
+
+[MEDI]
+Name=Medipack
+Text=Heilt den Benutzer.
+Package=Hazard
+
+[KNFE]
+Name=Messer
+Text=Ein einfaches, aus Knochen gefertigtes, Werkzeug.
+Package=Ferne Welten
+
+[MINE]
+Name=Mine
+Text=Einmal aktiviert, bleibt die Mine beinahe unsichtbar solange liegen, bis sie entweder zerstört oder ausgelöst wird.
+Package=Hazard
+
+[MEGG]
+Name=Monsterei
+Text=Herberge des Monsternachwuchses.
+Package=Objekte
+
+[PMON]
+Name=Monstertrank
+Text=Lässt den Clonk temporär stärker und widerstandsfähiger werden.
+Package=Fantasy
+
+[ADM1]
+Name=Munitionspack
+Text=Zehn Explosivschüsse für das Luftabwehrgeschütz im praktischen Pack. Diese Geschosse fliegen weiter und haben eine höhere Durchschlagskraft als Pfeile.
+Package=Objekte
+
+[TNET]
+Name=Netz
+Text=Das Netz wird in einem Baum befestigt. Wenn ein Lebewesen vorbeiläuft wird es darin gefangen. Clonks befreien sich nach einiger Zeit selbst.|Funktioniert nicht bei großen Lebewesen.
+Package=Western
+
+[NVDN]
+Name=Novodekan
+Text=Zum Preis einer temporären Lähmung können mit nur einer Dosis auch starke Verletzungen geheilt werden.
+Package=Hazard
+
+[MIAP]
+Name=Raketen
+Text=Vier Raketen.
+Package=Hazard
+
+[RCOR]
+Name=Rote Koralle
+Text=Baustoff und Brennstoff.
+Package=Ferne Welten
+
+[SAC1]
+Name=Sack
+Text=Zum Transport von bis zu zehn Gegenständen.||Den Sack auf den Boden legen und anfassen um Gegenstände hineinzulegen oder herauszunehmen. Anschließend den Sack mit Doppelklick 'Graben' einsammeln.
+Package=Ferne Welten
+
+[KSDL]
+Name=Sattel
+Text=Doppelklick auf 'Graben' zum Anlegen.||Mit Satteltasche kann ein Pferd bis zu 5 Gegenstände tragen.
+Package=Ritter
+
+[BOWL]
+Name=Schale
+Text=Eine einfache hölzerne Trinkschale.
+Package=Western
+
+[HSHD]
+Name=Schildgenerator
+Text=Schützt ausschließlich aber effektiv gegen Energiewaffen.
+Package=Hazard
+
+[AMSN]
+Name=Schlangenamulett
+Text=Das Schlangenamulett schützt den Träger vor Gift oder Säure und reduziert zugefügten Schaden.
+Package=Western
+
+[SCRL]
+Name=Schriftrolle
+Text=Magisch bewanderte Clonks können per Doppelgraben einen Zauberspruch darauf ablegen.
+Package=Fantasy
+
+[SMIN]
+Name=Schwarmmine
+Text=Setzt kleine schwebende Minen frei, die bei Kontakt mit Lebewesen explodieren.
+Package=Hazard
+
+[PSTO]
+Name=Steintrank
+Text=Reduziert temporär den Schaden, den der Clonk durch Schläge und Objekttreffer nimmt.
+Package=Fantasy
+
+[FLSH]
+Name=Taschenlampe
+Text=Leuchtet dunkle Gänge aus.
+Package=Hazard
+
+[WSKI]
+Name=Trinkschlauch
+Text=Zum Aufbewahren von Trinkwasser.||Aus einem vollen Trinkschlauch kann bis zu drei mal getrunken werden.
+Package=Western
+
+[AD4V]
+Name=Trommelmagazin
+Text=Munition für die Gatling.||Lässt sich nur im Waffenlager mit anderen Magazinen überlagern.
+Package=Western
+
+[DRSU]
+Name=Unterstützungsdrone
+Text=Die Drone unterstützt, nachdem sie von diesem mit einer Waffe ausgerüstet worden ist, den Clonk im Kampf.
+Package=Hazard
+
+[AMBR]
+Name=Vogelamulett
+Text=Mit dem Vogelamulett kann der Träger höher springen und hat mehr Atemluft.
+Package=Western
+
+[BEGG]
+Name=Vogelei
+Text=Herberge des Vogelnachwuchses.
+Package=Objekte
+
+[KRFL]
+Name=Waffenteil
+Text=Teil einer ehemaligen Waffe. Lässt sich an andere Waffen anbringen.
+Package=Hazard
+
+[DCO3]
+Name=Wandteppich
+Text=Zusammengerollter Wandteppich, der an leeren Burgwänden angebracht werden kann. Kann auf dem Amboss hergestellt werden.
+Package=Ritter
+
+[WBRL]
+Name=Wasserfass
+Text=Enthält Wasser.
+Package=Objekte
+
+[AMWI]
+Name=Wipfamulett
+Text=Mit dem Wipfamulett kann der Träger schneller laufen und graben.
+Package=Western
+
+[PWIP]
+Name=Wipftrank
+Text=Verbessert temporär die athletischen Fähigkeiten des Clonks.
+Package=Fantasy
+
+[TZAP]
+Name=Zapfalle
+Text=Die Zapfalle besteht aus einem Zapnest, das durch einen Ballen Leder vorsichtig am Boden befestigt wurde. Wer dort drauftritt bekommt es mit einer Horde wütender Zaps zu tun.
+Package=Western
+
+[ZAPN]
+Name=Zapnest
+Text=Hier hausen die Zaps im Erdreich. Vorsicht, zerbrechlich.
+Package=Objekte
+
+[BOOK]
+Name=Zauberbuch
+Text=Magisch bewanderte Clonks können per Doppelgraben Zaubersprüche darin ablegen. Der entscheidende Vorteil gegenüber einer Schriftrolle ist, dass das Buch wiederverwendet werden kann und mehrere Zaubersprüche darin gespeichert werden können.
+Package=Fantasy
+
+[TENP]
+Name=Zeltpack
+Text=Zelt aufstellen durch Doppelklick auf Graben.
+Package=Ritter
+
+[CNCR]
+Name=Beton
+Text=Mit Beton können ebene und sichere Fundamente geschaffen werden.
+Package=Objekte
+
+[BBON]
+Name=Bisonknochen
+Text=Knochen sind ein gut zu bearbeitendes Rohmaterial. Werkzeuge und andere nützliche Gegenstände lassen sich hieraus herstellen.
+Package=Western
+
+[ORE1]
+Name=Erz
+Text=Kann im Hochofen zu Metall eingeschmolzen werden.
+Package=Objekte
+
+[FETH]
+Name=Federn
+Text=Wird für allerlei nützliche Dinge benötigt.
+Package=Western
+
+[LIQG]
+Name=Flüssig-Granit
+Text=Härter als Beton.
+Package=Objekte
+
+[GOLD]
+Name=Goldklumpen
+Text=Ewiges Objekt der Begierde eines jeden Bergarbeiters.
+Package=Objekte
+
+[WOOD]
+Name=Holz
+Text=Geeignet als Bau- oder Brennmaterial.
+Package=Objekte
+
+[COAL]
+Name=Kohle
+Text=Leistungsfähiges Brennmaterial.
+Package=Objekte
+
+[CRYS]
+Name=Kristall
+Text=Angereichert mit Zauberenergie.
+Package=Objekte
+
+[LTHR]
+Name=Leder
+Text=Widerstandsfähiges Material für Kleidung, Boote und viele weitere lebenswichtige Gegenstände.
+Package=Ferne Welten
+
+[LOAM]
+Name=Lehmklumpen
+Text=Aus Lehm können Wände und Brücken gebaut werden.
+Package=Objekte
+
+[METL]
+Name=Metall
+Text=Baumaterial für viele Gebäude. Außerdem für stabilere Brücken und Wände.
+Package=Objekte
+
+[SLTR]
+Name=Schlangenleder
+Text=Widerstandsfähiges Material für Kleidung, Boote und viele weitere lebenswichtige Gegenstände.
+Package=Western
+
+[SPHR]
+Name=Schwefel
+Text=Grundstoff für vielerlei Sprengstoffe.
+Package=Objekte
+
+[TEND]
+Name=Sehne
+Text=Wird für einen Bogen gebraucht.
+Package=Western
+
+[ROPE]
+Name=Seil
+Text=Wird für allerlei nützliche Dinge benötigt.
+Package=Ferne Welten
+
+[ROCK]
+Name=Stein
+Text=Das ursprünglichste aller Elemente in Clonk und gleichzeitig die erste Angriffswaffe. Baumaterial für zahlreiche Gebäude.
+Package=Objekte
+
+[WLTR]
+Name=Wipfleder
+Text=Widerstandsfähiges Material für Kleidung, Boote und viele weitere lebenswichtige Gegenstände.
+Package=Western
+
+[BRED]
+Name=Brot
+Text=Nahrhafte Teigware.
+Package=Ritter
+
+[DOGH]
+Name=Brotteig
+Text=Hergestellt aus Mehl und Wasser. Wird zu Brot gebacken.
+Package=Ritter
+
+[FSHM]
+Name=Fischfleisch
+Text=Muss erst gebraten werden, damit man es essen kann.
+Package=Western
+
+[MEAT]
+Name=Fleisch
+Text=Nahrungsmittel liefern Energie.
+Package=Ferne Welten
+
+[CBRD]
+Name=Gekochter Vogel
+Text=Ein kleiner Festschmaus.
+Package=Ferne Welten
+
+[FHMC]
+Name=Gekochtes Fischfleisch
+Text=Nahrungsmittel liefern Energie.
+Package=Western
+
+[MEAC]
+Name=Gekochtes Fleisch
+Text=Nahrungsmittel liefern Energie.
+Package=Western
+
+[SMAC]
+Name=Gekochtes Schlangenfleisch
+Text=Nahrungsmittel liefern Energie.
+Package=Western
+
+[BMAC]
+Name=Gekochtes Vogelfleisch
+Text=Nahrungsmittel liefern Energie.
+Package=Western
+
+[WDBR]
+Name=Holzfass
+Text=Einfach und preisgünstig herzustellendes Fass, das jedoch nur Wasser enthalten kann.
+Package=Ritter
+
+[COKI]
+Name=Keks
+Text=Nahrhafte und schmackhafte Teigware.
+Package=Ritter
+
+[COOD]
+Name=Keksteig
+Text=Keksgrundlage.
+Package=Ritter
+
+[FLOU]
+Name=Mehl
+Text=Grundlage zum Backen.
+Package=Ritter
+
+[SMET]
+Name=Schlangenfleisch
+Text=Muss erst gebraten werden, damit man es essen kann.
+Package=Western
+
+[BMET]
+Name=Vogelfleisch
+Text=Muss erst gebraten werden, damit man es essen kann.
+Package=Western
+
+[WDWB]
+Name=Wasserfass
+Text=Enthält Wasser.
+Package=Ritter
+
+[WHKY]
+Name=Wompfbeerenwhisky
+Text=Hochprozentiger Wompfbeerenwhisky. Das Lieblingsgetränk eines jeden Cowboys! Sowohl belebend, als auch berauschend.
+Package=Western
+
+[TRE1]
+Name=Baum
+Text=Kann gefällt und zu Holz zersägt werden.
+Package=Objekte
+
+[TREE]
+Name=Baumsteuerung
+Text=Steuert das Verhalten der Bäume.
+Package=Objekte
+
+[BUSH]
+Name=Busch
+Text=Kann gefällt und zu Holz zersägt werden.
+Package=Objekte
+
+[GRAS]
+Name=Gras
+Text=Wächst und grünt.
+Package=Objekte
+
+[CACT]
+Name=Kaktus
+Text=Überlebt auch in heißen und trockenen Regionen, in denen weniger widerstandsfähige Flora bereits aufgegeben hat.
+Package=Objekte
+
+[BONE]
+Name=Knochen
+Text=Recht geschmacklose Dekoration.
+Package=Objekte
+
+[VINE]
+Name=Liane
+Text=Kletterhilfe für den Urwaldclonk.
+Package=Ferne Welten
+
+[SHEL]
+Name=Muschel
+Text=Enthält eine Perle.
+Package=Objekte
+
+[TRE4]
+Name=Nadelbaum
+Text=Kann gefällt und zu Holz zersägt werden.
+Package=Objekte
+
+[PLM1]
+Name=Palme
+Text=Kann gefällt und zu Holz zersägt werden.
+Package=Objekte
+
+[MUSH]
+Name=Pilz
+Text=Ein deliziöser Pilz.
+Package=Fantasy
+
+[SKUL]
+Name=Schädel
+Text=Findet sich zuweilen in unwirtlichen Gegenden als Zeugnis vergangener Lebensformen.
+Package=Objekte
+
+[SWD1]
+Name=Seegras
+Text=Meeresbodengewächs
+Package=Objekte
+
+[WMPF]
+Name=Wompfbeere
+Text=Saftig und lecker!
+Package=Fantasy
+
+[BSH2]
+Name=Wompfbeerenstrauch
+Text=An diesem Strauch wachsen Wompfbeeren.
+Package=Fantasy
+
+[MART]
+Name=Artefakt
+Text=Mit diesem mächtigen Spruch kann man Zaubersprüche in Objekten speichern. Diese können dann auf verschiedenen Wegen aktiviert werden.
+Package=Fantasy
+
+[RVLT]
+Name=Aufwertung
+Text=Wertet den Clonk für die Dauer der Runde zu einem Magier auf.
+Package=Objekte
+
+[ASIT]
+Name=Beistand
+Text=Durch die Macht von Geistern werden hilfreiche Materialen zur Erde gesendet.
+Package=Ferne Welten
+
+[POSE]
+Name=Besitznahme
+Text=Der zaubernde Clonk erlangt für eine Zeit lang die vollkommene Kontrolle über ein Tier in seiner Nähe.||Einige Tiergattungen sind sehr stark und eignen sich für Kämpfe, manche können jedoch auch in friedlichen Situationen sehr nützlich sein.
+Package=Fantasy
+
+[MBLS]
+Name=Blutsauger
+Text=Verschießt ein blutsaugendes Projektil.
+Package=Fantasy
+
+[BORW]
+Name=Borgen
+Text=Der Indianer versetzt seinen Geist in ein Tier in seiner Nähe. Für die Kontrolle muss es die ganze Zeit lang meditieren und darf nicht gestört werden.||Einige Tiergattungen sind sehr stark und eignen sich für Kämpfe, manche können jedoch auch in friedlichen Situationen sehr nützlich sein.
+Package=Western
+
+[MDBT]
+Name=Drachenatem
+Text=Erzeugt einen mächtigen Feuerstoß.
+Package=Fantasy
+
+[DGCL]
+Name=Drachenruf
+Text=Ruft einen sich in der Nähe befindlichen Drachen herbei, damit der Zauberer darauf reiten kann.
+Package=Fantasy
+
+[SMIC]
+Name=Eiskrähe beschwören
+Text=Beschwört eine Eiskrähe, auf der der Zauberer reiten kann. Blitze können die Eiskrähe jedoch schnell zerstören.
+Package=Fantasy
+
+[MICS]
+Name=Eisschlag
+Text=Schießt einen lenkbaren Eisball in die anvisierte Richtung.
+Package=Fantasy
+
+[ELX1]
+Name=Elixier
+Text=Beseitigt alle negativen Statuseffekte und heilt den ausgewählten Clonk ein wenig.||Löscht und wärmt jedoch im Gegensatz zu Genesung nicht. Auch auf Flüche hat der Zauber keine Wirkung.
+Package=Fantasy
+
+[MQKE]
+Name=Erdbeben
+Text=Lässt den Boden erzittern und reißt Spalten ins Erdreich.
+Package=Objekte
+
+[ETFL]
+Name=Ewige Flamme
+Text=Dieser Spruch ruft ewige Flammen herbei. Diese brennen ewig und stellen damit ein gefährliches Hindernis dar.
+Package=Objekte
+
+[FRFS]
+Name=Feuerfaust
+Text=Lässt Feuerbälle aus dem Clonk fahren.
+Package=Objekte
+
+[MFBL]
+Name=Feuerklumpen
+Text=Zaubert einen Feuerklumpen in die Hand des Zaubernden. Dieser kann anschließend geworfen werden.
+Package=Fantasy
+
+[MFRB]
+Name=Feuerkugel
+Text=Schleudert einen Feuerball in die anvisierte Richtung.
+Package=Fantasy
+
+[MFSK]
+Name=Feuerschlangen
+Text=Beschwört feurige Schlangen, die Gegner angreifen.
+Package=Fantasy
+
+[FHSK]
+Name=Fischhaut
+Text=Der Zauberer kann unter dem Wasser atmen und laufen.
+Package=Fantasy
+
+[MFWL]
+Name=Flammenwand
+Text=Lässt unmittelbar vor dem Zaubernden eine Flammenwand entstehen.
+Package=Fantasy
+
+[MGFL]
+Name=Flint herbeizaubern
+Text=Zaubert einen Flint herbei.
+Package=Ferne Welten
+
+[MFWV]
+Name=Frostwelle
+Text=Sendet eine Frostwelle aus, die Gegner wegschleudert und einfriert.
+Package=Fantasy
+
+[SMGC]
+Name=Geisterkrähe beschwören
+Text=Beschwört eine Geisterkrähe, auf der der Zauberer reiten kann.
+Package=Western
+
+[ELX2]
+Name=Genesung
+Text=Beseitigt alle negativen Statuseffekte, löscht den Clonk und heilt den ausgewählten Clonk vollständig.||Auf Flüche hat der Zauber jedoch keine Wirkung.
+Package=Fantasy
+
+[MGUP]
+Name=Gravitation (Rauf)
+Text=Erhöht die Gravitation um 20%.
+Package=Objekte
+
+[MGDW]
+Name=Gravitation (Runter)
+Text=Verringert die Gravitation um 20%.
+Package=Objekte
+
+[DTFH]
+Name=Großes Fischsterben
+Text=Archaisches Dynamitfischen.
+Package=Ferne Welten
+
+[DTSL]
+Name=Großes Seehundsterben
+Text=Durch eine Wand aus komprimierter Luft werden Blutungen im Hirn von Seehunden ausgelöst. Alle im Umkreis befindlichen Seehunde sterben sofort.
+Package=Ferne Welten
+
+[MGAD]
+Name=Großes Tiersterben
+Text=Tötet zahlreiche Tiere im Umkreis.
+Package=Ferne Welten
+
+[GGHG]
+Name=Gruppenheilung
+Text=Heilt verwundete Clonks, die beim Zauberer stehen.
+Package=Fantasy
+
+[MGHL]
+Name=Heilung
+Text=Heilt den Zauberer.
+Package=Objekte
+
+[SFHN]
+Name=Hunger stillen
+Text=Verringert das Hungergefühl des zaubernden Clonks.
+Package=Ferne Welten
+
+[MFFS]
+Name=Kleines Kraftfeld
+Text=Zum Schutz eines Clonks oder einer Gruppe von Clonks.
+Package=Objekte
+
+[MCOK]
+Name=Kochen
+Text=Mit Magie macht das Kochen Spaß!||Mit diesem Zauber können alle toten Tiere schnell gekocht werden.
+Package=Fantasy
+
+[MGTJ]
+Name=Krötensprung
+Text=Der Magier macht einen Riesensprung.
+Package=Western
+
+[MFFA]
+Name=Luftschutzkraftfeld
+Text=Zum Schutz einer Siedlung.
+Package=Objekte
+
+[EXTG]
+Name=Löschen
+Text=Löscht den zaubernden Clonk oder ein nahe gelegenes Objekt.
+Package=Objekte
+
+[MBRG]
+Name=Magische Brücke
+Text=Erzeugt eine zeitlich begrenzte Brücke.
+Package=Objekte
+
+[MGRP]
+Name=Magische Kopie
+Text=Erzeugt ein lebensechtes Abbild des Zauberers und kann daher gut zu Tarn- und Verwirrungstaktiken nutzen.
+Package=Fantasy
+
+[MLGT]
+Name=Magischer Blitz
+Text=Entzündet Bäume und erfaßt unvorsichtige Clonks.
+Package=Objekte
+
+[MGBW]
+Name=Magischer Bogen
+Text=Verschießt Pfeile.
+Package=Fantasy
+
+[MMED]
+Name=Meditation
+Text=Der Clonk entzieht seiner Umwelt Mana um sich aufzuladen. Die Meditaion ist jedoch sehr anstrengend. Wird der Clonk dabei gestört wird er ohnmächtig und verliert seine ganze Zauberenergie.
+Package=Fantasy
+
+[MMTR]
+Name=Meteoritenhagel
+Text=Durchschlagende Waffe gegen gegnerische Siedlungen.
+Package=Objekte
+
+[NXGD]
+Name=Nächste Stufe
+Text=Erhöht die Stufe des Amuletts.
+Package=Ferne Welten
+
+[MBOT]
+Name=Ohnmacht
+Text=Lässt umliegende Clonks für kurze Zeit einschlafen.
+Package=Fantasy
+
+[MPRE]
+Name=Regen
+Text=Beschwört eine Regenwolke über dem Clonk.
+Package=Western
+
+[XCRS]
+Name=Reinkarnation
+Text=Gewährt dem Zaubernden ein zweites Leben.
+Package=Fantasy
+
+[MGSW]
+Name=Schneeball
+Text=Magisches Geschoss. Fügt dem Opfer Schaden zu und lässt Inuks frieren. Optimal zur Seehundjagd geeignet.
+Package=Ferne Welten
+
+[MSRK]
+Name=Schrumpfen
+Text=Schrumpft den Clonk kurzzeitig.
+Package=Western
+
+[GZ9Z]
+Name=Schutzzaps
+Text=Beschwört einige Zaps, die eine Zeit lang in der Nähe des Zaubernden herumfliegen und alle nahenden Feinde angreifen.
+Package=Fantasy
+
+[GVTY]
+Name=Schweben
+Text=Lässt Objekte um den Clonk herum schweben. Somit lassen sich auch Projektile abwehren.
+Package=Fantasy
+
+[MGPL]
+Name=Seuche
+Text=Vergiftet umstehende Clonks.
+Package=Ferne Welten
+
+[LGT2]
+Name=Starker Blitz
+Text=Eine zielgerichtete elektrische Entladung.
+Package=Ferne Welten
+
+[MSSH]
+Name=Steinschild
+Text=Schützt den Clonk vor Schaden.
+Package=Fantasy
+
+[MARK]
+Name=Steinschlag
+Text=Verschleudert einige Steine.
+Package=Fantasy
+
+[CMFG]
+Name=Tarnen
+Text=Versetzt den Zauberer für eine bestimmte Zeit in einen Stein. Dort ist er fast optimal versteckt. Doppel-Graben um aus dem Stein herauszutreten. Dies geht aber nur, wenn sich der Stein im Freien befindet.
+Package=Objekte
+
+[MTNL]
+Name=Temporärer Tunnel
+Text=Erzeugt einen temporären Tunnel in Zielrichtung.
+Package=Fantasy
+
+[MINV]
+Name=Unsichtbarkeit
+Text=Macht den Zauberer unsichtbar.
+Package=Objekte
+
+[RUND]
+Name=Untote erwecken
+Text=Lässt einen toten Clonks als Untoten auferstehen.
+Package=Fantasy
+
+[LGCN]
+Name=Verblendung
+Text=Effektvoller Zauber, der so manchen Gegner verwirren kann.
+Package=Fantasy
+
+[EXTM]
+Name=Vernichtung
+Text=Der Zauberer entlässt gewaltige destruktive Mächte auf die Welt los. Der Zauberer stirbt bei dieser monströsen Attacke. Der Spruch ist mit Vorsicht zu genießen, da er weite Teile des Landes unfruchtbar macht und so ziemlich alles beschädigt.
+Package=Ferne Welten
+
+[MVLC]
+Name=Vulkan
+Text=Erzeugt eine Lavaspalte.
+Package=Objekte
+
+[MWWV]
+Name=Wasserwelle
+Text=Sendet eine Wasserwelle aus, die Gegner wegschleudert und Feuer löscht.
+Package=Western
+
+[MWND]
+Name=Wind
+Text=Ändert zeitweise die Windrichtung.
+Package=Objekte
+
+[ABLA]
+Name=Windstoß
+Text=Eine Druckwelle aus komprimierter Luft breitet sich in eine Richtung aus und schleudert dabei Gegenstände und Lebewesen weg.
+Package=Fantasy
+
+[MGWP]
+Name=Wurmloch
+Text=Öffnet ein magisches Wurmloch dessen Ende sich an einer zufälligen Position in der Landschaft befindet. Alle Objekte in der Nähe werden rücksichtslos eingesogen.
+Package=Objekte
+
+[MWP2]
+Name=Wurmloch zur Basis
+Text=Erzeugt ein Wurmloch, das direkt in die eigene Basis führt.
+Package=Objekte
+
+[MWTH]
+Name=Wärmen
+Text=Wärmt den Clonk.
+Package=Ferne Welten
+
+[RMMG]
+Name=Zufallszauber
+Text=Erzeugt zufällig einen Zauber.
+Package=Objekte
+
+[WOLI]
+Name=Übers Wasser gehen
+Text=Ermöglicht es dem Zauberer, über Flüssigkeiten zu laufen.
+Package=Fantasy
+
+[ALCO]
+Name=Alchemie
+Text=Zauber benötigen alchemische Komponenten.
+Package=Fantasy
+
+[GAH_]
+Name=Alienjagd
+Text=Alle Aliens müssen vernichtet werden.
+Package=Hazard
+
+[ALAR]
+Name=Alienschwarm
+Text=Wenn diese Regel aktiviert ist lassen sich Aliens übers Regelwähler auswählen.
+Package=Hazard
+
+[NODR]
+Name=Arena
+Text=Diese Regel sorgt dafür, dass keine Objekte frei herumliegen.|Dazu wird das Inventar eines Clonks beim Tod gelöscht und fallen gelassene Objekte verschwinden nach kurzer Zeit.
+Package=Hazard
+
+[GAS_]
+Name=Assault
+Text=Ziel für das Angreiferteam ist es, dass Hauptziel zu zerstören. Das Verteidigerteam muss dies um jeden Preis verhindern. Nachdem das Angreiferteam gewonnen hat, werden die Teams getauscht. Das Team, welches den Verteidiger schneller besiegt, gewinnt die Runde.
+Package=Hazard
+
+[CNMT]
+Name=Baumaterial
+Text=Zum Bauen wird Baumaterial benötigt.
+Package=Objekte
+
+[CP4V]
+Name=Begrenzte Tränke
+Text=Man kann nur eine begrenzte Anzahl von Tränken aus den Kochtopf nehmen, danach säubert er sich von alleine.
+Package=Western
+
+[GBR_]
+Name=Bombing Run
+Text=Es gilt die Bombe durch das gegnerische Tor zu befördern. Wenn man durch das Portal läuft gibt es zwei Punkte. Wenn man die Bombe schießt nur einen.
+Package=Hazard
+
+[CNSW]
+Name=Bäume zerkleinern
+Text=Trapper können Bäume ohne ein Sägewerk selber zu Holz zerlegen.
+Package=Western
+
+[GCTF]
+Name=Capture the flag
+Text=Ziel ist es, eine feindliche Flagge zu stehlen und zur eigenen zu bringen.
+Package=Hazard
+
+[REAC]
+Name=Clonk entlassen
+Text=Im Regelmenü ausgewählt kann man hier seinen ausgewählten Clonk aus dem Team entlassen.
+Package=Objekte
+
+[GTDM]
+Name=Deathmatch
+Text=Ziel ist es, eine gewisse Anzahl Kills zu machen. Ob alleine oder im Team spielt keine Rolle.
+Package=Hazard
+
+[GDOM]
+Name=Domination
+Text=Wann immer ein Team es schafft, alle markierten Ziele für sich zu erobern, bekommt es einen Punkt.
+Package=Hazard
+
+[NDWA]
+Name=Durst
+Text=Um zu überleben müssen alle Clonks Flüssigkeit zu sich nehmen. Machen sie das nicht, verlieren sie nach einer gewissen Zeit extrem an Energie.
+Package=Western
+
+[COAN]
+Name=Einsammelbare Tiere
+Text=Wipfe, Fische und Schlangen können von Clonks und in Loren eingesammelt werden.
+Package=Objekte
+
+[ENRG]
+Name=Energiebedarf
+Text=Energieverbraucher wie der Fahrstuhl müssen mit Leitungsbausätzen an einen Energieversorger wie das Windrad angeschlossen werden.
+Package=Objekte
+
+[OREM]
+Name=Erzabbau
+Text=Es müssen alles Erz im Erdreich abgebaut und alle Erzklumpen verkauft werden.
+Package=Objekte
+
+[FGRV]
+Name=Flagge abnehmbar
+Text=Die Flagge kann von Gebäuden abgenommen werden.
+Package=Objekte
+
+[WTRS]
+Name=Forschung im Zauberturm
+Text=Im Zauberturm können Zaubersprüche erforscht werden.
+Package=Objekte
+
+[STSN]
+Name=Gebäude schneien ein
+Text=Gebäude räumen gefallenen Schnee nicht automatisch weg und schneien ein.
+Package=Objekte
+
+[MONE]
+Name=Geldpunkte
+Text=Jeder Spieler muss die entsprechende Anzahl von Geldpunkten erwirtschaften.
+Package=Objekte
+
+[THBA]
+Name=Gemeinschaftsbasismaterial
+Text=Befreundete Spieler teilen sich gemeinsames Basismaterial.
+Package=Objekte
+
+[TKNW]
+Name=Gemeinschaftsbaupläne
+Text=Verbündete Spieler teilen sich ihre Baupläne.
+Package=Objekte
+
+[TACC]
+Name=Gemeinschaftskonto
+Text=Befreundete Spieler teilen sich ein gemeinsames Konto.
+Package=Objekte
+
+[GLDM]
+Name=Goldmine
+Text=Es müssen alles Gold im Erdreich abgebaut und alle Goldklumpen verkauft werden.
+Package=Objekte
+
+[NDFO]
+Name=Hunger
+Text=Um zu überleben müssen alle Clonks Nahrung zu sich nehmen. Machen sie das nicht, verlieren sie nach einer gewissen Zeit extrem an Energie.
+Package=Western
+
+[DRSI]
+Name=Individuelle Angebote
+Text=Wenn diese Regel aktiviert ist, kauft jeder Spieler beim Drugstore aus seiner eigenen Materialliste.
+Package=Western
+
+[IGIB]
+Name=Insta GIB
+Text=Jeder bekommt immer eine Waffe, die mit einem Treffer tötet.
+Package=Hazard
+
+[NOCA]
+Name=Kein Camping
+Text=Ist diese Regel aktiviert, werden "Camper", also Leute, die längere Zeit an der selben Stelle hocken, bestraft.
+Package=Hazard
+
+[FF4V]
+Name=Kein Friendly Fire
+Text=Eigene Clonks und Teamkameraden können nicht mehr durch Pfeile oder Patronen getroffen werden.
+Package=Western
+
+[NMTT]
+Name=Kein Metall vor Gebäuden
+Text=Es können keine Metallbrücken vor feindlichen Gebäuden gebaut werden.
+Package=Objekte
+
+[NW4V]
+Name=Kein Wallhack
+Text=Es kann nicht mehr durch Wände durchgeschossen werden.
+Package=Western
+
+[NR4V]
+Name=Keine Ausbildungen
+Text=Es können keine Sheriffs, Captains, Bosse oder Häuptlinge ausgebildet werden.
+Package=Western
+
+[NOAM]
+Name=Keine Munition
+Text=Mit dieser Regel brauchen Waffen keine Munition.
+Package=Hazard
+
+[ENGI]
+Name=Konstruktion
+Text=Alle vorhandenen Baupläne müssen realisiert werden.
+Package=Objekte
+
+[GLMS]
+Name=Last Man Standing
+Text=Nur der Letzte kann gewinnen!
+Package=Hazard
+
+[TSCS]
+Name=Material nachbestellen
+Text=Gegen Gebühr kann Material nachbestellt werden. Es taucht dann im Kaufmenü der Basis bzw. des Drugstore auf.
+Package=Western
+
+[MT4V]
+Name=Mehr Totempfähle
+Text=Es kann mehr als nur ein Totempfahl gebaut werden, dafür bringen weitere Totempfähle keine Mystikpunkte mehr.||Gilt auch für das Ledergemälde und dem Totenschädeltotem.
+Package=Western
+
+[MELE]
+Name=Melee
+Text=Alle Spieler oder Teams kämpfen gegeneinander bis nur noch eine Partei am Leben ist.
+Package=Objekte
+
+[MNTK]
+Name=Monsterjagd
+Text=Alle Monster und Monstereier müssen beseitigt werden.
+Package=Objekte
+
+[AMSP]
+Name=Munitionsnachschub
+Text=Wenn diese Regel aktiviert ist, produzieren Munitionslager automatisch Munition.
+Package=Western
+
+[RSTR]
+Name=Neustarten
+Text=Diese Spielregel erlaubt dem Spieler nochmal von vorne zu beginnen.
+Package=Objekte
+
+[RSNB]
+Name=Schneebälle
+Text=Schneebälle können aus Schnee gegraben werden, in dem man während des Grabens wiederholt auf 'Graben' drückt.
+Package=Objekte
+
+[ST4V]
+Name=Sichtbare Fallen
+Text=Fallen können von allen Clonks entdeckt werden.
+Package=Western
+
+[VALG]
+Name=Siedlungspunkte
+Text=Jeder Spieler muss die entsprechende Anzahl von Siedlungspunkten erwirtschaften.
+Package=Objekte
+
+[CHOS]
+Name=Spielregelwahl
+Text=Wenn aktiviert kann der erste Spieler zu Beginn einer Runde die zu benutzenden Spielregeln einstellen und das Spielziel konfigurieren.
+Package=Hazard
+
+[TSCG]
+Name=Verbindung
+Text=Zwei Telegraphenstationen müssen verbunden werden.
+Package=Western
+
+[LSBS]
+Name=Verlust Basis
+Text=Ein Spieler ist eliminiert, wenn er kein Basisgebäude mehr besitzt.
+Package=Objekte
+
+[KILC]
+Name=Verlust Captain
+Text=Der höchstrangige Clonk eines Spielers wird zum Captain. Wird dieser Captain getötet, ist der Spieler eliminiert.
+Package=Objekte
+
+[CTFL]
+Name=Verlust Flagge
+Text=Ein Spieler ist eliminiert, wenn er seine letzte Flagge verliert (z.B. wenn sie von einem Gegner verkauft wird).
+Package=Objekte
+
+[WPST]
+Name=Waffen bleiben
+Text=Wenn aktiviert, haben Spawnpunkte nicht immer nur ein Objekt zur Verfügung, sondern pro Spieler eines, so dass jeder immer eines bekommt.
+Package=Hazard
+
+[WPCH]
+Name=Waffenwahl
+Text=Diese Regel erlaubt es beim Start oder Relaunch Waffen zu kaufen.
+Package=Hazard
+
+[RACE]
+Name=Wettlauf
+Text=Der Spieler, der als erstes das Ziel erreicht, gewinnt.
+Package=Objekte
+
+[RVLR]
+Name=Wettstreit
+Text=Die Spieler, die als erste alle Spielziele erfüllen, gewinnen. Alle anderen verlieren.
+Package=Objekte
+
+[WPHT]
+Name=Wipfe retten
+Text=Alle Wipfe müssen eingefangen und verkauft werden. Wird das Spielzielobjekt mehr als einmal platziert, darf die entsprechende Menge an Wipfen sterben, bevor das Spielziel verloren ist.
+Package=Objekte
+
+[NTMG]
+Name=Zauber treffen alle Clonks
+Text=Angriffszauber mit Zielerfassung können auch freundlich gesinnte oder sogar eigene Clonks treffen. Von Gruppenzaubern mit positivem Effekt können auch feindlich gesinnte Clonks profitieren.
+Package=Fantasy
+
+[MGES]
+Name=Zauberenergie-Versorgung
+Text=Magiebegabte Clonks bekommen regelmäßig magische Energie dazu.
+Package=Fantasy
+
+[NMGE]
+Name=Zaubern ohne Zauberenergie
+Text=Für das Sprechen von Zaubersprüchen wird keine Zauberenergie benötigt.
+Package=Fantasy
+
+[GAS2]
+Name=Zerstörung
+Text=Um zu gewinnen müssen alle gegnerischen Hauptziele zerstört werden.
+Package=Hazard
+
+[OILP]
+Name=Ölförderung
+Text=Alles Öl im Erdreich muss abgepumpt werden und alle Ölfässer müssen verkauft werden.
+Package=Objekte

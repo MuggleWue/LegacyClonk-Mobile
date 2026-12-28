@@ -1,0 +1,137 @@
+# Handwritten texts of the help. | starts a new line.
+
+[Category_Basics]
+Name=Grundlagen
+
+[Basics_Controls]
+Name=Steuerung
+Text=Du steuerst einen Clonk. Er kann laufen, springen, klettern, schwimmen und graben und trägt Gegenstände mit sich.||Die linke Seite des Bildschirms ist die Laufseite: Dort ziehst du, um den Clonk zu bewegen. Die rechte Seite ist die Handlungsseite: Dort gräbst, wirfst und benutzt du. Unter Einstellungen > Touch tauschst du die Seiten.||Alle Gesten übst du unter Lernen in der Lernrunde „Touch-Steuerung üben“.
+
+[Basics_Health]
+Name=Leben und Atem
+Text=Jeder Clonk hat Lebensenergie. Stürze, Angriffe, Feuer, Säure und Lava kosten Energie. Ist sie aufgebraucht, stirbt der Clonk.||Essen gibt Energie zurück. In deiner Heimatbasis erholt sich der Clonk von selbst, solange du Gold hast.||Unter Wasser geht dem Clonk der Atem aus. Tauche rechtzeitig auf.
+
+[Basics_Digging]
+Name=Graben und Abbauen
+Text=Clonks graben sich mit den Händen durch weichen Boden wie Erde und Sand. Dabei kommen auch Gegenstände zum Vorschein, die im Boden stecken.||Für harten Boden wie Fels, Erz oder Gold brauchst du Sprengstoff. Die Brocken, die dabei entstehen, kannst du aufsammeln und verkaufen.
+
+[Basics_Crafting]
+Name=Bauen
+Text=Mit einem Baukasten errichtest du Gebäude: Nimm ihn in die Hand, tippe auf die Handlungsseite und wähle ein Gebäude aus. Bringe dann das Baumaterial zur Baustelle und tippe dort auf die Laufseite, damit dein Clonk weiterbaut.||Das nötige Material steht hier in der Hilfe bei jedem Gebäude. Jede Runde legt selbst fest, welche Gebäude du bauen darfst.
+
+[Basics_Trade]
+Name=Handel
+Text=Ein Gebäude mit deiner Flagge ist deine Heimatbasis. Dort kaufst du Dinge und heuerst neue Clonks an. Gold und andere Fundstücke verkaufst du dort auch.||Gehe hinein und tippe auf die Kacheln unten auf dem Bildschirm, um das Kaufmenü oder das Verkaufsmenü zu öffnen.
+
+[Basics_Energy]
+Name=Energie
+Text=Viele Gebäude brauchen Energie. Windrad, Kraftwerk und andere Gebäude erzeugen sie. Mit einem Leitungsbausatz verbindest du Erzeuger und Verbraucher.||Beim Windrad hängt die Leistung vom Wind ab. Das Kraftwerk verbrennt Kohle, Holz oder Öl.
+
+[Basics_Player]
+Name=Dein Spieler
+Text=Unter 'Spieler' im Startmenü legst du Spieler an und wählst Namen, Farbe und Bild. Mit 'Bild ändern' nimmst du ein Foto von deinem Gerät. Verschiebe es mit einem Finger und vergrößere es mit zwei Fingern.||In Netzwerkspielen sehen die Mitspieler Namen, Farbe und Bild.
+
+[Basics_Crew]
+Name=Mannschaft
+Text=Oft steuerst du mehrere Clonks. Oben rechts steht, wie viele du hast. Tippe darauf, um zum nächsten Clonk zu wechseln.||Clonks sammeln Erfahrung und steigen im Rang auf. Sie bleiben deinem Spieler erhalten und werden mit der Zeit stärker.
+
+[Basics_Combat]
+Name=Kämpfen
+Text=Treffen sich verfeindete Clonks, prügeln sie sich von selbst. Aus der Ferne triffst du mit Feuersteinen, Pfeil und Bogen oder Speeren. Schon ein geworfener Stein tut weh.||Rüstungen und Schilde schützen dich.
+
+[Basics_Fire]
+Name=Feuer und Sprengstoff
+Text=Holz, Öl, Pflanzen und viele Gebäude können brennen. Das Feuer greift auf Dinge in der Nähe über. Wasser löscht es. Ein brennender Clonk springt also am besten ins Wasser.||Feuersteine explodieren beim Aufprall, T-Flints und Bomben nach kurzer Zeit. Halte Abstand!
+
+[Basics_Magic]
+Name=Zaubern
+Text=Zauberclonks wirken Zauber. Tippe auf die Handlungsseite, wenn der Zauberer nichts in der Hand hat, und wähle einen Zauber aus.||Zauber kosten magische Energie. Sie lädt sich zum Beispiel an einem Zauberturm wieder auf.
+
+[Basics_Safety]
+Name=Schutz beim Spielen mit anderen
+Text=Anstößige Wörter im Chat, in Namen und in Spieltiteln erscheinen nur als Sternchen.||Stört dich jemand, kannst du den Spieler blockieren oder melden. Halte dazu im Warteraum den Finger auf seinen Namen. Während des Spiels öffnest du im Menü „Netzwerk“: Neben jedem Namen steht ein Knopf zum Blockieren und einer zum Melden.||Von blockierten Spielern siehst du keine Nachrichten und Spiele mehr, und sie können deinen Spielen nicht beitreten. Unter Einstellungen > Netzwerk gibst du sie wieder frei.||Eine Meldung schickst du als E-Mail an den Herausgeber der App. Ein Spiel in der Liste meldest du mit dem Knopf „Melden“.||Gib keine persönlichen Daten weiter.
+
+[Category_Touch]
+Name=Gesten
+
+[Touch_Walk]
+Name=Laufen
+Text=Lege den Daumen auf die Laufseite und ziehe ihn zur Seite. Der Clonk läuft in diese Richtung, bis du loslässt. Ziehst du in die andere Richtung, kehrt er um.
+
+[Touch_Jump]
+Name=Springen
+Text=Ziehe auf der Laufseite nach oben, um zu springen. Ziehst du schräg nach oben, springt der Clonk in diese Richtung.||Du kannst auch den Knopf mit dem Pfeil auf der Handlungsseite antippen. So läufst du mit dem einen Daumen und springst mit dem anderen. Unter Einstellungen > Touch schaltest du den Knopf ein und aus.
+
+[Touch_Climb]
+Name=Klettern
+Text=Laufe gegen eine steile Wand: Der Clonk hält sich fest. Ziehe nun auf der Laufseite nach oben oder unten, um zu klettern. An Decken hangelt er sich entlang.||Ziehe von der Wand weg, um loszulassen, und an der Decke nach unten.
+
+[Touch_Interact]
+Name=Betreten und Anfassen
+Text=Tippe kurz auf die Laufseite, um mit etwas in der Nähe umzugehen: ein Gebäude betreten und wieder verlassen, eine Lore anfassen und loslassen oder an einer Baustelle weiterbauen.||Eine angefasste Lore schiebst du, indem du auf der Laufseite ziehst.
+
+[Touch_Use]
+Name=Benutzen
+Text=Tippe auf die Handlungsseite, um den Gegenstand in der Hand zu benutzen, zum Beispiel den Baukasten oder ein Brot. Mit leeren Händen fällt der Clonk den Baum, vor dem er steht.||Im Gebäude und an einer Lore legst du durch Tippen etwas hinein oder nimmst etwas heraus.||Welchen Gegenstand er in der Hand hat, wählst du links oben durch Antippen.
+
+[Touch_Dig]
+Name=Graben
+Text=Halte einen Finger auf der Handlungsseite. Der Clonk gräbt dorthin, wo dein Finger liegt, bis du loslässt. Ziehst du den Finger weiter, ändert er die Richtung.
+
+[Touch_Steer]
+Name=Graben lenken
+Text=Halte einen Daumen auf der Handlungsseite, damit der Clonk gräbt. Ziehst du dabei mit dem anderen Daumen auf der Laufseite, gräbt er in diese Richtung. So behältst du die Stelle im Blick, an der er gräbt.
+
+[Touch_Throw]
+Name=Werfen
+Text=Wische schnell über die Handlungsseite. Der Clonk wirft den Gegenstand in seiner Hand in die Richtung, in die du wischst. Wo auf der Handlungsseite du wischst, ist egal.||Wische zügig und lass sofort los. Bleibt der Finger liegen, gräbt der Clonk, statt zu werfen. Beim Klettern und Schwimmen lässt er den Gegenstand nur fallen.
+
+[Touch_Drop]
+Name=Ablegen
+Text=Wische auf der Handlungsseite schnell nach unten. Der Clonk legt den Gegenstand in seiner Hand ab, statt ihn zu werfen.
+
+[Touch_Commands]
+Name=Kacheln am unteren Rand
+Text=Die Kacheln zeigen, was dein Clonk gerade tun kann: ein Gebäude betreten, etwas kaufen, ein Fahrzeug steuern oder zaubern. Tippe auf eine Kachel, um es zu tun. Halte sie gedrückt, um zu lesen, was sie bewirkt.||Das Zusatzmenü des Clonks öffnest du auch, indem du mit zwei Fingern gleichzeitig tippst.
+
+[Touch_Words]
+Name=Tastennamen in Spieltexten
+Text=Manche Texte im Spiel nennen die Tasten der klassischen Steuerung. So machst du es mit den Fingern:||Rauf, Runter, Links, Rechts: auf der Laufseite in diese Richtung ziehen. Bei einem Doppelklick ziehst du zweimal kurz hintereinander.||Werfen: schnell über die Handlungsseite wischen. Im Gebäude und an einem Fahrzeug tippst du stattdessen auf die Handlungsseite.||Graben: einen Finger auf der Handlungsseite halten.||Doppelklick auf Graben: auf die Handlungsseite tippen. Hält dein Clonk ein Fahrzeug fest, tippe auf die passende Kachel am unteren Rand.||Spezial: mit zwei Fingern gleichzeitig tippen.
+
+[Touch_View]
+Name=Ansicht
+Text=Setze zwei Finger gleichzeitig auf. Spreize sie, um näher heranzugehen, und ziehe sie zusammen, um mehr zu sehen. Ziehst du beide in dieselbe Richtung, bewegt sich die Ansicht. Sobald du den Clonk steuerst, folgt sie ihm wieder.
+
+[Touch_Menu]
+Name=Spielermenü
+Text=Tippe mit drei Fingern gleichzeitig irgendwo auf den Bildschirm. Das Spielermenü öffnet sich. Dort speicherst du, änderst Einstellungen und beendest die Runde. Das Menü öffnet sich auch mit dem Knopf oben rechts.
+
+[Category_Animals]
+Name=Bestiarium
+
+[Category_Structures]
+Name=Gebäude
+
+[Category_Vehicles]
+Name=Fahrzeuge
+
+[Category_Weapons]
+Name=Waffen
+
+[Category_Items]
+Name=Gegenstände
+
+[Category_Materials]
+Name=Material
+
+[Category_Food]
+Name=Essen
+
+[Category_Plants]
+Name=Pflanzen
+
+[Category_Magic]
+Name=Zauber
+
+[Category_Rules]
+Name=Ziele und Regeln

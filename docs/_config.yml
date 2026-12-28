@@ -18,6 +18,7 @@ contact:
 # Everything else in docs/ is not part of the website. Add new files and folders here.
 exclude:
   - menu-design.md
+  - releases.md
   - android
   - images
   - ios

@@ -56,6 +56,12 @@ list(APPEND CMAKE_PREFIX_PATH ${EXTRA_DEPS_DIR})
 # Add cmake directory to module path
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
+# Set by android/app/build.gradle.kts. The toolchain looks for libraries only there and in the system.
+if (LC_ANDROID_PREFIX)
+	list(PREPEND CMAKE_PREFIX_PATH "${LC_ANDROID_PREFIX}/${ANDROID_ABI}")
+	list(PREPEND CMAKE_FIND_ROOT_PATH "${LC_ANDROID_PREFIX}/${ANDROID_ABI}")
+endif ()
+
 # Define options
 
 option(DEBUGREC "Write additional debug control to records" OFF)
@@ -79,6 +85,11 @@ else ()
 	set(USE_SDL_MAINLOOP ON)
 endif ()
 # USE_MINIUPNPC
+if (ANDROID OR IOS OR LC_SAILFISH)
+	set(LC_MOBILE ON)
+	# Like OpenClonk Mobile: games over the internet are reached with the netpuncher
+	set(USE_MINIUPNPC OFF)
+endif ()
 option(USE_MINIUPNPC "Use miniupnpc for UPnP support" ON)
 # USE_SYSTEM_SPDLOG
 option(USE_SYSTEM_SPDLOG "Use system spdlog instead of local checkout" OFF)
@@ -105,7 +116,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 		-Werror=type-limits
 	)
 	add_compile_options(-Wno-overloaded-virtual -Wno-unused-parameter -Wno-missing-field-initializers)
-elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+elseif (CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$")
 	add_compile_options(-Wall -Wextra)
 
 	add_compile_options(
@@ -122,6 +133,13 @@ elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 
 	add_compile_options(-Wno-overloaded-virtual -Wno-unused-parameter -Wno-missing-designated-field-initializers -Wno-missing-field-initializers)
 endif ()
+
+# Fused multiply-add rounds differently, so it could desynchronize network games between devices
+add_compile_options(-ffp-contract=off)
+
+# char has no sign on ARM with Linux and Android. The engine and its scripts were written for one that has, and all
+# devices have to calculate the same.
+add_compile_options(-fsigned-char)
 
 # Adds the lines of file LIST_FILE to variable TARGET_LIST
 function(append_filelist TARGET_LIST LIST_FILE)
@@ -156,7 +174,25 @@ append_filelist(CLONK_SOURCES Engine)
 
 set(LICENSES
 	"COPYING@LegacyClonk@ISC"
-	"TRADEMARK@Clonk Trademark")
+	"TRADEMARK@Clonk Trademark"
+	"licenses/clonk_content_license.txt@Game content@CC BY-NC 4.0"
+	"licenses/Inter.txt@Inter@OFL 1.1"
+	"licenses/FreeType.txt@FreeType@FTL"
+	"licenses/fmt.txt@fmt@MIT"
+	"licenses/libjpeg-turbo.txt@libjpeg-turbo@IJG, BSD"
+	"licenses/libpng.txt@libpng@libpng"
+	"licenses/libxmp.txt@libxmp@MIT"
+	"licenses/SDL2.txt@SDL2@zlib"
+	"licenses/SDL2_mixer.txt@SDL2_mixer@zlib"
+	"licenses/spdlog.txt@spdlog@MIT"
+	"licenses/zlib.txt@zlib@zlib")
+
+# The app for iPhone and iPad does without them
+if (NOT LC_PLATFORM_IOS AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+	list(APPEND LICENSES
+		"licenses/curl.txt@curl@curl"
+		"licenses/OpenSSL.txt@OpenSSL@Apache 2.0")
+endif ()
 
 include(deps/licenses.cmake OPTIONAL)
 
@@ -209,11 +245,37 @@ endif ()
 if (USE_CONSOLE)
 	add_executable(clonk ${CLONK_SOURCES})
 	target_compile_definitions(clonk PRIVATE USE_CONSOLE=1)
+elseif (ANDROID)
+	# SDLActivity loads libmain.so
+	add_library(clonk SHARED ${CLONK_SOURCES})
+	set_target_properties(clonk PROPERTIES OUTPUT_NAME main)
 else ()
 	add_executable(clonk ${CLONK_SOURCES})
 endif ()
 target_link_libraries(clonk standard)
 target_compile_definitions(clonk PRIVATE C4ENGINE)
+
+# The app runs on phones and tablets only. Builds on a computer are for tests; they show the
+# menus of Android, or with LC_PREVIEW_IOS those of iPhone and iPad.
+option(LC_PREVIEW_IOS "Show the menus of iPhone and iPad in a test build on a computer" OFF)
+if (ANDROID)
+	set(LC_PLATFORM ANDROID)
+elseif (IOS)
+	set(LC_PLATFORM IOS)
+elseif (LC_SAILFISH)
+	set(LC_PLATFORM SAILFISH)
+endif ()
+file(STRINGS AppVersion.txt LC_APP_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS AppVersion.txt)
+target_compile_definitions(clonk PRIVATE
+	LC_PLATFORM_MOBILE
+	C4RELEASE="${LC_APP_VERSION}"
+	$<$<BOOL:${LC_PLATFORM}>:LC_PLATFORM_${LC_PLATFORM}>
+	$<$<BOOL:${LC_PREVIEW_IOS}>:LC_PREVIEW_IOS>)
+
+if (IOS)
+	include(cmake/AppIOS.cmake)
+endif ()
 
 set(RES_STR_TABLE_INPUT "${CMAKE_SOURCE_DIR}/src/C4ResStrTable.txt")
 set(RES_STR_TABLE_OUTPUT_CPP "${CMAKE_BINARY_DIR}/generated/C4ResStrTableGenerated.cpp")
@@ -230,17 +292,24 @@ target_sources(clonk PUBLIC ${RES_STR_TABLE_OUTPUT_CPP} ${RES_STR_TABLE_OUTPUT_H
 
 # Add c4group target
 
-append_filelist(C4GROUP_SOURCES C4Group)
+if (NOT LC_MOBILE)
+	append_filelist(C4GROUP_SOURCES C4Group)
 
-add_executable(c4group ${C4GROUP_SOURCES})
-target_link_libraries(c4group standard)
-target_compile_definitions(c4group PRIVATE USE_CONSOLE)
+	add_executable(c4group ${C4GROUP_SOURCES})
+	target_link_libraries(c4group standard)
+	target_compile_definitions(c4group PRIVATE USE_CONSOLE)
+endif ()
 
 # Add libstandard target
 
 append_filelist(LIBSTANDARD_SOURCES Std)
 
-list(APPEND LIBSTANDARD_SOURCES src/StdSha1OpenSSL.cpp)
+if (APPLE)
+	# Use the system's CommonCrypto, so that the app contains no encryption of its own
+	list(APPEND LIBSTANDARD_SOURCES src/StdSha1CommonCrypto.cpp)
+else ()
+	list(APPEND LIBSTANDARD_SOURCES src/StdSha1OpenSSL.cpp)
+endif ()
 
 add_library(standard STATIC ${LIBSTANDARD_SOURCES})
 target_compile_definitions(standard PRIVATE C4ENGINE)
@@ -259,11 +328,13 @@ else ()
 endif ()
 
 # Link OpenSSL crypto library
-find_package(OpenSSL)
-if (NOT TARGET OpenSSL::Crypto)
-	message(FATAL_ERROR "Cannot find OpenSSL crypto library")
+if (NOT APPLE)
+	find_package(OpenSSL)
+	if (NOT TARGET OpenSSL::Crypto)
+		message(FATAL_ERROR "Cannot find OpenSSL crypto library")
+	endif ()
+	target_link_libraries(standard OpenSSL::Crypto)
 endif ()
-target_link_libraries(standard OpenSSL::Crypto)
 
 # Link libraries
 
@@ -288,28 +359,54 @@ if (NOT USE_CONSOLE)
 	set(HAVE_FREETYPE 1)
 endif ()
 
-# Link iconv
-find_package(Iconv REQUIRED)
-target_link_libraries(clonk Iconv::Iconv)
+# Link iconv (Android and Sailfish OS use StdIconv)
+if (NOT ANDROID AND NOT LC_SAILFISH)
+	find_package(Iconv REQUIRED)
+	target_link_libraries(clonk Iconv::Iconv)
+endif ()
 set(HAVE_ICONV 1)
 
 # Link libjpeg
 find_package(JPEG REQUIRED)
 target_link_libraries(clonk JPEG::JPEG)
 
-# Link OpenGL and GLEW
+# Link OpenGL ES
 if (NOT USE_CONSOLE)
-	find_package(OpenGL REQUIRED)
-	if (NOT TARGET OpenGL::GLU)
-		message(FATAL_ERROR "Cannot find GLU library")
+	if (CMAKE_SYSTEM_NAME STREQUAL "iOS")
+		target_link_libraries(clonk "-framework OpenGLES")
+	else ()
+		find_library(GLES_LIBRARY NAMES GLESv3 GLESv2 REQUIRED)
+		target_link_libraries(clonk ${GLES_LIBRARY})
 	endif ()
-	find_package(GLEW REQUIRED)
-	target_link_libraries(clonk OpenGL::GL OpenGL::GLU GLEW::GLEW)
 endif ()
 
 # Link libpng
 find_package(PNG REQUIRED)
 target_link_libraries(clonk PNG::PNG)
+
+# Link the libraries of the home screen of Sailfish OS, see src/C4Sailfish.cpp
+if (LC_SAILFISH)
+	enable_language(C)
+	find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+	find_library(WAYLAND_CLIENT_LIBRARY wayland-client REQUIRED)
+	find_path(WAYLAND_CLIENT_INCLUDE_DIR wayland-client.h REQUIRED)
+	find_path(DBUS_INCLUDE_DIR dbus/dbus.h PATH_SUFFIXES dbus-1.0 REQUIRED)
+	find_path(DBUS_ARCH_INCLUDE_DIR dbus/dbus-arch-deps.h HINTS ${DBUS_INCLUDE_DIR} ${DBUS_INCLUDE_DIR}/..
+		PATH_SUFFIXES dbus-1.0/include lib/dbus-1.0/include PATHS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE} REQUIRED)
+
+	set(PROTOCOL "${CMAKE_SOURCE_DIR}/src/wayland-surface-extension.xml")
+	set(PROTOCOL_HEADER "${CMAKE_BINARY_DIR}/generated/wayland-surface-extension-client-protocol.h")
+	set(PROTOCOL_CODE "${CMAKE_BINARY_DIR}/generated/wayland-surface-extension-protocol.c")
+	add_custom_command(OUTPUT "${PROTOCOL_HEADER}" "${PROTOCOL_CODE}"
+		COMMAND "${WAYLAND_SCANNER}" client-header "${PROTOCOL}" "${PROTOCOL_HEADER}"
+		COMMAND "${WAYLAND_SCANNER}" private-code "${PROTOCOL}" "${PROTOCOL_CODE}"
+		DEPENDS "${PROTOCOL}" VERBATIM)
+	set_source_files_properties("${PROTOCOL_CODE}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+	target_sources(clonk PRIVATE src/C4Sailfish.cpp src/C4Sailfish.h "${PROTOCOL_HEADER}" "${PROTOCOL_CODE}")
+	target_include_directories(clonk SYSTEM PRIVATE "${CMAKE_BINARY_DIR}/generated"
+		${WAYLAND_CLIENT_INCLUDE_DIR} ${DBUS_INCLUDE_DIR} ${DBUS_ARCH_INCLUDE_DIR})
+	target_link_libraries(clonk ${WAYLAND_CLIENT_LIBRARY} ${CMAKE_DL_LIBS})
+endif ()
 
 # Link SDL2
 if (USE_SDL_MAINLOOP OR USE_SDL_MIXER)
@@ -317,13 +414,18 @@ if (USE_SDL_MAINLOOP OR USE_SDL_MIXER)
 	if (SDL2_FOUND AND USE_SDL_MAINLOOP)
 		set(USE_SDL_FOR_GAMEPAD ON)
 	endif ()
-	target_link_libraries(clonk SDL2::SDL2)
+	# (The iOS app contains the static library)
+	target_link_libraries(clonk $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>)
+endif ()
+
+if (IOS)
+	target_link_libraries(clonk SDL2::SDL2main)
 endif ()
 
 # Link SDL2_mixer
 if (USE_SDL_MIXER)
 	find_package(SDL2_mixer REQUIRED)
-	target_link_libraries(clonk SDL2_mixer::SDL2_mixer)
+	target_link_libraries(clonk $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>)
 endif ()
 
 # Link spdlog
@@ -463,6 +565,9 @@ endfunction()
 
 if (USE_PCH)
 	foreach(TARGET c4group clonk standard)
+		if (NOT TARGET ${TARGET})
+			continue()
+		endif ()
 		set_up_pch(${TARGET})
 	endforeach()
 endif ()

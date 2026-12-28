@@ -40,6 +40,9 @@ const int C4NetTimer = 500, // ms
 // client count
 const int C4NetMaxClients = 256;
 
+// how many packets may be wrapped into each other
+const int C4NetMaxPacketNesting = 8;
+
 class C4Network2IO
 	: protected C4InteractiveThread::Callback,
 	protected C4NetIO::CBClass,
@@ -65,6 +68,7 @@ protected:
 	// local client core
 	C4ClientCore LCCore;
 	CStdCSec LCCoreCSec;
+	std::string installID; // sent to peers, see C4Moderation
 
 	// connection list
 	C4Network2IOConnection *pConnList;
@@ -87,6 +91,9 @@ protected:
 
 	// make sure only one connection is established?
 	bool fExclusiveConn;
+
+	// release network events without handling them? (while clearing)
+	bool discardEvents{false};
 
 	// timer & ping
 	unsigned long iLastExecute, iLastPing;
@@ -236,7 +243,8 @@ protected:
 	uint32_t iID, iRemoteID; // connection ID for this and the remote client
 	bool fAutoAccept; // auto accepted by thread?
 	bool fBroadcastTarget; // broadcast target?
-	time_t iTimestamp; // timestamp of last status change
+	std::atomic<time_t> iTimestamp; // timestamp of last status change
+	std::atomic_int iMainThreadPackets{0}; // packets that wait for the main thread
 	int iPingTime; // ping
 	unsigned long iLastPing; // if > iLastPong, it's the first ping that hasn't been answered yet
 	unsigned long iLastPong; // last pong received
@@ -352,19 +360,21 @@ class C4PacketConn : public C4PacketBase
 {
 public:
 	C4PacketConn();
-	C4PacketConn(const class C4ClientCore &nCCore, uint32_t iConnID, const char *szPassword = nullptr);
+	C4PacketConn(const class C4ClientCore &nCCore, uint32_t iConnID, const char *szPassword = nullptr, const std::string &installID = {});
 
 protected:
 	int32_t iVer;
 	uint32_t iConnID;
 	C4ClientCore CCore;
 	StdStrBuf Password;
+	std::string InstallID; // see C4Moderation; empty if the peer has an older engine
 
 public:
 	int32_t getVer()               const { return iVer; }
 	uint32_t getConnID()           const { return iConnID; }
 	const C4ClientCore &getCCore() const { return CCore; }
 	const char *getPassword()      const { return Password.getData(); }
+	const std::string &getInstallID() const { return InstallID; }
 
 	virtual void CompileFunc(StdCompiler *pComp) override;
 };

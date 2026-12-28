@@ -136,6 +136,7 @@ protected:
 	virtual bool IsMultiSelection() const { return false; } // if true, files are checked/unchecked using checkboxes
 	virtual bool IsItemGrayed(const char *szFilename) const { return false; }
 	virtual void UpdateSelection();
+	virtual void SortFiles(std::vector<std::string> &files) {} // may also remove some
 	virtual bool HasNoneItem() const { return false; } // if true, an empty item can be selected
 	virtual bool HasPreviewArea() const { return true; }
 	virtual bool HasExtraOptions() const { return false; }
@@ -152,6 +153,7 @@ protected:
 	void AddLocation(const char *szName, const char *szPath); // add location to be shown in dropdown list
 	void AddCheckedLocation(const char *szName, const char *szPath); // add location to be shown in dropdown list, only if path exists and isn't added yet
 	int32_t GetCurrentLocationIndex() const;
+	int32_t GetLocationCount() const { return iLocationCount; }
 	void SetCurrentLocation(int32_t idx, bool fRefresh);
 
 	virtual ListItem *CreateListItem(const char *szFilename);
@@ -209,9 +211,7 @@ private:
 	{
 	private:
 		bool fError; // loading error
-		bool fLoaded; // image loaded but not yet scaled
 		C4FacetExSurface fctImage; // portrait, if loaded
-		C4FacetExSurface fctLoadedImage; // image as loaded by background thread. Must be scaled by main thread
 		StdStrBuf sFilenameLabelText;
 
 	protected:
@@ -223,33 +223,28 @@ private:
 		void Load();
 	};
 
-	// portrait loader thread
+	// loads one picture after the other
 	class ImageLoader
 	{
 	private:
-		std::list<ListItem *> LoadItems; // items to be loaded by this thread
+		std::list<ListItem *> LoadItems;
 
 	public:
-		void ClearLoadItems(); // stops thread
-		void AddLoadItem(ListItem *pItem); // not to be called when thread is running!
+		void ClearLoadItems();
+		void AddLoadItem(ListItem *pItem);
 
 	public:
 		virtual void Execute();
 	};
 
 private:
-	C4GUI::CheckBox *pCheckSetPicture, *pCheckSetBigIcon;
-	bool fDefSetPicture, fDefSetBigIcon;
-
 	ImageLoader ImageLoader;
 
 protected:
 	void OnClosed(bool fOK) override;
+	void SortFiles(std::vector<std::string> &files) override;
 	virtual const char *GetFileMask() const override { return C4CFN_ImageFiles; }
-	virtual bool HasNoneItem() const override { return true; } // if true, a special <none> item can be selected
 	virtual bool HasPreviewArea() const override { return false; } // no preview area. Preview images directly
-	virtual bool HasExtraOptions() const override { return true; }
-	virtual void AddExtraOptions(const C4Rect &rcOptionsRect) override;
 	virtual int32_t GetFileSelColWidth() const override { return ImagePreviewSize; } // width of each file selection element
 
 	virtual C4FileSelDlg::ListItem *CreateListItem(const char *szFilename) override;
@@ -258,10 +253,7 @@ protected:
 	virtual void OnIdle() override;
 
 public:
-	C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback, bool fSetPicture, bool fSetBigIcon);
+	C4PortraitSelDlg(C4FileSel_BaseCB *pSelCallback);
 
-	bool IsSetPicture() const { return pCheckSetPicture ? pCheckSetPicture->GetChecked() : fDefSetPicture; }
-	bool IsSetBigIcon() const { return pCheckSetBigIcon ? pCheckSetBigIcon->GetChecked() : fDefSetBigIcon; }
-
-	static bool SelectPortrait(C4GUI::Screen *pOnScreen, std::string &selection, bool *pfSetPicture, bool *pfSetBigIcon);
+	static bool SelectPortrait(C4GUI::Screen *pOnScreen, std::string &selection);
 };

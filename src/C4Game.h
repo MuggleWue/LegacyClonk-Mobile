@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "C4PerformanceMonitor.h"
 #include <C4Def.h>
 #include <C4Texture.h>
 #include <C4RankSystem.h>
@@ -86,6 +87,7 @@ public:
 	C4TextureMap TextureMap;
 	C4RankSystem Rank;
 	C4GraphicsSystem GraphicsSystem;
+	C4PerformanceMonitor PerformanceMonitor;
 	C4MessageInput MessageInput;
 	C4GraphicsResource GraphicsResource;
 	C4Network2 Network;

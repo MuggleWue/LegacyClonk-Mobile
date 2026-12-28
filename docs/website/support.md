@@ -28,7 +28,13 @@ Bei einem Fehler helfen mir diese Angaben:
 
 ### Jemand beleidigt mich oder nutzt einen anstößigen Namen. Was kann ich tun?
 
-Verlasse das Spiel und schreib mir an die oben genannte Adresse, was passiert ist. Ein Bildschirmfoto hilft mir dabei.
+Du kannst Spieler blockieren und melden:
+
+- Im Warteraum hältst du den Finger auf den Namen und wählst Blockieren oder Melden.
+- Während des Spiels öffnest du die Netzwerkübersicht. Neben jedem Namen steht ein Knopf für beides.
+- Ein Spiel in der Liste wählst du aus und tippst dann auf Melden.
+
+Blockierte Spieler gibst du unter Optionen > Netzwerk wieder frei. Du kannst mir auch direkt an die oben genannte Adresse schreiben.
 
 ### Wie lösche ich meine Daten?
 

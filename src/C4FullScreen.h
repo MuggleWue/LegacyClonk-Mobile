@@ -33,7 +33,15 @@ public:
 	~C4FullScreen();
 	void Execute();
 	bool ViewportCheck();
-	void Sec1Timer() override { Game.Sec1Timer(); Application.DoSec1Timers(); }
+	void Sec1Timer() override
+	{
+		Game.Sec1Timer();
+		Application.DoSec1Timers();
+#ifdef LC_PLATFORM_IOS
+		// SDL does not tell when the system changes the borders of the safe area
+		UpdateResolution();
+#endif
+	}
 	bool ShowAbortDlg(); // show game abort dialog (Escape pressed)
 	bool ActivateMenuMain();
 	void CloseMenu();
@@ -44,6 +52,7 @@ public:
 	bool Init(CStdApp *app);
 #if   USE_SDL_MAINLOOP
 	virtual void HandleMessage(SDL_Event &e) override;
+	void UpdateResolution(); // asks for the size of the display
 #endif
 
 private:

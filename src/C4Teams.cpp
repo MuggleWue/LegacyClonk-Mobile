@@ -141,7 +141,11 @@ void C4Team::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(mkStringAdaptMA(Name), "Name",          ""));
 	pComp->Value(mkNamingAdapt(iPlrStartIndex,        "PlrStartIndex", 0));
 	pComp->Value(mkNamingAdapt(iPlayerCount,          "PlayerCount",   0));
-	if (pComp->isCompiler()) { delete[] piPlayers; piPlayers = new int32_t[iPlayerCapacity = iPlayerCount]{}; }
+	if (pComp->isCompiler())
+	{
+		pComp->CheckCount(iPlayerCount);
+		delete[] piPlayers; piPlayers = new int32_t[iPlayerCapacity = iPlayerCount]{};
+	}
 	pComp->Value(mkNamingAdapt(mkArrayAdaptS(piPlayers, iPlayerCount, -1), "Players"));
 	pComp->Value(mkNamingAdapt(dwClr,                 "Color",         0u));
 	pComp->Value(mkNamingAdapt(sIconSpec,             "IconSpec",      StdStrBuf()));
@@ -582,7 +586,9 @@ void C4TeamList::CompileFunc(StdCompiler *pComp)
 	if (pComp->isCompiler())
 	{
 		while (iOldTeamCount--) delete ppList[iOldTeamCount];
-		delete[] ppList;
+		delete[] ppList; ppList = nullptr;
+		iTeamCapacity = 0;
+		pComp->CheckCount(iTeamCount);
 		if ((iTeamCapacity = iTeamCount))
 		{
 			ppList = new C4Team *[iTeamCapacity]{};

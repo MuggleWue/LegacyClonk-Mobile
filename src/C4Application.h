@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include "C4Mobile.h"
+
 #include "C4Application.h"
 #include <C4AudioSystem.h>
 #include <C4Config.h>
@@ -89,6 +91,7 @@ public:
 	bool UseStartupDialog;
 	// Flag for restarting the engine at the end
 	bool restartAtEnd;
+	bool layoutChanged{false}; // the screens still have the layout for the former size of the display
 	// main System.c4g in working folder
 	C4Group SystemGroup;
 	std::optional<C4ResStrTable> ResStrTable;
@@ -108,7 +111,7 @@ public:
 	class CStdDDraw *DDraw;
 	virtual int32_t &ScreenWidth() override { return Config.Graphics.ResX; }
 	virtual int32_t &ScreenHeight() override { return Config.Graphics.ResY; }
-	virtual float GetScale() override { return Config.Graphics.Scale / 100.0f; }
+	virtual float GetScale() override { return C4Mobile::GetDisplayScale() * Config.Graphics.Scale / 100.0f; } // pixels per logical unit
 	void Clear() override;
 	void Execute() override;
 	// System.c4g helper funcs
@@ -116,6 +119,7 @@ public:
 	void DoSec1Timers();
 	void SetGameTickDelay(int iDelay);
 	bool SetResolution(int32_t iNewResX, int32_t iNewResY);
+	void UpdateLayout(); // builds the current screen again after the size of the display has changed
 	bool SetGameFont(const char *szFontFace, int32_t iFontSize);
 
 protected:

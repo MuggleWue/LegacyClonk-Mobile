@@ -29,6 +29,8 @@
 #include <compare>
 #include <utility>
 
+#include "C4StartupRail.h"
+
 namespace C4GUI
 {
 
@@ -37,7 +39,7 @@ namespace C4GUI
 void Label::DrawElement(C4FacetEx &cgo)
 {
 	// print out
-	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, dwFgClr, iAlign, fMarkup);
+	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX, rcBounds.y + cgo.TargetY, MenuDesign::TextColor(dwFgClr), iAlign, fMarkup);
 	if (sHyperlink.getData())
 	{
 		int32_t iLinkWdt = 10, iLinkHgt = 10;
@@ -47,7 +49,7 @@ void Label::DrawElement(C4FacetEx &cgo)
 			static_cast<float>(rcBounds.y + iLinkHgt - 2 + cgo.TargetY),
 			static_cast<float>(rcBounds.x + iLinkWdt + cgo.TargetX),
 			static_cast<float>(rcBounds.y + iLinkHgt - 2 + cgo.TargetY),
-			C4GUI_HyperlinkFontClr & 0xffffff
+			MenuDesign::ToDrawColor(MenuDesign::Accent)
 		);
 	}
 }
@@ -56,7 +58,7 @@ Label::Label(std::string_view lblText, int32_t iX0, int32_t iTop, int32_t iAlign
 	: Element(), dwFgClr(dwFClr), x0(iX0), iAlign(iAlign), pFont(pFont), cHotkey(0), fAutosize(true), fMarkup(fMarkup), pClickFocusControl(nullptr)
 {
 	// make color readable
-	if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwFgClr);
+	if (fMakeReadableOnBlack) dwFgClr = GetReadableTextColor(dwFgClr);
 	// default font
 	if (!this->pFont) this->pFont = &GetRes()->TextFont;
 	// set top
@@ -69,7 +71,7 @@ Label::Label(std::string_view lblText, const C4Rect &rcBounds, int32_t iAlign, u
 	: Element(), dwFgClr(dwFClr), iAlign(iAlign), pFont(pFont), cHotkey(0), fAutosize(fAutosize), fMarkup(fMarkup), pClickFocusControl(nullptr)
 {
 	// make color readable
-	if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwFgClr);
+	if (fMakeReadableOnBlack) dwFgClr = GetReadableTextColor(dwFgClr);
 	this->rcBounds = rcBounds;
 	// default font
 	if (!this->pFont) this->pFont = &GetRes()->TextFont;
@@ -170,8 +172,11 @@ void Label::SetHyperlink(const char *szURL)
 
 void WoodenLabel::DrawElement(C4FacetEx &cgo)
 {
-	// draw wood
-	DrawBar(cgo, GetRes()->barCaption);
+	// headings outside of a title bar have a line below them
+	if (underlined && (!pParent || pParent != GetDlg() || rcBounds.y >= 0))
+	{
+		MenuDesign::DrawBox(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + rcBounds.Hgt - 1 + cgo.TargetY, rcBounds.Wdt, 1, 0x40ffffff);
+	}
 	// draw symbol
 	if (fctIcon.Surface)
 	{
@@ -180,7 +185,7 @@ void WoodenLabel::DrawElement(C4FacetEx &cgo)
 	}
 	// calculations for automatic scrolling
 	int32_t iXOff = 0;
-	if (iAlign == ALeft) iXOff += 5;
+	if (iAlign == ALeft) iXOff += 10;
 	if (tAutoScrollDelay)
 	{
 		time_t tNow = timeGetTime();
@@ -207,7 +212,7 @@ void WoodenLabel::DrawElement(C4FacetEx &cgo)
 	int ClipX1, ClipY1, ClipX2, ClipY2;
 	lpDDraw->GetPrimaryClipper(ClipX1, ClipY1, ClipX2, ClipY2);
 	lpDDraw->SetPrimaryClipper(rcBounds.x + GetLeftIndent() + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.x + rcBounds.Wdt - GetRightIndent() + cgo.TargetX, rcBounds.y + rcBounds.Hgt + cgo.TargetY);
-	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt - pFont->GetLineHeight()) / 2 - 1, dwFgClr, iAlign);
+	lpDDraw->TextOut(sText.getData(), *pFont, 1.0f, cgo.Surface, x0 + cgo.TargetX + iXOff, rcBounds.y + cgo.TargetY + (rcBounds.Hgt - pFont->GetLineHeight()) / 2 - 1, MenuDesign::TextColor(dwFgClr), iAlign);
 	lpDDraw->SetPrimaryClipper(ClipX1, ClipY1, ClipX2, ClipY2);
 }
 
@@ -259,7 +264,7 @@ void MultilineLabel::DrawElement(C4FacetEx &cgo)
 		if (iY >= iClipY - iFontLineHeight)
 		{
 			// draw line
-			lpDDraw->TextOut(szLine, *pLineFont, 1.0f, cgo.Surface, rcBounds.x + cgo.TargetX, iY, dwLineClr, ALeft, fMarkup);
+			lpDDraw->TextOut(szLine, *pLineFont, 1.0f, cgo.Surface, rcBounds.x + cgo.TargetX, iY, MenuDesign::TextColor(dwLineClr), ALeft, fMarkup);
 		}
 		// advance line
 		iY += iFontLineHeight;
@@ -296,7 +301,7 @@ void MultilineLabel::UpdateHeight()
 void MultilineLabel::AddLine(const char *szLine, CStdFont *pFont, uint32_t dwClr, bool fDoUpdate, bool fMakeReadableOnBlack, CStdFont *pCaptionFont)
 {
 	// make color readable
-	if (fMakeReadableOnBlack) MakeColorReadableOnBlack(dwClr);
+	if (fMakeReadableOnBlack) dwClr = GetReadableTextColor(dwClr);
 	// forward to line buffer
 	if (szLine) Lines.AppendLines(szLine, pFont, dwClr, pCaptionFont);
 	// adjust height
@@ -315,11 +320,7 @@ void MultilineLabel::Clear(bool fDoUpdate)
 
 void HorizontalLine::DrawElement(C4FacetEx &cgo)
 {
-	// draw horizontal line
-	int32_t iX1 = rcBounds.x + cgo.TargetX, iX2 = iX1 + rcBounds.Wdt,
-		iY = rcBounds.y + cgo.TargetY;
-	lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(iX1 + 1), static_cast<float>(iY + 1), static_cast<float>(iX2 - 1), static_cast<float>(iY + 1), dwShadowClr);
-	lpDDraw->DrawLineDw(cgo.Surface, static_cast<float>(iX1), static_cast<float>(iY), static_cast<float>(iX2 - 2), static_cast<float>(iY), dwClr);
+	MenuDesign::DrawBox(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, 1, 0x40ffffff);
 }
 
 // ProgressBar
@@ -329,14 +330,12 @@ void ProgressBar::DrawElement(C4FacetEx &cgo)
 	// do not draw in negative progress
 	if (iProgress < 0) return;
 	CStdFont &rFont = GetRes()->TextFont;
-	// draw border
-	Draw3DFrame(cgo);
-	// calc progress width
-	int32_t iProgressWdt = (rcBounds.Wdt - 4) * iProgress / iMax;
-	// draw progress
-	GetRes()->fctProgressBar.DrawX(cgo.Surface, cgo.TargetX + rcBounds.x + 2, cgo.TargetY + rcBounds.y + 2, iProgressWdt, rcBounds.Hgt - 2);
+	const float x = cgo.TargetX + rcBounds.x, y = cgo.TargetY + rcBounds.y, hgt = rcBounds.Hgt;
+	const float progressWdt = static_cast<float>(rcBounds.Wdt) * std::min(iProgress, iMax) / std::max<int32_t>(iMax, 1);
+	MenuDesign::DrawInset(cgo.Surface, x, y, rcBounds.Wdt, hgt, MenuDesign::ButtonSecondary, MenuDesign::Stroke, hgt / 2);
+	if (progressWdt >= hgt) MenuDesign::DrawInset(cgo.Surface, x, y, progressWdt, hgt, 0xc03d7de0, 0, hgt / 2);
 	// print out progress text
-	lpDDraw->TextOut((std::to_string(100 * iProgress / iMax) + "%").c_str(), rFont, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.GetMiddleX(), rcBounds.y + cgo.TargetY + (rcBounds.Hgt - rFont.GetLineHeight()) / 2 - 1, C4GUI_ProgressBarFontClr, ACenter);
+	lpDDraw->TextOut((std::to_string(100 * iProgress / iMax) + "%").c_str(), rFont, 1.0f, cgo.Surface, cgo.TargetX + rcBounds.GetMiddleX(), rcBounds.y + cgo.TargetY + (rcBounds.Hgt - rFont.GetLineHeight()) / 2 - 1, MenuDesign::TextPrimary, ACenter);
 }
 
 // Picture
@@ -424,138 +423,18 @@ OverlayPicture::OverlayPicture(const C4Rect &rcBounds, bool fAspect, const Overl
 
 void OverlayPicture::DrawElement(C4FacetEx &cgo)
 {
-	const auto targetWidth = rcBounds.Wdt;
-	const auto targetHeight = rcBounds.Hgt;
-
-	const auto innerTargetWidth = targetWidth - 2 * iBorderSize;
-	const auto innerTargetHeight = targetHeight - 2 * iBorderSize;
-
-	std::int32_t drawWidth{targetWidth};
-	std::int32_t drawHeight{targetHeight};
-
-	C4FacetEx overlayCgo = cgo;
-
-	//    w1 : h1 <=> w2 : h2
-	// => w1 * h2 <=> w2 * h1
-	const auto aspectRatioRelation = Facet.Wdt * innerTargetHeight <=> innerTargetWidth * Facet.Hgt;
-	if (!fAspect || std::is_eq(aspectRatioRelation))
+	if (!Facet.Surface || !Facet.Wdt || !Facet.Hgt) return;
+	float wdt = rcBounds.Wdt, hgt = rcBounds.Hgt;
+	if (fAspect)
 	{
-		// draw outer image
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = rcBounds.Hgt;
+		const float zoom = std::min(wdt / Facet.Wdt, hgt / Facet.Hgt);
+		wdt = Facet.Wdt * zoom;
+		hgt = Facet.Hgt * zoom;
 	}
-	else if (std::is_gt(aspectRatioRelation)) // Scale height
-	{
-		drawHeight = Facet.Hgt * innerTargetWidth / Facet.Wdt + 2 * iBorderSize;
-		const auto drawOffsetY = (targetHeight - drawHeight) / 2;
-
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y + drawOffsetY;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = drawHeight;
-	}
-	else if (std::is_lt(aspectRatioRelation)) // Scale width
-	{
-		drawWidth = Facet.Wdt * innerTargetHeight / Facet.Hgt + 2 * iBorderSize;
-		const auto drawOffsetX = (targetWidth - drawWidth) / 2;
-
-		overlayCgo.X = rcBounds.x + drawOffsetX;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = drawWidth;
-		overlayCgo.Hgt = rcBounds.Hgt;
-	}
-	else
-	{
-		assert(!"Aspect ratio comparison logic failed");
-	}
-
-	const auto minUnscaledOverlayWdt = OverlayImage.Top.fctBegin.Wdt + OverlayImage.Top.fctEnd.Wdt;
-	const auto minUnscaledOverlayHgt = OverlayImage.Top.fctBegin.Hgt + OverlayImage.Bottom.fctBegin.Hgt;
-	const auto [overlayScaleNumerator, overlayScaleDenominator] = [minUnscaledOverlayWdt, minUnscaledOverlayHgt, &overlayCgo]
-	{
-		const auto hgtScaleDenominator = std::max(minUnscaledOverlayHgt, overlayCgo.Hgt);
-		const auto wdtScaleDenominator = std::max(minUnscaledOverlayWdt, overlayCgo.Wdt);
-
-		//    w1 : h1 <=> w2 : h2
-		// => w1 * h2 <=> w2 * h1
-		if (wdtScaleDenominator * overlayCgo.Hgt < hgtScaleDenominator * overlayCgo.Wdt)
-		{
-			return std::pair{overlayCgo.Hgt, hgtScaleDenominator};
-		}
-		else
-		{
-			return std::pair{overlayCgo.Wdt, wdtScaleDenominator};
-		}
-	}();
-	const auto scaleOverlay = [overlayScaleNumerator, overlayScaleDenominator](std::int32_t value, bool ceil = false)
-	{
-		return (value * overlayScaleNumerator + ceil * (overlayScaleDenominator - 1)) / overlayScaleDenominator;
-	};
-
-	const auto scaledBorderSize = scaleOverlay(iBorderSize, true);
-
-	// draw inner image
-	C4Facet innerCgo{cgo};
-	innerCgo.X = overlayCgo.X + cgo.TargetX + scaledBorderSize;
-	innerCgo.Y = overlayCgo.Y + cgo.TargetY + scaledBorderSize;
-	innerCgo.Wdt = overlayCgo.Wdt - 2 * scaledBorderSize;
-	innerCgo.Hgt = overlayCgo.Hgt - 2 * scaledBorderSize;
-	Facet.Draw(innerCgo, true);
-
-
-	if (!fAspect || std::is_eq(aspectRatioRelation))
-	{
-		// draw outer image
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = rcBounds.Hgt;
-	}
-	else if (std::is_gt(aspectRatioRelation))	 // Scale height
-	{
-		drawHeight = innerCgo.Wdt * Facet.Hgt / Facet.Wdt + 2 * scaledBorderSize;
-		const auto drawOffsetY = (targetHeight - drawHeight) / 2;
-
-		overlayCgo.X = rcBounds.x;
-		overlayCgo.Y = rcBounds.y + drawOffsetY;
-		overlayCgo.Wdt = rcBounds.Wdt;
-		overlayCgo.Hgt = drawHeight;
-	}
-	else if (std::is_lt(aspectRatioRelation)) //  Scale width
-	{
-		drawWidth = innerCgo.Hgt * Facet.Wdt / Facet.Hgt + 2 * scaledBorderSize;
-		const auto drawOffsetX = (targetWidth - drawWidth) / 2;
-
-		overlayCgo.X = rcBounds.x + drawOffsetX;
-		overlayCgo.Y = rcBounds.y;
-		overlayCgo.Wdt = drawWidth;
-		overlayCgo.Hgt = rcBounds.Hgt;
-	}
-
-	C4FacetEx topBarCgo{overlayCgo};
-	topBarCgo.Hgt = scaleOverlay(OverlayImage.Top.fctBegin.Hgt);
-
-	C4FacetEx bottomBarCgo{overlayCgo};
-	bottomBarCgo.Hgt = scaleOverlay(OverlayImage.Bottom.fctBegin.Hgt);
-	bottomBarCgo.Y += overlayCgo.Hgt - bottomBarCgo.Hgt;
-
-	C4FacetEx leftBarCgo{overlayCgo};
-	leftBarCgo.Wdt = scaleOverlay(OverlayImage.LeftTile.Wdt);
-	leftBarCgo.Y += topBarCgo.Hgt;
-	leftBarCgo.Hgt = overlayCgo.Hgt - topBarCgo.Hgt - bottomBarCgo.Hgt;
-
-	C4FacetEx rightBarCgo{overlayCgo};
-	rightBarCgo.Wdt = scaleOverlay(OverlayImage.RightTile.Wdt);
-	rightBarCgo.X += overlayCgo.Wdt - rightBarCgo.Wdt;
-	rightBarCgo.Y += topBarCgo.Hgt;
-	rightBarCgo.Hgt = overlayCgo.Hgt - topBarCgo.Hgt - bottomBarCgo.Hgt;
-
-	OverlayImage.Top.Draw(topBarCgo);
-	OverlayImage.Bottom.Draw(bottomBarCgo);
-	OverlayImage.LeftTile.DrawVTile(leftBarCgo);
-	OverlayImage.RightTile.DrawVTile(rightBarCgo);
+	const int32_t x = cgo.TargetX + rcBounds.x + static_cast<int32_t>(rcBounds.Wdt - wdt) / 2, y = cgo.TargetY + rcBounds.y + static_cast<int32_t>(rcBounds.Hgt - hgt) / 2;
+	C4Facet inner{cgo.Surface, x, y, static_cast<int32_t>(wdt), static_cast<int32_t>(hgt)};
+	Facet.Draw(inner, true);
+	MenuDesign::DrawInset(cgo.Surface, x - 1, y - 1, inner.Wdt + 2, inner.Hgt + 2, 0, MenuDesign::Stroke, 3.0f);
 }
 
 // Icon
@@ -569,13 +448,21 @@ Icon::Icon(const C4Rect &rcBounds, Icons icoIconIndex)
 
 void Icon::SetIcon(Icons icoNewIconIndex)
 {
+	iIcon = icoNewIconIndex;
 	// load icon
 	SetFacet(GetIconFacet(icoNewIconIndex));
 }
 
+void Icon::DrawElement(C4FacetEx &cgo)
+{
+	const float size = std::min(rcBounds.Wdt, rcBounds.Hgt), inner = size * (size > 32 ? 0.8f : 0.9f);
+	if (!StartupSymbol::DrawIcon(cgo.Surface, iIcon, cgo.TargetX + rcBounds.x + (rcBounds.Wdt - inner) / 2, cgo.TargetY + rcBounds.y + (rcBounds.Hgt - inner) / 2, inner))
+		Picture::DrawElement(cgo);
+}
+
 C4FacetEx Icon::GetIconFacet(Icons icoIconIndex)
 {
-	if (icoIconIndex == Ico_None) return C4FacetEx();
+	if (icoIconIndex <= Ico_None || icoIconIndex >= Ico_Symbol) return C4FacetEx();
 	C4FacetEx &rFacet = (icoIconIndex & Ico_Extended) ? GetRes()->fctIconsEx : GetRes()->fctIcons;
 	icoIconIndex = Icons(icoIconIndex & (Ico_Extended - 1));
 	int32_t iXMax, iYMax;
@@ -654,10 +541,8 @@ void TextWindow::UpdateSize()
 
 void TextWindow::DrawElement(C4FacetEx &cgo)
 {
-	// draw background
-	if (fDrawBackground) lpDDraw->DrawBoxDw(cgo.Surface, cgo.TargetX + rcBounds.x, cgo.TargetY + rcBounds.y, rcBounds.x + rcBounds.Wdt - 1 + cgo.TargetX, rcBounds.y + rcBounds.Hgt - 1 + cgo.TargetY, 0x7f000000);
-	// draw frame
-	if (fDrawFrame) Draw3DFrame(cgo);
+	if (fDrawBackground || fDrawFrame)
+		DrawPanel(cgo);
 }
 
 void TextWindow::ElementSizeChanged(Element *pOfElement)

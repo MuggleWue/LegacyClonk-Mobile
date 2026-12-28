@@ -73,8 +73,8 @@ public:
 	char ScreenshotPath[CFG_MaxString + 1];
 	bool GamepadEnabled;
 	bool FirstStart;
+	std::string LastReleaseNotesVersion; // "What's new" was shown for this version
 	bool fUTF8;
-	bool UserPortraitsWritten; // set when default portraits have been copied to the UserPath (this is only done once)
 	bool UseWhiteIngameChat;
 	bool UseWhiteLobbyChat;
 	bool ShowLogTimestamps;
@@ -132,6 +132,7 @@ public:
 	int32_t SmokeLevel;
 	int32_t UpperBoard;
 	bool ShowClock;
+	bool ShowLog; // show log messages during the game (chat is always shown)
 	int32_t ResX, ResY;
 	int32_t Scale;
 	bool ShowCrewNames; // show player name above clonks?
@@ -156,7 +157,7 @@ public:
 	int32_t CacheTexturesInRAM; // -1 for disabled; otherwise after CacheTexturesInRAM times of Locking, Unlock(true) keeps the texture in RAM
 	DisplayMode UseDisplayMode;
 	bool ShowFolderMaps; // if true, folder maps are shown
-	bool UseShaderGamma; // whether to use shader-based gamma correction
+	bool GlassEffects; // blur the background of menus
 
 	void CompileFunc(StdCompiler *pComp);
 };
@@ -206,7 +207,21 @@ public:
 	bool UseCurl;
 	bool EnableUPnP;
 
+	bool LocalGame{false}; // host for the local network only, whatever is set for the internet (not saved)
+
 	static constexpr auto DefaultPuncherServer = "netpuncher.openclonk.org:11115";
+
+	// Whether this app offers games on the internet, including league and public chat.
+	// On iPhone and iPad, it plays on the local network only.
+#if defined(LC_PLATFORM_IOS) || defined(LC_PREVIEW_IOS)
+	static constexpr bool InternetGames{false};
+#else
+	static constexpr bool InternetGames{true};
+#endif
+
+	bool IsInternetSearch() const { return InternetGames && MasterServerSignUp; }
+	bool IsInternetGame() const { return InternetGames && MasterServerSignUp && !LocalGame; }
+	bool IsLeagueGame() const { return InternetGames && LeagueServerSignUp && !LocalGame; }
 
 public:
 	void CompileFunc(StdCompiler *pComp);
@@ -262,6 +277,8 @@ class C4ConfigControls
 public:
 	int32_t GamepadGuiControl;
 	int32_t MouseAScroll; // auto scroll strength
+	bool TouchMirrored; // for left-handed players: movement on the right, actions on the left
+	bool TouchButtons; // buttons for jumping and special actions
 	int32_t Keyboard[C4MaxKeyboardSet][C4MaxKey];
 	void CompileFunc(StdCompiler *pComp, bool fKeysOnly = false);
 	void ResetKeys(); // reset all keys to default
@@ -304,6 +321,21 @@ public:
 
 #endif
 
+#ifdef C4ENGINE
+
+// Protection from strangers in network games, see C4Moderation
+class C4ConfigModeration
+{
+public:
+	std::string InstallID; // random number by which others can block this device
+	std::string Blocked; // players whom this player does not want to meet any more
+	bool RulesAccepted; // the rules for games with strangers
+
+	void CompileFunc(StdCompiler *pComp);
+};
+
+#endif
+
 class C4Config
 {
 public:
@@ -325,6 +357,7 @@ public:
 	C4ConfigCooldowns Cooldowns;
 	C4ConfigToasts    Toasts;
 	C4ConfigLogging   Logging;
+	C4ConfigModeration Moderation;
 #endif
 	bool fConfigLoaded; // true if config has been successfully loaded
 	StdStrBuf ConfigFilename; // set for configs loaded from a nondefault config file

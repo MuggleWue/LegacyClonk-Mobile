@@ -285,6 +285,7 @@ void C4GameResList::CompileFunc(StdCompiler *pComp)
 	// Create list
 	if (fCompiler)
 	{
+		pComp->CheckCount(resCount);
 		Clear();
 		resList.resize(resCount);
 	}
