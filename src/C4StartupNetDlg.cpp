@@ -698,7 +698,7 @@ C4Network2Reference *C4StartupNetListEntry::GrabReference()
 
 // C4StartupNetDlg
 
-C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::IDS_DLG_NETSTART)), pChatTitleLabel(nullptr), pMasterserverClient(nullptr), fIsCollapsed(false), fUpdatingList(false), iGameDiscoverInterval(0), tLastRefresh(0), fIgnoreUpdate(false)
+C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::IDS_DLG_NETWORK)), pChatTitleLabel(nullptr), pMasterserverClient(nullptr), fIsCollapsed(false), fUpdatingList(false), iGameDiscoverInterval(0), tLastRefresh(0), fIgnoreUpdate(false)
 {
 	// key bindings
 	C4CustomKey::CodeList keys;
@@ -718,16 +718,32 @@ C4StartupNetDlg::C4StartupNetDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKey::I
 	// next to the title: Switch between chat and game list, and options
 	const int32_t titleHgt{GetMarginTop() - SafeInsets.Top};
 	int32_t optionX{rcClient.Wdt};
-	const auto addOption = [&](const C4GUI::Icons icon, const char *const text, const char *const toolTip, void (C4StartupNetDlg::*const callback)(C4GUI::Control *))
+	const auto getOptionWidth = [&](const char *const text)
 	{
 		std::string caption{text};
 		std::erase(caption, '&');
-		const int32_t hgt{titleHgt - 8}, wdt{std::max(hgt * 2, rUseFont.GetTextWidth(caption.c_str(), true) + hgt)};
+		const int32_t hgt{titleHgt - 8};
+		return std::max(hgt * 2, rUseFont.GetTextWidth(caption.c_str(), true) + hgt);
+	};
+	// only symbols if the texts would reach the title
+	int32_t optionsWdt{4 + C4GUI::GetRes()->TitleFont.GetTextWidth(LoadResStr(C4ResStrTableKey::IDS_DLG_NETWORK), true)};
+	std::vector<const char *> texts{LoadResStr(C4ResStrTableKey::IDS_BTN_REPORT), LoadResStr(C4ResStrTableKey::IDS_CTL_RECORD)};
+	if (C4ConfigNetwork::InternetGames) texts.push_back(LoadResStr(C4ResStrTableKey::IDS_CTL_INETSERVER));
+	if (C4ChatDlg::IsChatEnabled())
+	{
+		texts.push_back(LoadResStr(C4ResStrTableKey::IDS_BTN_CHAT));
+		texts.push_back(LoadResStr(C4ResStrTableKey::IDS_BTN_GAMES));
+	}
+	for (const char *const text : texts) optionsWdt += gap + getOptionWidth(text);
+	const bool optionTexts{optionsWdt <= rcClient.Wdt};
+	const auto addOption = [&](const C4GUI::Icons icon, const char *const text, const char *const toolTip, void (C4StartupNetDlg::*const callback)(C4GUI::Control *))
+	{
+		const int32_t hgt{titleHgt - 8}, wdt{optionTexts ? getOptionWidth(text) : hgt};
 		optionX -= wdt;
 		auto *const option = new C4GUI::CallbackButton<C4StartupNetDlg, C4GUI::IconButton>(icon, C4Rect{optionX, 4 - titleHgt, wdt, hgt}, '\0', callback);
 		optionX -= gap;
 		option->SetToolTip(toolTip);
-		option->SetText(text);
+		if (optionTexts) option->SetText(text);
 		AddElement(option);
 		return option;
 	};

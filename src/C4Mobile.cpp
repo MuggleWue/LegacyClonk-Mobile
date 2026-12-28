@@ -238,6 +238,12 @@ void C4Mobile::BeginTextInput(const void *const owner, [[maybe_unused]] const C4
 	SDL_SetTextInputRect(&rect);
 #endif
 	SDL_StartTextInput();
+#ifdef LC_PLATFORM_ANDROID
+	CallActivity([](JNIEnv &env, const jobject activity, const jclass clazz)
+	{
+		if (const jmethodID method{env.GetMethodID(clazz, "ensureKeyboard", "()V")}) env.CallVoidMethod(activity, method);
+	});
+#endif
 #endif
 }
 
