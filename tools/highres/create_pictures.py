@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Creates the detailed versions of the game graphics in highres/, with four times the resolution.
+"""Creates the detailed versions of the game graphics in highres/, with four times the resolution (twice for very large ones).
 
 Real-ESRGAN (https://github.com/xinntao/Real-ESRGAN, BSD license) redraws the pictures. Afterwards they are corrected
 until they give the original again when they are made smaller, so shapes, sizes and colors stay the same.
@@ -36,9 +36,10 @@ WHOLE, WITHOUT_OWNER_COLOR, OWNER_COLOR = range(3)  # C4SharpPart
 # Of planet/Graphics.c4g: what belongs to the game itself. Menus are designed for the resolution of the display.
 ENGINE_PICTURES = ("Arrow", "Build", "Captain", "Construction", "Control", "Crew", "Energy", "Exit", "Fire", "Flag", "Hand",
                    "Magic", "Menu", "Options", "Player", "Rank", "Score", "SelectMark", "Wealth")
+ENGINE_SKIES = ("Clouds1", "Clouds2", "Fog1", "Mountains", "Pollute1", "Pyroclastic1", "Pyroclastic2")
 ENGINE_SPLIT = ("Crew", "Flag", "Player")  # see C4GraphicsResource::Init
-# Larger pictures would need too much memory
-MAX_PIXELS = 1_200_000
+# Larger pictures only get twice the resolution, because they would need too much memory
+MAX_PIXELS = 700_000
 GRAIN = 1.1
 
 
@@ -170,6 +171,7 @@ def is_split(path: Path) -> bool:
 def find_pictures(content: Path) -> list[Path]:
     names = re.compile(r"(graphics|overlay|portrait|rank|sky).*\.(png|jpe?g)", re.IGNORECASE)
     engine = [ROOT / f"planet/Graphics.c4g/{name}.png" for name in ENGINE_PICTURES]
+    engine += [ROOT / f"planet/Graphics.c4g/{name}.jpg" for name in ENGINE_SKIES]
     game = sorted(path for path in content.rglob("*") if path.is_file() and (
         names.fullmatch(path.name) or path.parent.name == "Material.c4g" and path.suffix.lower() == ".png"))
     order = ("Material.c4g", "Objects.c4d", "Worlds.c4f", "Missions.c4f", "Tutorial.c4f", "Races.c4f", "Melees.c4f", "Knights.c4d", "Western.c4d", "Fantasy.c4d")
@@ -196,9 +198,9 @@ def main() -> None:
         data = path.read_bytes()
         name = f"{zlib.crc32(data):08x}-{len(data)}"
         rgba = np.asarray(Image.open(BytesIO(data)).convert("RGBA"))
-        if rgba.shape[0] * rgba.shape[1] > MAX_PIXELS:
-            print("Too large:", path)
-            continue
+        large = rgba.shape[0] * rgba.shape[1] > MAX_PIXELS
+        # Clouds have no fine lines, so the small and fast network is enough
+        fast = large or path.stem.lower().startswith("sky") or path.stem in ENGINE_SKIES
         parts = {WHOLE: rgba}
         if is_split(path):
             blue = is_owner_color(rgba[..., :3]) & (rgba[..., 3] > 0)
@@ -213,7 +215,9 @@ def main() -> None:
                 continue
             if not picture[..., 3].any():
                 continue
-            color, opacity = create_tile(picture, shapes) if path.parent.name == "Material.c4g" else create(picture, colors, shapes)
+            color, opacity = create_tile(picture, shapes) if path.parent.name == "Material.c4g" else create(picture, shapes if fast else colors, shapes)
+            if large:
+                color, opacity = (image and image.reduce(2) for image in (color, opacity))
             if opacity:
                 opacity.save(target.with_suffix(".png"), optimize=True)
             color.save(target, quality=84, subsampling=0 if color.width * color.height < 1_000_000 else 2, optimize=True)

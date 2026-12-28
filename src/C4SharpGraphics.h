@@ -13,7 +13,7 @@
  * for the above references.
  */
 
-/* Pictures of the game content with four times the resolution
+/* Pictures of the game content with four times the resolution, or twice for very large ones
 
 The game content has to stay the same as on other devices, and the size of a picture is part of the game. So the
 detailed versions are in a file of their own (highres/, packed by tools/pack_game_data.py) and only used for drawing.
@@ -52,6 +52,7 @@ struct C4SharpKey
 struct C4SharpImage
 {
 	int Width{0}, Height{0};
+	int Factor{1}; // compared to the original
 	std::vector<std::uint8_t> Pixels;
 
 	// Mean color around a position in pixels of this image, as 0xAARRGGBB
@@ -62,7 +63,7 @@ struct C4SharpImage
 class C4SharpPicture
 {
 public:
-	static constexpr int Factor{4};
+	static constexpr int MaxFactor{4};
 
 	// Returns nothing if there is no detailed version
 	static std::unique_ptr<C4SharpPicture> Find(const C4SharpKey &key, int width, int height);
@@ -76,6 +77,8 @@ public:
 	bool Use(C4Surface &surface);
 	// Waits until it is loaded. May return nullptr.
 	std::shared_ptr<const C4SharpImage> GetImage();
+	// Of the textures, if Use has returned true
+	int GetFactor() const { return factor; }
 
 	// Once per frame: frees what has not been visible for a while
 	static void BeginFrame();
@@ -92,6 +95,7 @@ private:
 	std::shared_ptr<Request> request;
 	std::vector<C4TexRef *> textures; // of the surface, as long as they have detailed versions
 	std::size_t memory{0};
+	int factor{1};
 	std::uint32_t lastUse{0};
 	bool failed{false};
 };

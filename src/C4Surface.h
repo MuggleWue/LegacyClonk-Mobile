@@ -177,7 +177,7 @@ public:
 	GLuint sharpName{0}; // detailed version of the used part, see C4SharpGraphics.h
 	float sharpScaleX{1.0f}, sharpScaleY{1.0f}; // from positions in the texture to those in the detailed one
 
-	void SetSharp(const std::uint8_t *pixels, int rowLength, int width, int height);
+	void SetSharp(const std::uint8_t *pixels, int rowLength, int width, int height, int factor);
 	void ClearSharp();
 #endif
 	int iSize;

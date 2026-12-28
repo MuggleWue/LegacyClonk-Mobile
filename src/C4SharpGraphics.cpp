@@ -44,7 +44,8 @@ namespace
 constexpr const char *FileName{"HighRes.dat"};
 constexpr std::array<char, 8> Magic{'L', 'C', 'S', 'H', 'A', 'R', 'P', '1'};
 constexpr std::uint32_t MaxEntries{100000};
-constexpr std::uint32_t MaxSize{8192}; // of a side, in detailed pixels
+constexpr std::uint32_t MaxSize{8192}; // of a side of the original. Animations can be long.
+constexpr std::uint64_t MaxPixels{32 * 1024 * 1024}; // of the detailed picture
 constexpr std::uint32_t MaxFileSize{64 * 1024 * 1024};
 
 // Uploading takes time: large pictures appear one after the other
@@ -76,7 +77,7 @@ public:
 		if (!file.read(reinterpret_cast<char *>(list.data()), static_cast<std::streamsize>(count * sizeof(FileEntry)))) return;
 		for (const FileEntry &entry : list)
 		{
-			if (!entry.Width || !entry.Height || entry.Width > MaxSize / C4SharpPicture::Factor || entry.Height > MaxSize / C4SharpPicture::Factor) continue;
+			if (!entry.Width || !entry.Height || entry.Width > MaxSize || entry.Height > MaxSize) continue;
 			if (entry.ColorSize > MaxFileSize || entry.OpacitySize > MaxFileSize) continue;
 			entries.emplace(C4SharpKey{entry.Checksum, entry.FileSize, static_cast<C4SharpPart>(entry.Part)}, entry);
 		}
@@ -107,13 +108,16 @@ public:
 		try
 		{
 			auto image = std::make_shared<C4SharpImage>();
-			image->Width = static_cast<int>(entry->Width) * C4SharpPicture::Factor;
-			image->Height = static_cast<int>(entry->Height) * C4SharpPicture::Factor;
+			StdJpeg jpeg{color.data(), color.size()};
+			image->Factor = static_cast<int>(jpeg.Width() / entry->Width);
+			if (image->Factor != C4SharpPicture::MaxFactor && image->Factor != 2) return nullptr;
+			if (std::uint64_t{jpeg.Width()} * jpeg.Height() > MaxPixels) return nullptr;
+			if (jpeg.Width() != entry->Width * image->Factor || jpeg.Height() != entry->Height * image->Factor) return nullptr;
+			image->Width = static_cast<int>(jpeg.Width());
+			image->Height = static_cast<int>(jpeg.Height());
 			const std::size_t width{static_cast<std::size_t>(image->Width)}, count{width * image->Height};
 			image->Pixels.resize(count * 4);
 
-			StdJpeg jpeg{color.data(), color.size()};
-			if (jpeg.Width() != width || jpeg.Height() != static_cast<std::uint32_t>(image->Height)) return nullptr;
 			std::uint8_t *target{image->Pixels.data()};
 			for (int y{0}; y < image->Height; ++y)
 			{
@@ -322,11 +326,12 @@ bool C4SharpPicture::Use(C4Surface &surface)
 	request.reset();
 	GLint maxTextureSize{0};
 	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
-	if (!image || surface.iTexSize * Factor > maxTextureSize)
+	if (!image || surface.iTexSize * image->Factor > maxTextureSize)
 	{
 		failed = true;
 		return false;
 	}
+	factor = image->Factor;
 
 	for (int y{0}; y < surface.iTexY; ++y)
 	{
@@ -337,10 +342,10 @@ bool C4SharpPicture::Use(C4Surface &surface)
 			const int left{x * surface.iTexSize}, top{y * surface.iTexSize};
 			const int width{std::min(surface.Wdt - left, texture->iSize)}, height{std::min(surface.Hgt - top, texture->iSize)};
 			if (width <= 0 || height <= 0) continue;
-			texture->SetSharp(&image->Pixels[(static_cast<std::size_t>(top) * Factor * image->Width + left * Factor) * 4],
-				image->Width, width, height);
+			texture->SetSharp(&image->Pixels[(static_cast<std::size_t>(top) * factor * image->Width + left * factor) * 4],
+				image->Width, width, height, factor);
 			textures.push_back(texture);
-			memory += static_cast<std::size_t>(width) * height * Factor * Factor * 4 * 4 / 3;
+			memory += static_cast<std::size_t>(width) * height * factor * factor * 4 * 4 / 3;
 		}
 	}
 	LoadedMemory += memory;

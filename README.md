@@ -136,6 +136,13 @@ Rounds of other authors keep the icon they bring along. The symbols of the folde
 
 The pictures show graphics of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
 
+## Detailed graphics
+
+The game content has small pictures, which look blurry on the displays of today. The app draws characters, buildings, objects, the earth and the sky with the pictures in `highres`, which have four times the resolution.
+`tools/highres/create_pictures.py` creates them from the originals with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD license) and corrects them until shapes and colors match the originals again. The game content itself stays unchanged, so that network games keep working. More about it is in [docs/apps.md](docs/apps.md#game-data).
+
+The pictures are adaptations of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
+
 ## Releases
 
 The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).

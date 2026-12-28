@@ -1229,16 +1229,16 @@ C4TexRef::~C4TexRef()
 }
 
 #ifndef USE_CONSOLE
-void C4TexRef::SetSharp(const std::uint8_t *const pixels, const int rowLength, const int width, const int height)
+void C4TexRef::SetSharp(const std::uint8_t *const pixels, const int rowLength, const int width, const int height, const int factor)
 {
 	ClearSharp();
 	glGenTextures(1, &sharpName);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, sharpName);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 2); // which has the size of the original
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, factor == 2 ? 1 : 2); // which has the size of the original
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glPixelStorei(GL_UNPACK_ROW_LENGTH, rowLength);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width * C4SharpPicture::Factor, height * C4SharpPicture::Factor, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width * factor, height * factor, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 	glGenerateMipmap(GL_TEXTURE_2D);
 	sharpScaleX = static_cast<float>(iSize) / width;

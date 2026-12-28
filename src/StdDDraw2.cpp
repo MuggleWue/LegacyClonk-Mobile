@@ -614,7 +614,8 @@ bool CStdDDraw::Blit(C4Surface *sfcSource, float fx, float fy, float fwdt, float
 	// Detailed pictures only have to stay away from the next frame of an animation by half of their own, smaller pixels
 	const auto useSharp = [](C4Surface *const surface) { return surface && surface->GetSharp() && surface->GetSharp()->Use(*surface); };
 	const bool mainSharp{useSharp(sfcSource->pMainSfc)};
-	if (useSharp(sfcSource) || mainSharp) scalingCorrection /= C4SharpPicture::Factor;
+	if (useSharp(sfcSource)) scalingCorrection /= sfcSource->GetSharp()->GetFactor();
+	else if (mainSharp) scalingCorrection /= sfcSource->pMainSfc->GetSharp()->GetFactor();
 #endif
 	if (scalingCorrection != 0)
 	{
@@ -763,7 +764,7 @@ class C4SharpSource
 public:
 	// pixelSize: of the target, in pixels of the source
 	C4SharpSource(C4Surface &source, const float pixelSize)
-		: source{source}, size{pixelSize * C4SharpPicture::Factor}
+		: source{source}, size{pixelSize}
 	{
 		if (source.GetSharp()) image = source.GetSharp()->GetImage();
 		if (source.pMainSfc && source.pMainSfc->GetSharp()) mainImage = source.pMainSfc->GetSharp()->GetImage();
@@ -809,7 +810,7 @@ public:
 private:
 	uint32_t Get(C4Surface &surface, const C4SharpImage *const sharp, const float x, const float y) const
 	{
-		if (sharp) return sharp->Sample(x * C4SharpPicture::Factor, y * C4SharpPicture::Factor, size);
+		if (sharp) return sharp->Sample(x * sharp->Factor, y * sharp->Factor, size * sharp->Factor);
 		C4Surface *const mainSurface{std::exchange(surface.pMainSfc, nullptr)};
 		const uint32_t color{surface.GetPixDw(static_cast<int>(x), static_cast<int>(y), false)};
 		surface.pMainSfc = mainSurface;

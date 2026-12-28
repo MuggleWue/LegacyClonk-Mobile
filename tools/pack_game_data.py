@@ -183,29 +183,39 @@ def prepare(content: Path, work: Path) -> dict[str, Path]:
     return folders
 
 
+def get_picture_size(data: bytes) -> tuple[int, int]:
+    if data.startswith(b"\x89PNG"):
+        return struct.unpack_from(">II", data, 16)
+    # A JPEG has the size in the first frame header
+    position = 2
+    while not 0xC0 <= data[position + 1] <= 0xC2:
+        position += 2 + int.from_bytes(data[position + 2:position + 4], "big")
+    height, width = struct.unpack_from(">HH", data, position + 5)
+    return width, height
+
+
 def write_highres(folders: dict[str, Path], target: Path) -> int:
     """Packs the detailed versions of the pictures that are in the game data. Others would never be found."""
-    used = set()
+    used = {}
     for folder in folders.values():
         for path in folder.rglob("*"):
             if path.suffix.lower() in (".png", ".jpg", ".jpeg"):
                 data = path.read_bytes()
-                used.add((zlib.crc32(data), len(data)))
+                if data.startswith((b"\x89PNG", b"\xff\xd8")):
+                    used[zlib.crc32(data), len(data)] = get_picture_size(data)
     entries, contents = [], []
     for path in sorted((ROOT / "highres").glob("*.jpg")):
         checksum, size, part = path.stem.split("-")
-        if (int(checksum, 16), int(size)) not in used:
+        original = used.get((int(checksum, 16), int(size)))
+        if not original:
             continue
         color = path.read_bytes()
         opacity = path.with_suffix(".png").read_bytes() if path.with_suffix(".png").exists() else b""
-        # The size is in the first frame header
-        position = 2
-        while not 0xC0 <= color[position + 1] <= 0xC2:
-            position += 2 + int.from_bytes(color[position + 2:position + 4], "big")
-        height, width = struct.unpack_from(">HH", color, position + 5)
-        if width % 4 or height % 4 or opacity and struct.unpack_from(">II", opacity, 16) != (width, height):
+        width, height = get_picture_size(color)
+        if ((width, height) not in [(original[0] * factor, original[1] * factor) for factor in (2, 4)]
+                or opacity and get_picture_size(opacity) != (width, height)):
             raise ValueError(f"{path} has a wrong size")
-        entries.append((int(checksum, 16), int(size), int(part), width // 4, height // 4, len(color), len(opacity)))
+        entries.append((int(checksum, 16), int(size), int(part), *original, len(color), len(opacity)))
         contents += [color, opacity]
     offset = len(HIGHRES_MAGIC) + 4 + 32 * len(entries)
     with target.open("wb") as file:
