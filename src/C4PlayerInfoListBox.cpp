@@ -297,7 +297,8 @@ void C4PlayerInfoListBox::PlayerListItem::UpdateIcon(C4PlayerInfo *pInfo, C4Play
 		if (!fIconSet)
 		{
 			// no custom icon: create default by player color
-			pIcon->GetMFacet().Create(C4GUI_IconWdt, C4GUI_IconHgt);
+			const C4FacetEx &symbol{Game.GraphicsResource.fctPlayerClr};
+			pIcon->GetMFacet().Create(symbol.Wdt, symbol.Hgt);
 			Game.GraphicsResource.fctPlayerClr.DrawClr(pIcon->GetMFacet(), true, dwPlayerClr);
 		}
 		fIconSet = true;

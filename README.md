@@ -128,6 +128,21 @@ The themed icon of Android 13 and later is drawn by hand in `drawable/ic_launche
 
 The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.c4g`, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to the icon as well.
 
+## Pictures of the rounds
+
+The list of rounds shows a scene from each round of the game content.
+`tools/scenario_icons/record_icons.py` starts the rounds, takes the pictures and writes them to `planet/Mobile.c4g/ScenarioIcons.png`, and the large ones next to the description to `planet/Mobile.c4g/RoundPictures.c4g`; `scenes.json` next to it chooses the part of the landscape. The game content stays unchanged, so that network games keep working.
+Rounds of other authors keep the icon they bring along. The symbols of the folders and of all menus are drawn in `src/C4StartupRail.cpp`, also those that replace pictures of the game content that are only a symbol in a menu.
+
+The pictures show graphics of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
+
+## Detailed graphics
+
+The game content has small pictures, which look blurry on the displays of today. The app draws characters, buildings, objects, the earth and the sky with the pictures in `highres`, which have four times the resolution.
+`tools/highres/create_pictures.py` creates them from the originals with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD license) and corrects them until shapes and colors match the originals again. The game content itself stays unchanged, so that network games keep working. More about it is in [docs/apps.md](docs/apps.md#game-data).
+
+The pictures are adaptations of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
+
 ## Releases
 
 The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).

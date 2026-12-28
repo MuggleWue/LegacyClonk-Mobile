@@ -282,6 +282,10 @@ src/C4Shape.cpp
 src/C4Shape.h
 src/C4Sky.cpp
 src/C4Sky.h
+src/C4SharpGraphics.cpp
+src/C4SharpGraphics.h
+src/C4SharpLandscape.cpp
+src/C4SharpLandscape.h
 src/C4SolidMask.cpp
 src/C4SolidMask.h
 src/C4SoundSystem.cpp
@@ -294,8 +298,6 @@ src/C4StartupMainDlg.cpp
 src/C4StartupMainDlg.h
 src/C4StartupNetDlg.cpp
 src/C4StartupNetDlg.h
-src/C4StartupOptionsAdvancedConfigDialog.cpp
-src/C4StartupOptionsAdvancedConfigDialog.h
 src/C4StartupOptionsDlg.cpp
 src/C4StartupOptionsDlg.h
 src/C4StartupPlrSelDlg.cpp

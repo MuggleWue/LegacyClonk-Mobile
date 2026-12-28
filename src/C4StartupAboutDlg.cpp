@@ -26,73 +26,18 @@
 #include "C4GraphicsResource.h"
 
 #include <algorithm>
-#include <initializer_list>
+#include <format>
 #include <sstream>
 #include <utility>
 
-enum
+namespace
 {
-	PERSONLIST_NOCAPTION = 1 << 0,
-	PERSONLIST_NONEWLINE = 1 << 1
+struct Person
+{
+	const char *name, *nick;
 };
 
-struct PersonList
-{
-	struct Entry
-	{
-		const char *name, *nick;
-	};
-	const char *title;
-	virtual void WriteTo(C4GUI::TextWindow *textbox, CStdFont &font, bool newline = true) = 0;
-	virtual std::string ToString(bool newline = true, bool with_color = false) = 0;
-	virtual ~PersonList() { }
-};
-
-static struct DeveloperList : public PersonList
-{
-	std::vector<Entry> developers;
-
-	DeveloperList(std::initializer_list<Entry> l) : developers(l) { }
-
-	void WriteTo(C4GUI::TextWindow *textbox, CStdFont &font, bool newline = true) override
-	{
-		if (!newline)
-		{
-			textbox->AddTextLine(ToString(false, true).c_str(), &font, C4GUI_MessageFontClr, false, true);
-			return;
-		}
-
-		for (auto &p : developers)
-		{
-			textbox->AddTextLine(p.nick ? (p.name ? std::format("{} <c a9b8cc>({})</c>", p.name, p.nick).c_str() : std::format("<c a9b8cc>{}</c>", p.nick).c_str()) : p.name, &font, C4GUI_MessageFontClr, false, true);
-		}
-	}
-
-	std::string ToString(bool newline = true, bool with_color = false) override
-	{
-		const char *opening_tag = with_color ? "<c a9b8cc>" : "";
-		const char *closing_tag = with_color ? "</c>" : "";
-		std::stringstream out;
-		for (auto &p : developers)
-		{
-			if (p.name)
-			{
-				out << p.name;
-				if (p.nick)
-				{
-					out << opening_tag << " (" << p.nick << ")" << closing_tag;
-				}
-			}
-			else
-			{
-				out << opening_tag << p.nick << closing_tag;
-			}
-			out << (newline ? "\n" : ", ");
-		}
-		return out.str();
-	}
-}
-
+const std::vector<Person>
 gameDesign =
 {
 	{"Matthes Bender", "matthes"},
@@ -157,20 +102,12 @@ web =
 	{"Benedict Etzel", "B_E"}
 };
 
-template<int32_t left, int32_t top, int32_t right, int32_t bottom>
-class CustomMarginTextWindow : public C4GUI::TextWindow
+struct Credits
 {
-public:
-	CustomMarginTextWindow(C4Rect &rtBounds, std::int32_t iPicWdt = 0, std::int32_t iPicHgt = 0, std::int32_t iPicPadding = 0, size_t iMaxLines = 100, size_t iMaxTextLen = 4096, const char *szIndentChars = "    ", bool fAutoGrow = false, const C4GUI::OverlayFrameSpec *pOverlayPic = nullptr, int iOverlayBorder = 0, bool fMarkup = false) : C4GUI::TextWindow{rtBounds, iPicWdt, iPicHgt, iPicPadding, iMaxLines, iMaxTextLen, szIndentChars, fAutoGrow, pOverlayPic, iOverlayBorder, fMarkup}
-	{
-		UpdateSize();
-	}
-
-	virtual int32_t GetMarginTop() override    { return top; }
-	virtual int32_t GetMarginLeft() override   { return left; }
-	virtual int32_t GetMarginRight() override  { return right; }
-	virtual int32_t GetMarginBottom() override { return bottom; }
+	const char *title;
+	const std::vector<Person> &persons;
 };
+}
 
 namespace
 {
@@ -190,6 +127,53 @@ namespace
 		std::string title;
 		std::string licenseTitle;
 		std::string text;
+	};
+
+	// All credits in columns that scroll together, so that no name is cut off
+	class CreditsWindow : public C4GUI::Window
+	{
+	public:
+		CreditsWindow(const C4Rect &bounds, const std::vector<Credits> &credits)
+		{
+			SetBounds(bounds);
+			auto *const page = new C4GUI::ScrollWindow{this};
+			CStdFont &titleFont{C4GUI::GetRes()->CaptionFont}, &font{C4GUI::GetRes()->TextFont};
+			const int32_t titleHgt{titleFont.GetLineHeight() + 4}, lineHgt{font.GetLineHeight() + 2};
+			constexpr int32_t columnGap{16}, sectionGap{14};
+
+			const auto getText = [](const Person &person)
+			{
+				if (!person.name) return std::format("<c a9b8cc>{}</c>", person.nick);
+				return person.nick ? std::format("{} <c a9b8cc>({})</c>", person.name, person.nick) : std::string{person.name};
+			};
+			int32_t maxTextWdt{1};
+			for (const auto &section : credits)
+			{
+				for (const auto &person : section.persons)
+				{
+					maxTextWdt = std::max(maxTextWdt, font.GetTextWidth(getText(person).c_str(), true));
+				}
+			}
+
+			const int32_t wdt{page->GetClientRect().Wdt - 14};
+			std::vector<int32_t> columns(std::clamp((wdt + columnGap) / (maxTextWdt + columnGap), 1, 3));
+			const int32_t columnWdt{(wdt + columnGap) / static_cast<int32_t>(columns.size())};
+			for (const auto &section : credits)
+			{
+				const auto column = std::min_element(columns.begin(), columns.end());
+				const int32_t x{static_cast<int32_t>(column - columns.begin()) * columnWdt};
+				int32_t &y{*column};
+				if (y) y += sectionGap;
+				page->AddElement(new C4GUI::Label{section.title, x, y, ALeft, C4GUI_Caption2FontClr, &titleFont});
+				y += titleHgt;
+				for (const auto &person : section.persons)
+				{
+					page->AddElement(new C4GUI::Label{getText(person), x, y, ALeft, C4GUI_MessageFontClr, &font});
+					y += lineHgt;
+				}
+			}
+			page->SetClientHeight(*std::max_element(columns.begin(), columns.end()));
+		}
 	};
 
 	std::vector<License> licenses
@@ -292,25 +276,18 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKe
 	C4GUI::ComponentAligner caMain{{12, 8, rcMain.Wdt - 24, rcMain.Hgt - 16}, 0, 0, false};
 	AddElement(new C4GUI::GroupBox{rcMain});
 
-	using ElementVector = decltype(aboutPages)::value_type;
-	ElementVector page1;
-
-	C4GUI::ComponentAligner caDevelopers(caMain.GetAll(), 0,0, false);
-
-	C4GUI::ComponentAligner caDevelopersCol1(caDevelopers.GetFromLeft(caMain.GetWidth()*1/3), 0, 0, false);
-	DrawPersonList(page1, gameDesign, "Game Design", caDevelopersCol1.GetFromTop(caDevelopersCol1.GetHeight()*1/5));
-	DrawPersonList(page1, code, "Engine and Tools", caDevelopersCol1.GetAll());
-
-	C4GUI::ComponentAligner caDevelopersCol2(caDevelopers.GetFromLeft(caMain.GetWidth()*1/3), 0,0, false);
-	DrawPersonList(page1, scripting, "Scripting", caDevelopersCol2.GetFromTop(caDevelopersCol2.GetHeight()*1/2));
-	DrawPersonList(page1, additionalArt, "Additional Art", caDevelopersCol2.GetAll());
-
-	C4GUI::ComponentAligner caDevelopersCol3(caDevelopers.GetFromLeft(caMain.GetWidth()*1/3), 0,0, false);
-	DrawPersonList(page1, music, "Music", caDevelopersCol3.GetFromTop(caDevelopersCol3.GetHeight()*1/3));
-	DrawPersonList(page1, voice, "Voice", caDevelopersCol3.GetFromTop(caDevelopersCol3.GetHeight()*3/10));
-	DrawPersonList(page1, web, "Web", caDevelopersCol3.GetAll());
-
-	aboutPages.emplace_back(std::move(page1));
+	auto *const creditsWindow = new CreditsWindow{caMain.GetAll(),
+	{
+		{"Engine and Tools", code},
+		{"Scripting", scripting},
+		{"Additional Art", additionalArt},
+		{"Web", web},
+		{"Music", music},
+		{"Game Design", gameDesign},
+		{"Voice", voice}
+	}};
+	AddElement(creditsWindow);
+	aboutPages.push_back({creditsWindow});
 
 	auto licenseWindow = new LicenseWindow{caMain.GetAll(), licenses};
 	AddElement(licenseWindow);
@@ -325,37 +302,6 @@ C4StartupAboutDlg::C4StartupAboutDlg() : C4StartupDlg(LoadResStr(C4ResStrTableKe
 void C4StartupAboutDlg::AddLicense(std::string title, std::string licenseTitle, std::string licenseText)
 {
 	licenses.push_back({std::move(title), std::move(licenseTitle), std::move(licenseText)});
-}
-
-void C4StartupAboutDlg::CreateTextWindowWithText(std::vector<C4GUI::Element *> &page, C4Rect &rect, const std::string &text, const std::string &title)
-{
-	CStdFont &captionFont = C4GUI::GetRes()->TitleFont;
-	if (!title.empty())
-	{
-		int height = captionFont.GetLineHeight();
-		page.push_back(DrawCaption(rect, title.c_str()));
-		rect.y += height; rect.Hgt -= height;
-	}
-
-	auto textbox = new CustomMarginTextWindow<0, 8, 0, 8>(rect, 0, 0, 0, 100, 8000, "", true, nullptr, 0, true);
-	AddElement(textbox);
-	textbox->SetDecoration(false, false, nullptr, true);
-
-	AddTextWindowLines(textbox, text);
-	page.push_back(textbox);
-}
-
-void C4StartupAboutDlg::DrawPersonList(std::vector<C4GUI::Element *> &page, PersonList &persons, const char *title, C4Rect &rect, uint8_t flags)
-{
-	CreateTextWindowWithText(page, rect, persons.ToString(!(flags & PERSONLIST_NONEWLINE), true), flags & PERSONLIST_NOCAPTION ? "" : title);
-}
-
-C4GUI::Label *C4StartupAboutDlg::DrawCaption(C4Rect &rect, const char *text)
-{
-	CStdFont &captionFont = C4GUI::GetRes()->CaptionFont;
-	auto caption = new C4GUI::Label(text, rect, ALeft, C4GUI_Caption2FontClr, &captionFont);
-	AddElement(caption);
-	return caption;
 }
 
 void C4StartupAboutDlg::OnPrivacyBtn(C4GUI::Control *)

@@ -45,6 +45,10 @@ MENU_FILES = {
     "logo.png": "Graphics.c4g/Logo.png",
 }
 
+# Pictures with four times the resolution, see tools/highres and src/C4SharpGraphics.cpp
+HIGHRES = "HighRes.dat"
+HIGHRES_MAGIC = b"LCSHARP1"
+
 MAGIC = b"\x1e\x8c"
 HEADER_ID = b"RedWolf Design GrpFolder"
 MAKER = b"LegacyClonk Mobile"
@@ -179,6 +183,50 @@ def prepare(content: Path, work: Path) -> dict[str, Path]:
     return folders
 
 
+def get_picture_size(data: bytes) -> tuple[int, int]:
+    if data.startswith(b"\x89PNG"):
+        return struct.unpack_from(">II", data, 16)
+    # A JPEG has the size in the first frame header
+    position = 2
+    while not 0xC0 <= data[position + 1] <= 0xC2:
+        position += 2 + int.from_bytes(data[position + 2:position + 4], "big")
+    height, width = struct.unpack_from(">HH", data, position + 5)
+    return width, height
+
+
+def write_highres(folders: dict[str, Path], target: Path) -> int:
+    """Packs the detailed versions of the pictures that are in the game data. Others would never be found."""
+    used = {}
+    for folder in folders.values():
+        for path in folder.rglob("*"):
+            if path.suffix.lower() in (".png", ".jpg", ".jpeg"):
+                data = path.read_bytes()
+                if data.startswith((b"\x89PNG", b"\xff\xd8")):
+                    used[zlib.crc32(data), len(data)] = get_picture_size(data)
+    entries, contents = [], []
+    for path in sorted((ROOT / "highres").glob("*.jpg")):
+        checksum, size, part = path.stem.split("-")
+        original = used.get((int(checksum, 16), int(size)))
+        if not original:
+            continue
+        color = path.read_bytes()
+        opacity = path.with_suffix(".png").read_bytes() if path.with_suffix(".png").exists() else b""
+        width, height = get_picture_size(color)
+        if ((width, height) not in [(original[0] * factor, original[1] * factor) for factor in (2, 4)]
+                or opacity and get_picture_size(opacity) != (width, height)):
+            raise ValueError(f"{path} has a wrong size")
+        entries.append((int(checksum, 16), int(size), int(part), *original, len(color), len(opacity)))
+        contents += [color, opacity]
+    offset = len(HIGHRES_MAGIC) + 4 + 32 * len(entries)
+    with target.open("wb") as file:
+        file.write(HIGHRES_MAGIC + struct.pack("<I", len(entries)))
+        for *key, color_size, opacity_size in entries:
+            file.write(struct.pack("<8I", *key, offset, color_size, opacity_size))
+            offset += color_size + opacity_size
+        file.writelines(contents)
+    return len(entries)
+
+
 def write_directory(target: Path, folders: dict[str, Path], music: Path) -> None:
     if target.exists():
         if any(target.iterdir()) and not (target / "System.c4g").exists():
@@ -188,6 +236,7 @@ def write_directory(target: Path, folders: dict[str, Path], music: Path) -> None
     for name, folder in sorted(folders.items()):
         pack_group(folder, target / name)
     shutil.copytree(music, target / MUSIC)
+    print(f"Packed {write_highres(folders, target / HIGHRES)} detailed pictures")
 
 
 def write_android(assets: Path, packed: Path) -> None:

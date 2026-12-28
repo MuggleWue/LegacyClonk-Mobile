@@ -16,6 +16,7 @@
 #include <Standard.h>
 #include <StdBitmap.h>
 
+#include <array>
 #include <stdexcept>
 
 // Pictures come from game files, so their size has to be checked before allocating memory for them
@@ -133,7 +134,25 @@ StdBitmap StdBitmap::Scaled(const std::uint32_t targetWidth, const std::uint32_t
 		{
 			const auto srcX = scaleCoordinate(targetX, targetWidth, width);
 			const auto srcY = scaleCoordinate(targetY, targetHeight, height);
-			result.SetPixel(targetX, targetY, GetPixel(srcX, srcY));
+			if (width <= targetWidth || height <= targetHeight)
+			{
+				result.SetPixel(targetX, targetY, GetPixel(srcX, srcY));
+				continue;
+			}
+			// smaller: the average of all pixels that fall together
+			const auto left = targetX * width / targetWidth, right = (targetX + 1) * width / targetWidth;
+			const auto top = targetY * height / targetHeight, bottom = (targetY + 1) * height / targetHeight;
+			std::array<std::uint32_t, 4> sum{};
+			for (auto y = top; y < bottom; ++y)
+				for (auto x = left; x < right; ++x)
+				{
+					const std::uint32_t pixel{GetPixel(x, y)};
+					for (std::size_t i{0}; i < sum.size(); ++i) sum[i] += pixel >> (8 * i) & 0xff;
+				}
+			std::uint32_t average{0};
+			const auto count = (right - left) * (bottom - top);
+			for (std::size_t i{0}; i < sum.size(); ++i) average |= (sum[i] + count / 2) / count << (8 * i);
+			result.SetPixel(targetX, targetY, average);
 		}
 	}
 

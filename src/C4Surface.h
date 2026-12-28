@@ -19,6 +19,7 @@
 #pragma once
 
 #include "C4Rect.h"
+#include "C4SharpGraphics.h"
 #include "Standard.h"
 #include "StdBitmap.h"
 #include "StdColors.h"
@@ -28,6 +29,7 @@
 #endif
 
 #include <list>
+#include <memory>
 #include <optional>
 
 // config settings
@@ -111,6 +113,9 @@ public:
 	bool GetSurfaceSize(int &irX, int &irY); // get surface size
 	void SetClr(uint32_t toClr) { ClrByOwnerClr = toClr ? toClr : 0xff; }
 	uint32_t GetClr() { return ClrByOwnerClr; }
+	// Lets the detailed version of a file be drawn, if there is one. Any change of the pixels ends that.
+	void SetSharp(const C4SharpKey &key);
+	C4SharpPicture *GetSharp() const;
 	bool CopyBytes(uint8_t *pImageData); // assumes an array of wdt*hgt*4 and copies data directly from it
 
 	bool LoadAny(C4Group &hGroup, const char *szFilename, bool fOwnPal = false, bool fNoErrIfNotFound = false);
@@ -146,6 +151,10 @@ public:
 	uint32_t ClrByOwnerClr; // current color to be used for ColorByOwner-blits
 
 private:
+	void PixelsChanged();
+#ifndef USE_CONSOLE
+	std::unique_ptr<C4SharpPicture> sharp;
+#endif
 	int Locked;
 	bool fPrimary;
 
@@ -165,6 +174,11 @@ public:
 	D3DLOCKED_RECT texLock; // current lock-data
 #ifndef USE_CONSOLE
 	GLuint texName;
+	GLuint sharpName{0}; // detailed version of the used part, see C4SharpGraphics.h
+	float sharpScaleX{1.0f}, sharpScaleY{1.0f}; // from positions in the texture to those in the detailed one
+
+	void SetSharp(const std::uint8_t *pixels, int rowLength, int width, int height, int factor);
+	void ClearSharp();
 #endif
 	int iSize;
 	bool fIntLock; // if set, texref is locked internally only

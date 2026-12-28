@@ -28,6 +28,7 @@
 #include <cassert>
 #include <format>
 #include "C4Mobile.h"
+#include "C4StartupRail.h"
 #include "C4TouchGestures.h"
 
 // C4ObjectMenu
@@ -351,8 +352,8 @@ bool C4ObjectMenu::DoRefillInternal(bool &rfRefilled)
 					fctSymbol.Create(symbolSize, symbolSize);
 					fctTarget = fctSymbol.GetFraction(85, 85, C4FCT_Right, C4FCT_Top);
 					Object->Contents.GetObject(0)->DrawPicture(fctTarget);
-					fctTarget = fctSymbol.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom);
-					Game.GraphicsResource.fctHand.Draw(fctTarget, true, 0);
+					fctTarget = fctSymbol.GetFraction(60, 60, C4FCT_Left, C4FCT_Bottom);
+					StartupSymbol::GetBadge(StartupSymbol::Update).Draw(fctTarget, true);
 					// Add menu item
 					Add(LoadResStr(C4ResStrTableKey::IDS_CON_PUT2), fctSymbol, command.c_str(), C4MN_Item_NoCount, nullptr, nullptr, C4ID_None, command2.c_str());
 					// Preserve symbol
@@ -382,17 +383,13 @@ bool C4ObjectMenu::DoRefillInternal(bool &rfRefilled)
 			if (Game.C4S.Game.Realism.BaseFunctionality & BASEFUNC_Buy)
 			{
 				command = std::format("SetCommand(this,\"Buy\",Object({}))&&ExecuteCommand()", pTarget->Number);
-				fctSymbol.Create(symbolSize, symbolSize); DrawMenuSymbol(C4MN_Buy, fctSymbol, pTarget->Base, pTarget);
-				Add(LoadResStr(C4ResStrTableKey::IDS_CON_BUY), fctSymbol, command.c_str());
-				fctSymbol.Default();
+				AddRefSym(LoadResStr(C4ResStrTableKey::IDS_CON_BUY), StartupSymbol::GetPicture(StartupSymbol::Cart), command.c_str());
 			}
 			// Sell
 			if (Game.C4S.Game.Realism.BaseFunctionality & BASEFUNC_Sell)
 			{
 				command = std::format("SetCommand(this,\"Sell\",Object({}))&&ExecuteCommand()", pTarget->Number);
-				fctSymbol.Create(symbolSize, symbolSize); DrawMenuSymbol(C4MN_Sell, fctSymbol, pTarget->Base, pTarget);
-				Add(LoadResStr(C4ResStrTableKey::IDS_CON_SELL), fctSymbol, command.c_str());
-				fctSymbol.Default();
+				AddRefSym(LoadResStr(C4ResStrTableKey::IDS_CON_SELL), StartupSymbol::GetPicture(StartupSymbol::Coins, C4GUI::MenuDesign::Gold), command.c_str());
 			}
 		}
 
@@ -403,9 +400,7 @@ bool C4ObjectMenu::DoRefillInternal(bool &rfRefilled)
 		if (pTarget->OCF & OCF_Construct && Object->r == 0 && (Game.Rules & C4RULE_ConstructionNeedsMaterial))
 		{
 			command = std::format("PlayerMessage(GetOwner(), Object({})->GetNeededMatStr(), Object({}))", pTarget->Number, pTarget->Number);
-			fctSymbol.Create(symbolSize, symbolSize); GfxR->fctConstruction.Draw(fctSymbol, true);
-			Add(LoadResStr(C4ResStrTableKey::IDS_CON_BUILDINFO), fctSymbol, command.c_str());
-			fctSymbol.Default();
+			AddRefSym(LoadResStr(C4ResStrTableKey::IDS_CON_BUILDINFO), StartupSymbol::GetPicture(StartupSymbol::Hammer), command.c_str());
 		}
 
 		// Target info (if desc available)
@@ -415,8 +410,8 @@ bool C4ObjectMenu::DoRefillInternal(bool &rfRefilled)
 			fctSymbol.Create(symbolSize, symbolSize);
 			fctTarget = fctSymbol.GetFraction(85, 85, C4FCT_Left, C4FCT_Bottom);
 			pTarget->DrawPicture(fctTarget);
-			C4Facet fctTarget = fctSymbol.GetFraction(85, 85, C4FCT_Right, C4FCT_Top);
-			GfxR->fctOKCancel.Draw(fctTarget, true, 0, 1);
+			C4Facet fctTarget = fctSymbol.GetFraction(60, 60, C4FCT_Right, C4FCT_Top);
+			StartupSymbol::GetBadge(StartupSymbol::About).Draw(fctTarget, true);
 			// Command
 			command = std::format("ShowInfo(Object({}))", pTarget->Number);
 			// Add item
@@ -428,10 +423,7 @@ bool C4ObjectMenu::DoRefillInternal(bool &rfRefilled)
 		if (pTarget->OCF & OCF_Container)
 			if (pTarget == Object->Contained)
 			{
-				fctSymbol.Create(symbolSize, symbolSize);
-				Game.GraphicsResource.fctExit.Draw(fctSymbol);
-				Add(LoadResStr(C4ResStrTableKey::IDS_COMM_EXIT), fctSymbol, "PlayerObjectCommand(GetOwner(), \"Exit\") && ExecuteCommand()"); // Exit all selected clonks...
-				fctSymbol.Default();
+				AddRefSym(LoadResStr(C4ResStrTableKey::IDS_COMM_EXIT), StartupSymbol::GetPicture(StartupSymbol::Leave), "PlayerObjectCommand(GetOwner(), \"Exit\") && ExecuteCommand()"); // Exit all selected clonks...
 			}
 	}
 	break;

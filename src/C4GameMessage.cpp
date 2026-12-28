@@ -161,7 +161,7 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 			// below the displays at the top of the screen
 			iDrawY = std::max<int32_t>(iDrawY, cgo.Y + std::min<int32_t>(HudTopHeight, std::max<int32_t>(cgo.Hgt - frameHgt, 0)));
 			iDrawX = std::max<int32_t>(std::min<int32_t>(iDrawX, cgo.X + cgo.Wdt - frameWdt - padding), cgo.X + padding);
-			C4GUI::MenuDesign::DrawGlass(cgo.Surface, iDrawX, iDrawY, frameWdt, frameHgt);
+			C4GUI::MenuDesign::DrawGlass(cgo.Surface, iDrawX, iDrawY, frameWdt, frameHgt, C4GUI::MenuDesign::MessagePlate);
 			iDrawX += padding;
 			iDrawY += padding;
 			// draw portrait
@@ -170,7 +170,7 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 			C4Facet facet(cgo.Surface, iDrawX, iDrawY, PortraitWidth, PortraitWidth);
 			fctPortrait.Draw(facet);
 			// draw message
-			Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, iDrawX + PortraitWidth + PortraitIndent, iDrawY, ColorDw, alignment != -1 ? alignment : ALeft);
+			Application.DDraw->TextOut(C4GUI::MenuDesign::ReadableMarkup(sText.getData()).c_str(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, iDrawX + PortraitWidth + PortraitIndent, iDrawY + std::max<int32_t>(PortraitWidth - iTextHgt, 0) / 2, C4GUI::MenuDesign::ReadableColor(ColorDw), alignment != -1 ? alignment : ALeft);
 		}
 		else
 		{
@@ -178,7 +178,7 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 			iDrawX += cgo.Wdt / 2;
 			iDrawY += 2 * cgo.Hgt / 3 + 50;
 			if (!(dwFlags & C4GM_Bottom)) iDrawY += DrawMessageOffset;
-			Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, iDrawX, iDrawY, ColorDw, alignment != -1 ? alignment : ACenter);
+			C4GUI::MenuDesign::DrawMessage(cgo.Surface, sText.getData(), Game.GraphicsResource.FontRegular, iDrawX, iDrawY, ColorDw, alignment != -1 ? alignment : ACenter);
 		}
 	}
 	// Positioned
@@ -225,11 +225,11 @@ void C4GameMessage::Draw(C4FacetEx &cgo, int32_t iPlayer, const float zoom)
 				// Adjust position by output boundaries
 				int32_t iTX, iTY, iTWdt, iTHgt;
 				Game.GraphicsResource.FontRegular.GetTextExtent(sText.getData(), iTWdt, iTHgt, true);
-				iTX = BoundBy<int32_t>(screenX, iTWdt / 2, cgo.Wdt - iTWdt / 2);
-				iTY = BoundBy<int32_t>(screenY - iTHgt, 0, cgo.Hgt - iTHgt);
+				const int32_t marginX{iTWdt / 2 + C4GUI::MenuDesign::MessagePaddingX}, marginY{C4GUI::MenuDesign::MessagePaddingY};
+				iTX = BoundBy<int32_t>(screenX, marginX, cgo.Wdt - marginX);
+				iTY = BoundBy<int32_t>(screenY - iTHgt - marginY, marginY, cgo.Hgt - iTHgt - marginY);
 				// Draw
-				Application.DDraw->TextOut(sText.getData(), Game.GraphicsResource.FontRegular, 1.0,
-					cgo.Surface,
+				C4GUI::MenuDesign::DrawMessage(cgo.Surface, sText.getData(), Game.GraphicsResource.FontRegular,
 					cgo.X + iTX,
 					cgo.Y + iTY,
 					ColorDw, alignment != -1 ? alignment : ACenter);

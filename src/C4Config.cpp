@@ -209,6 +209,7 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 
 	pComp->Value(mkNamingAdapt(ShowFolderMaps, "ShowFolderMaps", true));
 	pComp->Value(mkNamingAdapt(GlassEffects,   "GlassEffects",   true, false, true));
+	pComp->Value(mkNamingAdapt(DetailedGraphics, "DetailedGraphics", true, false, true));
 }
 
 void C4ConfigSound::CompileFunc(StdCompiler *pComp)

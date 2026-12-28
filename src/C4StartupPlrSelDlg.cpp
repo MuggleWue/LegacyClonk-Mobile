@@ -207,7 +207,7 @@ void C4StartupPlrSelDlg::ListItem::CreateColoredPortrait()
 
 void C4StartupPlrSelDlg::ListItem::SetDefaultPortrait()
 {
-	fctPortrait.Set(Game.GraphicsResource.fctPlayerClr);
+	fctPortrait.Set(Game.GraphicsResource.fctPlayerPictureClr);
 }
 
 void C4StartupPlrSelDlg::ListItem::GrabPortrait(C4FacetExSurface *pFromFacet)
@@ -272,7 +272,7 @@ void C4StartupPlrSelDlg::PlayerListItem::Load(const StdStrBuf &rsFilename)
 	else
 	{
 		// no custom icon: create default by player color
-		fctIcon.Create(iHeight, iHeight);
+		{const int32_t pixels{static_cast<int32_t>(iHeight * Application.GetScale())}; fctIcon.Create(pixels, pixels);}
 		Game.GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
 	}
 	GrabIcon(fctIcon);
@@ -322,7 +322,7 @@ void C4StartupPlrSelDlg::PlayerListItem::UpdateCore(C4PlayerInfoCore &NewCore)
 	{
 		fHasCustomIcon = false;
 		int32_t iHeight = GetBounds().Hgt;
-		C4FacetExSurface fctIcon; fctIcon.Create(iHeight, iHeight);
+		C4FacetExSurface fctIcon; {const int32_t pixels{static_cast<int32_t>(iHeight * Application.GetScale())}; fctIcon.Create(pixels, pixels);}
 		Game.GraphicsResource.fctPlayerClr.DrawClr(fctIcon, true, Core.PrefColorDw);
 		GrabIcon(fctIcon);
 	}
@@ -1525,7 +1525,7 @@ bool C4StartupPlrPropertiesDlg::SetOwnPicture(const C4PictureCutout &picture)
 
 void C4StartupPlrPropertiesDlg::OnPictureBtn(C4GUI::Control *pBtn)
 {
-	auto dlg = std::make_unique<C4StartupPortraitDlg>(fctShownPicture.Surface ? static_cast<const C4Facet &>(fctShownPicture) : Game.GraphicsResource.fctPlayerClr, C4P.PrefColorDw);
+	auto dlg = std::make_unique<C4StartupPortraitDlg>(fctShownPicture.Surface ? static_cast<const C4Facet &>(fctShownPicture) : Game.GraphicsResource.fctPlayerPictureClr, C4P.PrefColorDw);
 	const bool ok{GetScreen()->ShowModalDlg(dlg.get(), false)};
 	if (!C4GUI::IsGUIValid())
 	{
@@ -1561,5 +1561,5 @@ void C4StartupPlrPropertiesDlg::UpdatePictureButton()
 	if (fctShownPicture.Surface)
 		pPictureBtn->SetFacet(fctShownPicture);
 	else
-		pPictureBtn->SetFacet(Game.GraphicsResource.fctPlayerClr);
+		pPictureBtn->SetFacet(Game.GraphicsResource.fctPlayerPictureClr);
 }

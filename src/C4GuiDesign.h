@@ -19,8 +19,11 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <string_view>
 
 class C4Surface;
+class CStdFont;
 
 namespace C4GUI::MenuDesign
 {
@@ -37,7 +40,12 @@ inline constexpr std::uint32_t Pressed{0x99589dff};
 inline constexpr std::uint32_t Accent{0xff8ab4ff};
 inline constexpr std::uint32_t TextPrimary{0xfff4f7fb};
 inline constexpr std::uint32_t TextSecondary{0xffb8c4d4};
+inline constexpr std::uint32_t FolderBack{0xff3f6fc4};
+inline constexpr std::uint32_t FolderFront{0xff5b93ee};
 inline constexpr std::uint32_t Error{0xffff8a80};
+inline constexpr std::uint32_t Success{0xff8fe3a0};
+inline constexpr std::uint32_t Gold{0xffffd166};
+inline constexpr std::uint32_t Energy{0xffffb74d};
 inline constexpr std::uint32_t Shade{0x33070b12};
 
 inline constexpr std::int32_t FieldPadding{8};
@@ -66,4 +74,13 @@ void DrawDot(C4Surface *sfc, float cx, float cy, float radius, std::uint32_t col
 void DrawArrowDown(C4Surface *sfc, float cx, float cy, float halfWidth, float hgt, std::uint32_t color);
 void DrawCheckMark(C4Surface *sfc, float x, float y, float size, std::uint32_t color);
 void DrawCross(C4Surface *sfc, float x, float y, float size, std::uint32_t color);
+
+// Texts over the landscape. Scripts and player colors may be dark or glaring,
+// so the texts lie on a dark plate and their colors are brightened until they can be read on it.
+inline constexpr std::uint32_t MessagePlate{0xcc0c121b};
+inline constexpr std::int32_t MessagePaddingX{8};
+inline constexpr std::int32_t MessagePaddingY{4};
+std::uint32_t ReadableColor(std::uint32_t color);
+std::string ReadableMarkup(std::string_view text);
+void DrawMessage(C4Surface *sfc, const char *text, CStdFont &font, std::int32_t x, std::int32_t y, std::uint32_t color, std::uint8_t align);
 }

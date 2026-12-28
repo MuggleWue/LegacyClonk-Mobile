@@ -25,7 +25,9 @@
 #endif
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <format>
 #include <numbers>
 
 namespace C4GUI::MenuDesign
@@ -211,4 +213,72 @@ void DrawCross(C4Surface *const sfc, const float x, const float y, const float s
 	DrawStroke(sfc, x + b, y + a, x + a, y + b, thickness, color);
 }
 
+std::uint32_t ReadableColor(const std::uint32_t color)
+{
+	// Relative luminance as in the contrast formula of the WCAG
+	constexpr float MinLuminance{0.5f};
+	const auto linear = [](const float value)
+	{
+		return value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
+	};
+	const float r{static_cast<float>(color >> 16 & 0xff) / 255.0f}, g{static_cast<float>(color >> 8 & 0xff) / 255.0f}, b{static_cast<float>(color & 0xff) / 255.0f};
+
+	// Mix with white, so the hue stays recognizable.
+	constexpr int Steps{20};
+	for (int step{0}; step <= Steps; ++step)
+	{
+		const float white{static_cast<float>(step) / Steps};
+		const auto mix = [white](const float value) { return value + (1.0f - value) * white; };
+		if (0.2126f * linear(mix(r)) + 0.7152f * linear(mix(g)) + 0.0722f * linear(mix(b)) >= MinLuminance)
+		{
+			const auto byte = [&mix](const float value) { return static_cast<std::uint32_t>(std::lround(mix(value) * 255.0f)); };
+			return (color & 0xff000000) | byte(r) << 16 | byte(g) << 8 | byte(b);
+		}
+	}
+	return color | 0xffffff;
+}
+
+std::string ReadableMarkup(const std::string_view text)
+{
+	std::string result;
+	result.reserve(text.size());
+	std::size_t pos{0};
+	while (true)
+	{
+		// <c rrggbb> or <c aarrggbb>; CMarkup reads shorter numbers as well
+		const std::size_t start{text.find("<c ", pos)};
+		if (start == std::string_view::npos) break;
+		const std::size_t digits{start + 3};
+		const std::size_t end{std::min(text.find_first_not_of("0123456789abcdef", digits), text.size())};
+		result.append(text.substr(pos, digits - pos));
+		pos = digits;
+
+		const std::size_t length{end - digits};
+		if (end == text.size() || text[end] != '>' || length < 1 || length > 8) continue;
+
+		std::uint32_t color{0};
+		std::from_chars(text.data() + digits, text.data() + end, color, 16);
+		if (length <= 6) color |= 0xff000000;
+		result += std::format("{:08x}", ReadableColor(color));
+		pos = end;
+	}
+	result.append(text.substr(pos));
+	return result;
+}
+
+void DrawMessage(C4Surface *const sfc, const char *const text, CStdFont &font, const std::int32_t x, const std::int32_t y, const std::uint32_t color, const std::uint8_t align)
+{
+	const std::uint32_t alpha{color >> 24};
+	if (!text || !*text || !alpha) return;
+
+	std::int32_t wdt, hgt;
+	font.GetTextExtent(text, wdt, hgt, true);
+	if (wdt <= 0) return;
+
+	const std::int32_t left{align == ACenter ? x - wdt / 2 : align == ARight ? x - wdt : x};
+	const std::uint32_t plate{(MessagePlate >> 24) * alpha / 0xff << 24 | (MessagePlate & 0xffffff)};
+	DrawInset(sfc, static_cast<float>(left - MessagePaddingX), static_cast<float>(y - MessagePaddingY),
+		static_cast<float>(wdt + 2 * MessagePaddingX), static_cast<float>(hgt + 2 * MessagePaddingY), plate, (0x33 * alpha / 0xff) << 24 | 0xffffff);
+	lpDDraw->TextOut(ReadableMarkup(text).c_str(), font, 1.0f, sfc, x, y, ReadableColor(color), align);
+}
 }

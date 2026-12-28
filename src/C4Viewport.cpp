@@ -298,8 +298,8 @@ void C4Viewport::DrawMenu(C4FacetEx &cgo)
 	// Player eliminated
 	if (pPlr && pPlr->Eliminated)
 	{
-		Application.DDraw->TextOut((pPlr->Surrendered ? LoadResStr(C4ResStrTableKey::IDS_PLR_SURRENDERED, pPlr->GetName()) : LoadResStr(C4ResStrTableKey::IDS_PLR_ELIMINATED, pPlr->GetName())).c_str(),
-			Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, cgo.X + cgo.Wdt / 2, cgo.Y + 2 * cgo.Hgt / 3, 0xfaFF0000, ACenter);
+		C4GUI::MenuDesign::DrawMessage(cgo.Surface, (pPlr->Surrendered ? LoadResStr(C4ResStrTableKey::IDS_PLR_SURRENDERED, pPlr->GetName()) : LoadResStr(C4ResStrTableKey::IDS_PLR_ELIMINATED, pPlr->GetName())).c_str(),
+			Game.GraphicsResource.FontRegular, cgo.X + cgo.Wdt / 2, cgo.Y + 2 * cgo.Hgt / 3, C4GUI::MenuDesign::Error, ACenter);
 		return;
 	}
 
@@ -648,15 +648,15 @@ void C4Viewport::DrawPlayerInfo(C4FacetEx &cgo)
 	constexpr int32_t SymbolSize{20}, Gap{12}, Hgt{36};
 	struct Value
 	{
-		C4Facet &symbol;
+		StartupSymbol::Type symbol;
 		std::string text;
-		bool colored;
+		uint32_t color;
 	};
 	std::vector<Value> values;
 	const bool always{Config.Graphics.ShowPlayerHUDAlways};
-	if (always) values.push_back({Game.GraphicsResource.fctCrewClr, std::format("{}/{}", player.SelectCount, const_cast<C4Player &>(player).ActiveCrewCount()), true});
-	if (always || (Game.C4S.Game.ValueGain && player.ViewValue)) values.push_back({Game.GraphicsResource.fctScore, std::to_string(player.ValueGain), false});
-	if (always || player.ViewWealth) values.push_back({Game.GraphicsResource.fctWealth, std::to_string(player.Wealth), false});
+	if (always) values.push_back({StartupSymbol::Group, std::format("{}/{}", player.SelectCount, const_cast<C4Player &>(player).ActiveCrewCount()), MenuDesign::TextPrimary});
+	if (always || (Game.C4S.Game.ValueGain && player.ViewValue)) values.push_back({StartupSymbol::Chart, std::to_string(player.ValueGain), MenuDesign::TextPrimary});
+	if (always || player.ViewWealth) values.push_back({StartupSymbol::Coins, std::to_string(player.Wealth), MenuDesign::Gold});
 	if (!values.empty())
 	{
 		int32_t wdt{Gap};
@@ -672,9 +672,7 @@ void C4Viewport::DrawPlayerInfo(C4FacetEx &cgo)
 		x += Gap;
 		for (const Value &value : values)
 		{
-			ccgo.Set(cgo.Surface, x, y + (Hgt - SymbolSize) / 2, SymbolSize, SymbolSize);
-			if (value.colored) value.symbol.DrawClr(ccgo, true, player.ColorDw);
-			else value.symbol.Draw(ccgo, true);
+			StartupSymbol::DrawColored(cgo.Surface, value.symbol, x, y + (Hgt - SymbolSize) / 2.0f, SymbolSize, value.color, player.ColorDw);
 			x += SymbolSize + 4;
 			lpDDraw->TextOut(value.text.c_str(), font, 1.0, cgo.Surface, x, y + (Hgt - font.GetLineHeight()) / 2, MenuDesign::TextPrimary, ALeft);
 			x += font.GetTextWidth(value.text.c_str()) + Gap;
@@ -833,36 +831,19 @@ void C4Viewport::DrawPlayerStartup(C4FacetEx &cgo)
 	if (!pPlr->LocalControl || !pPlr->ShowStartup) return;
 	int32_t iNameHgtOff = 0;
 
-	// Control
-	const bool touch{C4TouchGestures::IsTouchPlayer(Player)};
-	if (pPlr->MouseControl && !touch)
-		GfxR->fctMouse.Draw(cgo.Surface,
-			cgo.X + (cgo.Wdt - GfxR->fctKeyboard.Wdt) / 2 + 55,
-			cgo.Y + cgo.Hgt * 2 / 3 - 10 + DrawMessageOffset,
-			0, 0);
-	if (touch)
+	// Control; fingers need no picture
+	if (!C4TouchGestures::IsTouchPlayer(Player))
 	{
-		// Fingers need no picture.
-	}
-	else if (Inside<int32_t>(pPlr->Control, C4P_Control_Keyboard1, C4P_Control_Keyboard4))
-	{
-		GfxR->fctKeyboard.Draw(cgo.Surface,
-			cgo.X + (cgo.Wdt - GfxR->fctKeyboard.Wdt) / 2,
-			cgo.Y + cgo.Hgt * 2 / 3 + DrawMessageOffset,
-			pPlr->Control - C4P_Control_Keyboard1, 0);
-		iNameHgtOff = GfxR->fctKeyboard.Hgt;
-	}
-	else if (Inside<int32_t>(pPlr->Control, C4P_Control_GamePad1, C4P_Control_GamePad4))
-	{
-		GfxR->fctGamepad.Draw(cgo.Surface,
-			cgo.X + (cgo.Wdt - GfxR->fctKeyboard.Wdt) / 2,
-			cgo.Y + cgo.Hgt * 2 / 3 + DrawMessageOffset,
-			pPlr->Control - C4P_Control_GamePad1, 0);
-		iNameHgtOff = GfxR->fctGamepad.Hgt;
+		constexpr int32_t SymbolSize{40};
+		const float x{cgo.X + (cgo.Wdt - SymbolSize) / 2.0f}, y{static_cast<float>(cgo.Y + cgo.Hgt * 2 / 3 + DrawMessageOffset)};
+		const bool gamepad{Inside<int32_t>(pPlr->Control, C4P_Control_GamePad1, C4P_Control_GamePad4)};
+		StartupSymbol::Draw(cgo.Surface, gamepad ? StartupSymbol::Games : StartupSymbol::Keyboard, x, y, SymbolSize, C4GUI::MenuDesign::TextPrimary);
+		if (pPlr->MouseControl) StartupSymbol::Draw(cgo.Surface, StartupSymbol::Mouse, x + SymbolSize + 8, y + 6, SymbolSize - 12, C4GUI::MenuDesign::TextPrimary);
+		iNameHgtOff = SymbolSize;
 	}
 
 	// Name
-	Application.DDraw->TextOut(pPlr->GetName(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface,
+	C4GUI::MenuDesign::DrawMessage(cgo.Surface, pPlr->GetName(), Game.GraphicsResource.FontRegular,
 		cgo.X + cgo.Wdt / 2, cgo.Y + cgo.Hgt * 2 / 3 + iNameHgtOff + DrawMessageOffset,
 		pPlr->ColorDw | 0xff000000, ACenter);
 }
@@ -901,10 +882,14 @@ void C4Viewport::DrawMouseButtons(C4FacetEx &cgo)
 	C4Facet ccgo;
 	C4Region rgn;
 	int32_t iSymbolSize = C4SymbolSize * 2 / 3;
+	const auto drawButton = [&](const StartupSymbol::Type symbol)
+	{
+		C4GUI::MenuDesign::DrawGlass(ccgo.Surface, ccgo.X + 1, ccgo.Y + 1, iSymbolSize - 2, iSymbolSize - 2, C4GUI::MenuDesign::Panel, C4GUI::MenuDesign::Stroke, iSymbolSize / 4.0f);
+		StartupSymbol::Draw(ccgo.Surface, symbol, ccgo.X + iSymbolSize / 4.0f, ccgo.Y + iSymbolSize / 4.0f, iSymbolSize / 2.0f, C4GUI::MenuDesign::TextPrimary);
+	};
 	// Help
 	ccgo.Set(cgo.Surface, cgo.X + cgo.Wdt - iSymbolSize, cgo.Y + C4SymbolSize + 2 * C4SymbolBorder, iSymbolSize, iSymbolSize);
-	GfxR->fctKey.Draw(ccgo);
-	GfxR->fctOKCancel.Draw(ccgo, true, 0, 1);
+	drawButton(StartupSymbol::Question);
 	if (SetRegions) { rgn.Default(); rgn.Set(ccgo, LoadResStr(C4ResStrTableKey::IDS_CON_HELP)); rgn.Com = COM_Help; SetRegions->Add(rgn); }
 	// Player menu
 	ccgo.Y += iSymbolSize;
@@ -914,8 +899,7 @@ void C4Viewport::DrawMouseButtons(C4FacetEx &cgo)
 	if (C4ChatDlg::IsChatActive())
 	{
 		ccgo.Y += iSymbolSize;
-		GfxR->fctKey.Draw(ccgo);
-		C4GUI::Icon::GetIconFacet(C4GUI::Ico_Ex_Chat).Draw(ccgo, true);
+		drawButton(StartupSymbol::Chat);
 		if (SetRegions) { rgn.Default(); rgn.Set(ccgo, LoadResStr(C4ResStrTableKey::IDS_DLG_CHAT)); rgn.Com = COM_Chat; SetRegions->Add(rgn); }
 	}
 }

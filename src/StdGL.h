@@ -130,7 +130,7 @@ public:
 	// Blit
 	void PerformBlt(CBltData &rBltData, C4TexRef *pTex, uint32_t dwModClr, bool fMod2, bool fExact) override;
 	void BlitLandscape(C4Surface *sfcSource, C4Surface *sfcSource2, C4Surface *sfcLiquidAnimation, int fx, int fy,
-		C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt) override;
+		C4Surface *sfcTarget, int tx, int ty, int wdt, int hgt, const C4SharpLandscape *sharp = nullptr) override;
 	void FillBG(uint32_t dwClr = 0) override;
 
 	// Drawing
@@ -200,9 +200,12 @@ private:
 	struct State
 	{
 		GLuint texture{0};
+		bool detailed{false}; // the texture is one of C4SharpGraphics.h
 		GLuint liquidMask{0};
 		GLuint liquid{0};
 		float liquidScale{1.0f};
+		GLuint cells{0}, table{0}, materials{0}; // of C4SharpLandscape
+		float originX{0.0f}, originY{0.0f};
 		bool landscape{false};
 		bool additive{false};
 
@@ -223,6 +226,7 @@ private:
 	GLuint vertexBuffer{0};
 	GLuint indexBuffer{0};
 	GLuint spriteSampler{0};
+	GLuint detailSampler{0};
 	GLuint liquidSampler{0};
 	GLuint screenFramebuffer{0}; // of the window or C4PictureBuffer
 
