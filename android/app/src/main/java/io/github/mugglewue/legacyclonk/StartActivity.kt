@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -75,8 +76,9 @@ class StartActivity : Activity() {
     // Looks like the loading screen of the engine (C4LoaderScreen), see docs/menu-design.md
     private fun showLoadingScreen() {
         val background = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleType = ImageView.ScaleType.MATRIX
             setImageBitmap(loadImage("background.png"))
+            addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> fitBackground(view as ImageView) }
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         val logo = ImageView(this).apply {
@@ -134,6 +136,18 @@ class StartActivity : Activity() {
         setContentView(content)
     }
 
+    // Shows the same part of the picture as the engine (C4Facet::DrawCovering), so that it does not jump
+    private fun fitBackground(view: ImageView) {
+        val picture = view.drawable ?: return
+        val width = picture.intrinsicWidth.toFloat()
+        val height = picture.intrinsicHeight.toFloat()
+        val zoom = maxOf(view.width / width, view.height / height)
+        view.imageMatrix = Matrix().apply {
+            setScale(zoom, zoom)
+            postTranslate((view.width - width * zoom) / 2, (view.height - height * zoom) * BACKGROUND_FOCUS)
+        }
+    }
+
     // The width of the screen changes when a foldable device is folded or unfolded.
     private fun fitLoadingScreen() {
         val surface = surface ?: return
@@ -161,6 +175,9 @@ class StartActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
+        // As for LoaderGoldmine1.png in planet/Mobile.c4g/Loaders.txt
+        const val BACKGROUND_FOCUS = 0.2f
+
         // Color tokens of docs/menu-design.md; the surface is stronger, as there is no blur here
         const val SURFACE = 0xDB121924.toInt()
         const val STROKE = 0x99FFFFFF.toInt()

@@ -796,7 +796,7 @@ void Screen::Draw(C4FacetEx &cgo, bool fDoBG)
 		if (!pFSDlg || !pFSDlg->HasBackground())
 		{
 			if (Game.GraphicsSystem.pLoaderScreen)
-				Game.GraphicsSystem.pLoaderScreen->fctBackground.DrawFullScreen(cgo);
+				Game.GraphicsSystem.pLoaderScreen->DrawBackground(cgo);
 			else
 				// loader not yet loaded: black BG
 				lpDDraw->DrawBoxDw(cgo.Surface, 0, 0, cgo.Wdt + 1, cgo.Hgt + 1, 0x00000000);

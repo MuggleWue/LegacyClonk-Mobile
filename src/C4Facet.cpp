@@ -190,6 +190,16 @@ void C4Facet::DrawFullScreen(C4Facet &cgo)
 	Draw(cgo, false);
 }
 
+void C4Facet::DrawCovering(C4Facet &cgo, const float focusY)
+{
+	if (!lpDDraw || !Surface || !cgo.Surface || Wdt <= 0 || Hgt <= 0 || cgo.Wdt <= 0 || cgo.Hgt <= 0) return;
+	const float zoom{std::max(static_cast<float>(cgo.Wdt) / Wdt, static_cast<float>(cgo.Hgt) / Hgt)};
+	const float sourceWdt{std::min(cgo.Wdt / zoom, static_cast<float>(Wdt))}, sourceHgt{std::min(cgo.Hgt / zoom, static_cast<float>(Hgt))};
+	lpDDraw->Blit(Surface,
+		X + (Wdt - sourceWdt) / 2, Y + (Hgt - sourceHgt) * std::clamp(focusY, 0.0f, 1.0f), sourceWdt, sourceHgt,
+		cgo.Surface, cgo.X, cgo.Y, cgo.Wdt, cgo.Hgt);
+}
+
 void C4Facet::DrawClr(C4Facet &cgo, bool fAspect, uint32_t dwClr)
 {
 	if (!Surface) return;

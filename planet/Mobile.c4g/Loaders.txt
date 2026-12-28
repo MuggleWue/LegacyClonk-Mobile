@@ -1,0 +1,17 @@
+# Written by tools/loading_screens/make_loading_screens.py
+# Original, its checksum, visible part on wide screens (0: top, 1: bottom), sharp version
+LoaderFantasy1.jpg 92207e15 0.72 LoaderFantasy1.jpg
+LoaderFantasy2.jpg e7c4f1d7 0.45 LoaderFantasy2.jpg
+LoaderFantasy3.jpg 9969cf0d 0.45 LoaderFantasy3.jpg
+LoaderArctic1.jpg 99256e3b 0.35 LoaderArctic1.jpg
+LoaderDeep1.png 303d1fff 0.5
+LoaderTank.jpg 60024577 0.35 LoaderTank.jpg
+LoaderKnights1.jpg 3172faa8 0.4 LoaderKnights1.jpg
+LoaderKnights2.jpg 8ec60786 0.35 LoaderKnights2.jpg
+LoaderKnights3.jpg 6cbf42f3 0.4 LoaderKnights3.jpg
+LoaderWestern1.png e6af653e 0.45 LoaderWestern1.jpg
+LoaderWestern1.jpg 2d63eaf4 0.45 LoaderWestern1.jpg
+LoaderWestern2.jpg fb38fd71 0.4 LoaderWestern2.jpg
+LoaderGoldmine1.png e3cb47e8 0.2
+LoaderSky1.jpg b76e142a 0.35 LoaderSky1.jpg
+LoaderWatercave1.png 3bdb4e40 0.6
