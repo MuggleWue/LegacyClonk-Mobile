@@ -405,7 +405,6 @@ public:
 	static inline std::string firstFolder;
 
 protected:
-	virtual int32_t GetMarginTop() override { return (rcBounds.Hgt / 7); }
 	virtual bool HasBackground() override { return pfctBackground != nullptr; }
 	virtual void DrawElement(C4FacetEx &cgo) override;
 	void UpdateTitle();

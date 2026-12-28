@@ -90,6 +90,8 @@ void C4ScriptHost::Close()
 
 int32_t C4ScriptHost::GetControlMethod(int32_t com, int32_t first, int32_t second)
 {
+	// com may have flags or be a released key. Shifting by 32 or more differs between compilers, so do explicitly what processors do.
+	com &= 31;
 	return ((first >> com) & 0x01) | (((second >> com) & 0x01) << 1);
 }
 

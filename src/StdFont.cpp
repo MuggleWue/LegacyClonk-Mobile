@@ -58,7 +58,10 @@ public:
 		// Load the font
 		FT_Error e;
 		if ((e = FT_New_Face(library, filepathname, 0, &face)))
+		{
+			FT_Done_FreeType(library);
 			throw std::runtime_error(std::format("Cannot load {}: {}", filepathname, e));
+		}
 	}
 
 	CStdVectorFont(const StdBuf &Data)
@@ -69,7 +72,10 @@ public:
 		// Load the font
 		FT_Error e;
 		if ((e = FT_New_Memory_Face(library, static_cast<const FT_Byte *>(Data.getData()), Data.getSize(), 0, &face)))
+		{
+			FT_Done_FreeType(library);
 			throw std::runtime_error(std::format("Cannot load font: {}", e));
+		}
 	}
 
 	~CStdVectorFont()
