@@ -9,7 +9,7 @@ A new version on `master` starts two workflows. Both can also be started by hand
 | Workflow | Result |
 | --- | --- |
 | App release | Draft release with the package for SailfishOS, and the unsigned app for Android as an artifact |
-| TestFlight | App for iPhone and iPad in TestFlight |
+| TestFlight | App for iPhone and iPad in TestFlight, and unsigned as an artifact |
 
 They expect these builds:
 
@@ -55,6 +55,7 @@ store or renew. Set up once:
    add these secrets: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID` and `APPSTORE_KEY_P8` (the content of the
    `.p8` file).
 
-Without the secrets, the workflow ends with a warning and sends nothing. GitHub cancels a job when it finds no free
+Without the secrets, the workflow only builds the app, shows a warning and sends nothing. The artifact
+`LegacyClonk-iOS-unsigned` has to be signed with an Apple account before it can be installed. GitHub cancels a job when it finds no free
 machine with Xcode 27; run it again or start the workflow by hand with the runner `macos-26`. A version in TestFlight
 lasts 90 days.
