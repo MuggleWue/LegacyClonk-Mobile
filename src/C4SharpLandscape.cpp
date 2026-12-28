@@ -22,6 +22,7 @@
 #include "C4Material.h"
 #include "C4SharpGraphics.h"
 #include "C4Texture.h"
+#include "C4Wrappers.h"
 #include "StdGL.h"
 
 #include <SDL_cpuinfo.h>

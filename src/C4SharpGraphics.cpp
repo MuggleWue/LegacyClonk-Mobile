@@ -20,6 +20,7 @@
 #include "C4Config.h"
 #include "C4Log.h"
 #include "C4Surface.h"
+#include "StdApp.h"
 #include "StdGL.h"
 #include "StdJpeg.h"
 #include "StdPNG.h"

@@ -31,7 +31,7 @@ materials and applies the textures itself. The game never sees any of this. */
 #include <vector>
 
 class CPattern;
-class CStdPalette;
+struct CStdPalette;
 
 class C4SharpLandscape
 {
