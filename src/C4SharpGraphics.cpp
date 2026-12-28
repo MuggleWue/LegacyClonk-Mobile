@@ -45,7 +45,7 @@ namespace
 constexpr const char *FileName{"HighRes.dat"};
 constexpr std::array<char, 8> Magic{'L', 'C', 'S', 'H', 'A', 'R', 'P', '1'};
 constexpr std::uint32_t MaxEntries{100000};
-constexpr std::uint32_t MaxSize{8192}; // of a side of the original. Animations can be long.
+constexpr std::uint32_t MaxSize{16383}; // of a side of the original. Animations can be long.
 constexpr std::uint64_t MaxPixels{32 * 1024 * 1024}; // of the detailed picture
 constexpr std::uint32_t MaxFileSize{64 * 1024 * 1024};
 
