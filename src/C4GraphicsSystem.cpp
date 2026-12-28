@@ -139,6 +139,41 @@ void C4GraphicsSystem::Execute()
 		return;
 	}
 
+	DrawGame();
+	DrawHoldMessages();
+
+	// InGame-GUI
+	if (Game.pGUI && C4GUI::IsActive())
+	{
+		Game.pGUI->Render(false);
+	}
+
+	// Palette update
+	if (fSetPalette) { SetPalette(); fSetPalette = false; }
+
+	// gamma update
+	if (fSetGamma)
+	{
+		ApplyGamma();
+		fSetGamma = false;
+	}
+
+	// done
+	FinishDrawing();
+}
+
+std::optional<StdBitmap> C4GraphicsSystem::CaptureGame()
+{
+	if (!Game.IsRunning || !StartDrawing()) return std::nullopt;
+	// What is on the screen may contain menus, and its buffer is undefined after it has been shown.
+	InvalidateBg();
+	DrawGame();
+	InvalidateBg();
+	return Application.DDraw->lpBack->CloneToBitmap(false, !Config.Graphics.Shader, false, Application.GetScale());
+}
+
+void C4GraphicsSystem::DrawGame()
+{
 	// Fixed screen rate in old network
 	ScreenRate = 1;
 
@@ -169,27 +204,7 @@ void C4GraphicsSystem::Execute()
 
 	// Help & Messages
 	DrawHelp();
-	DrawHoldMessages();
 	DrawFlashMessage();
-
-	// InGame-GUI
-	if (Game.pGUI && C4GUI::IsActive())
-	{
-		Game.pGUI->Render(false);
-	}
-
-	// Palette update
-	if (fSetPalette) { SetPalette(); fSetPalette = false; }
-
-	// gamma update
-	if (fSetGamma)
-	{
-		ApplyGamma();
-		fSetGamma = false;
-	}
-
-	// done
-	FinishDrawing();
 }
 
 bool C4GraphicsSystem::CloseViewport(C4Viewport *cvp)

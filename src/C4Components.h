@@ -116,6 +116,7 @@
 #define C4CFN_TempLandscapePNG "~Landscape2.tmp"
 #define C4CFN_TempPXS          "~PXS.tmp"
 #define C4CFN_TempTitle        "~Title.tmp"
+#define C4CFN_TempIcon         "~Icon.tmp"
 #define C4CFN_TempPlayer       "~plr.tmp"
 
 #define C4CFN_DefFiles        "*.c4d"

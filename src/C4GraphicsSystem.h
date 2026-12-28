@@ -23,8 +23,10 @@
 #include <C4UpperBoard.h>
 #include <C4Shape.h>
 #include <C4Cooldown.h>
+#include "StdBitmap.h"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 class C4Game;
@@ -58,6 +60,7 @@ public:
 	bool StartDrawing();
 	void FinishDrawing();
 	void Execute();
+	std::optional<StdBitmap> CaptureGame(); // draws the running round without dialogs and returns the picture
 	void FlashMessage(const char *szMessage);
 	void FlashMessageOnOff(const char *strWhat, bool fOn);
 	void DeactivateDebugOutput();
@@ -89,6 +92,7 @@ protected:
 	C4RectList BackgroundAreas; // rectangles covering background without viewports in fullscreen
 	char FlashMessageText[C4MaxTitle + 1];
 	int32_t FlashMessageTime, FlashMessageX, FlashMessageY;
+	void DrawGame();
 	void DrawHelp();
 	void DrawFlashMessage();
 	void DrawHoldMessages();

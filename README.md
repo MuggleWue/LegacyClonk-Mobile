@@ -51,6 +51,11 @@ The help is in `planet/Mobile.c4g`. `tools/help/update_help.py` creates its page
 Players can have their own picture: tap Players > New (or Properties) > Change picture, choose a photo, then move it with one finger and zoom with two.
 Android and iOS show their own photo picker, so the app needs no permission and only gets the chosen photo. Sailfish OS lists the folders Pictures and Downloads (`src/C4ImagePicker.h`, `src/C4StartupPortraitDlg.h`).
 
+## Saved games
+
+"Save game" in the player menu opens a window with a picture of the round, the date and the time (`src/C4SaveGameDlg.h`). Every saved game is a new file in `Savegames.c4f`, so none is overwritten.
+"Load game" on the home screen, or Start Game > Savegames, lists all saved games with their pictures, the latest one first. They are continued or deleted there. Saved games of older versions are listed, too.
+
 ## Network games
 
 ### Playing in the same Wi-Fi

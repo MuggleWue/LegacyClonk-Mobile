@@ -554,7 +554,7 @@ void C4GameSaveSavegame::AdjustCore(C4Scenario &rC4S)
 bool C4GameSaveSavegame::SaveComponents()
 {
 	// special for savegames: save a screenshot
-	if (!Game.SaveGameTitle((*pSaveGroup)))
+	if (!Game.SaveGameTitle((*pSaveGroup), screenshot))
 		Log(C4ResStrTableKey::IDS_ERR_SAVE_GAMETITLE); /* nofail */
 	// done, success
 	return true;

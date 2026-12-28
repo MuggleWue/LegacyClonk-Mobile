@@ -26,6 +26,7 @@
 #include "C4Scenario.h"
 #include "C4Folder.h"
 
+#include <ctime>
 #include <memory>
 
 class C4StartupScenSelDlg;
@@ -102,6 +103,9 @@ public:
 		virtual bool SetTitleInGroup(C4Group &rGrp, const char *szNewTitle);
 		bool RenameTo(const char *szNewName); // change name+filename
 		virtual bool IsScenario() { return false; }
+		virtual bool IsSaveGame() const { return false; }
+		virtual time_t GetSaveTime() const { return 0; } // only of saved games
+		virtual bool IsSaveGameFolder() const { return false; } // the list of all saved games
 	};
 
 	// a loaded scenario to be started
@@ -111,6 +115,7 @@ public:
 		C4Scenario C4S;
 		bool fNoMissionAccess;
 		int32_t iMinPlrCount;
+		time_t saveTime{0};
 
 	public:
 		Scenario(class Folder *pParent) : Entry(pParent), fNoMissionAccess(false), iMinPlrCount(0) {}
@@ -136,6 +141,8 @@ public:
 		virtual const char *GetDefaultExtension() override { return "c4s"; }
 
 		virtual bool IsScenario() override { return true; }
+		virtual bool IsSaveGame() const override { return C4S.Head.SaveGame && !C4S.Head.Replay; }
+		virtual time_t GetSaveTime() const override { return saveTime; }
 	};
 
 	// scenario folder
@@ -190,6 +197,20 @@ public:
 	protected:
 		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override; // load custom data for entry type - icon fallback to folder icon
 		virtual bool DoLoadContents(C4ScenarioListLoader *pLoader, C4Group *pFromGrp, const StdStrBuf &sFilename, bool fLoadEx) override; // load folder contents as child if pFromGrp, else directly from filename
+	};
+
+	// All saved games in one list, the latest one first. On the disk, each round has a folder of its own.
+	class SaveGameFolder : public Folder
+	{
+	public:
+		SaveGameFolder(Folder *pParent) : Folder(pParent) {}
+
+		virtual bool IsSaveGameFolder() const override { return true; }
+		virtual StdStrBuf GetTypeName() override { return StdStrBuf(LoadResStr(C4ResStrTableKey::IDS_TYPE_FOLDER)); }
+
+	protected:
+		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) override;
+		virtual bool DoLoadContents(C4ScenarioListLoader *pLoader, C4Group *pFromGrp, const StdStrBuf &sFilename, bool fLoadEx) override;
 	};
 
 	// regular, open folder: Read through by directory iterator
@@ -349,6 +370,7 @@ public:
 		// subcomponents
 		C4GUI::Element *pIcon; // item icon
 		C4GUI::Label *pNameLabel; // item caption
+		C4GUI::Label *pTimeLabel{nullptr}; // saved games: date and time
 		C4ScenarioListLoader::Entry *pScenListEntry; // associated, loaded item info
 
 	public:
@@ -405,6 +427,7 @@ private:
 
 	C4GUI::RenameEdit *pRenameEdit;
 	C4GUI::CheckBox *btnAllowUserChange;
+	C4GUI::Button *btnDelete; // only for saved games
 
 public:
 	static C4StartupScenSelDlg *pInstance; // singleton
@@ -433,6 +456,7 @@ protected:
 	virtual void OnClosed(bool fOK) override; // callback when dlg got closed: Return to main screen
 	void OnBackBtn(C4GUI::Control *btn) { DoBack(true); }
 	void OnNextBtn(C4GUI::Control *btn) { DoOK(); }
+	void OnDeleteBtn(C4GUI::Control *btn) { KeyDelete(); }
 	void OnSelChange(class C4GUI::Element *pEl) { UpdateSelection(); }
 	void OnSelDblClick(class C4GUI::Element *pEl) { DoOK(); }
 	void UpdateUseCrewBtn();
@@ -452,6 +476,7 @@ private:
 	ScenListItem *GetSelectedItem();
 	C4ScenarioListLoader::Entry *GetSelectedEntry();
 	void SetOpenButtonDefaultText();
+	bool IsSaveGameList() const; // whether the folder with the saved games is open
 	void FocusScenList();
 
 public:

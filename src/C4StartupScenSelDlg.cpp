@@ -18,6 +18,7 @@
 // Startup screen for non-parameterized engine start: Scenario selection dialog
 
 #include <C4StartupScenSelDlg.h>
+#include "C4SaveGameDlg.h"
 
 #include <C4Network2Dialogs.h>
 #include <C4StartupMainDlg.h>
@@ -420,6 +421,11 @@ void C4MapFolderData::ResetSelection()
 
 // Entry
 
+namespace
+{
+	constexpr int OldIconSize{64}; // the icons of rounds are not larger
+}
+
 C4ScenarioListLoader::Entry::Entry(Folder *pParent) : pNext(nullptr), pParent(pParent), fBaseLoaded(false), fExLoaded(false)
 {
 	// ctor: Put into parent tree node
@@ -524,7 +530,9 @@ bool C4ScenarioListLoader::Entry::Load(C4Group *pFromGrp, const StdStrBuf *psFil
 		// load any entryx-type-specific custom data (e.g. fallbacks for scenario title, and icon)
 		if (!LoadCustom(Group, fNameLoaded, fIconLoaded)) return false;
 		// The sharp picture replaces the small icon. The number of the icon stays, because it determines the order.
-		if (const C4Facet scene{GetScenePicture()}; scene.Surface) fctIcon.Set(scene);
+		// Saved games have a picture of their own, except for those of older versions.
+		const bool hasOwnPicture{IsSaveGame() && fIconLoaded && fctIcon.Wdt > OldIconSize};
+		if (const C4Facet scene{GetScenePicture()}; scene.Surface && !hasOwnPicture) fctIcon.Set(scene);
 		// store maker
 		sMaker.Copy(Group.GetMaker());
 		fBaseLoaded = true;
@@ -598,6 +606,9 @@ C4ScenarioListLoader::Entry *C4ScenarioListLoader::Entry::CreateEntryForFile(con
 	const char *szFilename = sFilename.getData();
 	if (!szFilename || !*szFilename) return nullptr;
 	if (WildcardMatch(C4CFN_ScenarioFiles, sFilename.getData())) return new Scenario(pParent);
+	// saved games are only listed if there are any
+	if (pParent && !pParent->GetParent() && SEqualNoCase(GetFilename(szFilename), Config.General.SaveGameFolder.getData()) && DirectoryExists(szFilename))
+		return C4SaveGame::Exist() ? new SaveGameFolder(pParent) : nullptr;
 	if (WildcardMatch(C4CFN_FolderFiles, sFilename.getData())) return new SubFolder(pParent);
 	// regular, open folder (C4Group-packed folders without extensions are not regarded, because they could contain anything!)
 	const char *szExt = GetExtension(szFilename);
@@ -742,6 +753,7 @@ bool C4ScenarioListLoader::Scenario::LoadCustom(C4Group &rGrp, bool fNameLoaded,
 
 	// minimum required player count
 	iMinPlrCount = C4S.GetMinPlayer();
+	if (IsSaveGame()) saveTime = C4SaveGame::GetTime(sFilename.getData());
 	return true;
 }
 
@@ -815,7 +827,7 @@ bool C4ScenarioListLoader::Scenario::CanOpen(StdStrBuf &sErrOut)
 
 StdStrBuf C4ScenarioListLoader::Scenario::GetOpenText()
 {
-	return StdStrBuf(LoadResStr(C4ResStrTableKey::IDS_BTN_STARTGAME));
+	return StdStrBuf(LoadResStrChoice(IsSaveGame(), C4ResStrTableKey::IDS_BTN_CONTINUEGAME, C4ResStrTableKey::IDS_BTN_STARTGAME));
 }
 
 StdStrBuf C4ScenarioListLoader::Scenario::GetOpenTooltip()
@@ -854,6 +866,10 @@ EntrySortFunc(const void *pEl1, const void *pEl2)
 	{
 		return 1;
 	}
+
+	// saved games come first, the latest one at the top
+	if (pEntry1->IsSaveGameFolder() != pEntry2->IsSaveGameFolder()) return pEntry1->IsSaveGameFolder() ? -1 : 1;
+	if (pEntry1->GetSaveTime() != pEntry2->GetSaveTime()) return pEntry1->GetSaveTime() > pEntry2->GetSaveTime() ? -1 : 1;
 
 	// sort by folder index (undefined index 0 goes to the end)
 	if (!Config.Startup.AlphabeticalSorting) if (pEntry1->GetFolderIndex() || pEntry2->GetFolderIndex())
@@ -1050,6 +1066,46 @@ bool C4ScenarioListLoader::SubFolder::DoLoadContents(C4ScenarioListLoader *pLoad
 		}
 	}
 	// done, success
+	fContentsLoaded = true;
+	return true;
+}
+
+// SaveGameFolder
+
+bool C4ScenarioListLoader::SaveGameFolder::LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded)
+{
+	// The file with the title is in the language that was set when the first game was saved
+	sName.Copy(LoadResStr(C4ResStrTableKey::IDS_GAME_SAVEGAMESTITLE));
+	sDesc.Copy(std::format("{}\r\n{}", sName.getData(), LoadResStr(C4ResStrTableKey::IDS_DESC_SAVEGAMES)).c_str());
+	return true;
+}
+
+bool C4ScenarioListLoader::SaveGameFolder::DoLoadContents(C4ScenarioListLoader *pLoader, C4Group *pFromGrp, const StdStrBuf &sFilename, bool fLoadEx)
+{
+	ClearChildren();
+	std::vector<std::string> files;
+	const auto search = [&files](const auto &self, const char *const folder, const bool searchFolders) -> void
+	{
+		for (DirectoryIterator i{folder}; *i; ++i)
+		{
+			if (WildcardMatch(C4CFN_ScenarioFiles, *i)) files.emplace_back(*i);
+			else if (searchFolders && WildcardMatch(C4CFN_FolderFiles, *i) && DirectoryExists(*i)) self(self, *i, false);
+		}
+	};
+	search(search, sFilename.getData(), true);
+
+	int32_t loaded{0};
+	for (const std::string &file : files)
+	{
+		const StdStrBuf name{file.c_str()};
+		auto *const entry = new Scenario{this};
+		if (!entry->Load(nullptr, &name, fLoadEx))
+		{
+			DebugLog(spdlog::level::err, "Error loading saved game \"{}\"!", file);
+			delete entry;
+		}
+		if (!pLoader->DoProcessCallback(++loaded, static_cast<int32_t>(files.size()))) return false;
+	}
 	fContentsLoaded = true;
 	return true;
 }
@@ -1283,9 +1339,13 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	StdStrBuf sIgnore;
 	bool fEnabled = pScenListEntry->CanOpen(sIgnore);
 	// calc height
-	const int32_t iHeight = std::max<int32_t>(rUseFont.GetLineHeight() + 2 * IconLabelSpacing, C4GUI_ListRowHgt);
-	// create subcomponents
-	const C4Rect rcIcon{6, 3, iHeight - 6, iHeight - 6};
+	const time_t saveTime{pScenListEntry->GetSaveTime()};
+	CStdFont &timeFont{C4GUI::GetRes()->TextFont};
+	const int32_t textHgt{rUseFont.GetLineHeight() + (saveTime ? timeFont.GetLineHeight() : 0)};
+	const int32_t iHeight{std::max<int32_t>(textHgt + 2 * IconLabelSpacing, saveTime ? C4GUI_ListRowHgt * 3 / 2 : C4GUI_ListRowHgt)};
+	// create subcomponents; the pictures of saved games are as wide as a screen
+	const C4Rect rcIcon{6, 3, saveTime ? (iHeight - 6) * 16 / 9 : iHeight - 6, iHeight - 6};
+	const int32_t textX{rcIcon.x + rcIcon.Wdt + 8}, textY{(iHeight - textHgt) / 2};
 	if (pScenListEntry->GetIconFacet().Surface)
 	{
 		auto *const picture = new C4GUI::Picture{rcIcon, true};
@@ -1298,11 +1358,13 @@ C4StartupScenSelDlg::ScenListItem::ScenListItem(C4GUI::ListBox *pForListBox, C4S
 	}
 	StdStrBuf name = pScenListEntry->GetName();
 	CMarkup::StripMarkup(&name);
-	pNameLabel = new C4GUI::Label(name.getData(), iHeight + 8, (iHeight - rUseFont.GetLineHeight()) / 2, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
+	pNameLabel = new C4GUI::Label(name.getData(), textX, textY, ALeft, fEnabled ? ClrScenarioItem : ClrScenarioItemDisabled, &rUseFont, false, false);
 	// calc own bounds - only the height is used when the item is added
 	SetBounds({0, 0, iHeight, iHeight});
 	// add components
 	AddElement(pIcon); AddElement(pNameLabel);
+	if (saveTime)
+		AddElement(pTimeLabel = new C4GUI::Label(C4SaveGame::FormatTime(saveTime), textX, textY + rUseFont.GetLineHeight(), ALeft, ClrScenarioItemXtra, &timeFont, false, false));
 	// tooltip by name, so long names can be read via tooltip
 	SetToolTip(pScenListEntry->GetName().getData());
 	// add to listbox (will get resized horizontally and moved) - zero indent; no tree structure in this dialog
@@ -1371,7 +1433,7 @@ C4GUI::RenameResult C4StartupScenSelDlg::ScenListItem::DoRenaming(RenameParams p
 
 // C4StartupScenSelDlg
 
-C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResStrNoAmpChoice(fNetwork, C4ResStrTableKey::IDS_DLG_NETSTART, C4ResStrTableKey::IDS_DLG_STARTGAME).c_str()), pScenLoader(nullptr), pMapData(nullptr), pfctBackground(nullptr), fIsInitialLoading(false), fStartNetworkGame(fNetwork), pRenameEdit(nullptr), btnAllowUserChange{nullptr}
+C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResStrNoAmpChoice(fNetwork, C4ResStrTableKey::IDS_DLG_NETSTART, C4ResStrTableKey::IDS_DLG_STARTGAME).c_str()), pScenLoader(nullptr), pMapData(nullptr), pfctBackground(nullptr), fIsInitialLoading(false), fStartNetworkGame(fNetwork), pRenameEdit(nullptr), btnAllowUserChange{nullptr}, btnDelete{nullptr}
 {
 	// assign singleton
 	pInstance = this;
@@ -1422,6 +1484,11 @@ C4StartupScenSelDlg::C4StartupScenSelDlg(bool fNetwork) : C4StartupDlg(LoadResSt
 	const char *const changeText{LoadResStr(C4ResStrTableKey::IDS_DLG_ALLOWUSERCHANGE)};
 	const int32_t changeWdt{C4GUI_CheckBoxSize + C4GUI_CheckBoxLabelSpacing + rUseFont.GetTextWidth(changeText, true) + 12};
 	AddElement(btnAllowUserChange = new C4GUI::CheckBox({rcClient.Wdt - buttonWdt - gap - changeWdt, buttonY + (buttonHgt - C4GUI_CheckBoxSize) / 2, changeWdt, C4GUI_CheckBoxSize}, changeText, false));
+
+	// saved games always use the objects they were started with; they can be deleted instead
+	btnDelete = new C4GUI::CallbackButton<C4StartupScenSelDlg>(LoadResStr(C4ResStrTableKey::IDS_BTN_DELETE), {rcClient.Wdt - 2 * buttonWdt - gap, buttonY, buttonWdt, buttonHgt}, &C4StartupScenSelDlg::OnDeleteBtn);
+	AddElement(btnDelete);
+	btnDelete->SetVisibility(false);
 
 	// search bar: between the buttons, so the list gets the full height
 	const char *const labelText{LoadResStr(C4ResStrTableKey::IDS_DLG_SEARCH)};
@@ -1595,13 +1662,9 @@ void C4StartupScenSelDlg::UpdateList()
 				ScenListItem *pEntItem = new ScenListItem(pScenSelList, pEnt);
 				if (pEnt == pOldSelection) pScenSelList->SelectEntry(pEntItem, false);
 			}
-			else if (pEnt == pOldSelection)
-			{
-				pOldSelection = nullptr;
-			}
 		}
 		// new list has been loaded: Select first entry if nothing else had been selected
-		if (!pOldSelection) pScenSelList->SelectFirstEntry(false);
+		if (!pScenSelList->GetSelectedItem()) pScenSelList->SelectFirstEntry(false);
 	}
 }
 
@@ -1615,9 +1678,16 @@ void C4StartupScenSelDlg::ResortFolder()
 	UpdateList();
 }
 
+bool C4StartupScenSelDlg::IsSaveGameList() const
+{
+	return pScenLoader && pScenLoader->GetCurrFolder() && pScenLoader->GetCurrFolder()->IsSaveGameFolder();
+}
+
 void C4StartupScenSelDlg::UpdateSelection()
 {
 	AbortRenaming();
+	btnAllowUserChange->SetVisibility(!IsSaveGameList());
+	btnDelete->SetVisibility(IsSaveGameList() && GetSelectedEntry());
 	if (!pScenLoader)
 	{
 		C4Facet fctNoPic;
@@ -1656,8 +1726,8 @@ void C4StartupScenSelDlg::UpdateSelection()
 
 		if (auto *scenario = dynamic_cast<C4ScenarioListLoader::Scenario *>(pSel); scenario)
 		{
-			btnAllowUserChange->SetEnabled(!scenario->GetC4S().Definitions.LocalOnly);
-			btnAllowUserChange->SetChecked(scenario->GetC4S().Definitions.AllowUserChange);
+			btnAllowUserChange->SetEnabled(!scenario->IsSaveGame() && !scenario->GetC4S().Definitions.LocalOnly);
+			btnAllowUserChange->SetChecked(!scenario->IsSaveGame() && scenario->GetC4S().Definitions.AllowUserChange);
 		}
 		else
 		{
@@ -1840,7 +1910,9 @@ bool C4StartupScenSelDlg::KeyDelete()
 		}
 		Grp.Close();
 	}
-	const std::string warning{LoadResStrChoice(fOriginal, C4ResStrTableKey::IDS_MSG_DELETEORIGINAL, C4ResStrTableKey::IDS_MSG_PROMPTDELETE, std::format("{} {}", pEnt->GetTypeName().getData(), pEnt->GetName().getData()))};
+	const std::string warning{pEnt->GetSaveTime()
+		? LoadResStr(C4ResStrTableKey::IDS_MSG_DELETESAVEGAME, pEnt->GetName().getData(), C4SaveGame::FormatTime(pEnt->GetSaveTime()))
+		: LoadResStrChoice(fOriginal, C4ResStrTableKey::IDS_MSG_DELETEORIGINAL, C4ResStrTableKey::IDS_MSG_PROMPTDELETE, std::format("{} {}", pEnt->GetTypeName().getData(), pEnt->GetName().getData()))};
 	GetScreen()->ShowRemoveDlg(new C4GUI::ConfirmationDialog(warning.c_str(), LoadResStr(C4ResStrTableKey::IDS_MNU_DELETE),
 		new C4GUI::CallbackHandlerExPar<C4StartupScenSelDlg, ScenListItem *>(this, &C4StartupScenSelDlg::DeleteConfirm, pSel), C4GUI::MessageDialog::btnYesNo));
 	return true;
@@ -1856,9 +1928,10 @@ void C4StartupScenSelDlg::DeleteConfirm(ScenListItem *pSel)
 		return;
 	}
 	// remove from scenario list
-	pScenSelList->SelectEntry(pSel->GetNext(), false);
-	delete pEnt;
+	pScenSelList->SelectEntry(pSel->GetNext() ? pSel->GetNext() : pSel->GetPrev(), false);
 	delete pSel;
+	delete pEnt;
+	UpdateSelection();
 }
 
 bool C4StartupScenSelDlg::KeyCheat()

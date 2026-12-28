@@ -268,6 +268,8 @@ src/C4ResStrTable.h
 src/C4ResStrTable.txt
 src/C4RoundResults.cpp
 src/C4RoundResults.h
+src/C4SaveGameDlg.cpp
+src/C4SaveGameDlg.h
 src/C4Scenario.cpp
 src/C4Scenario.h
 src/C4Scoreboard.cpp
