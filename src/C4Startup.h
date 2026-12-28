@@ -170,6 +170,7 @@ public:
 	bool RebuildDialog(); // for a new size of the display. Returns false if that is not possible now.
 	void Navigate(DialogID eToDlg); // switch to one of the main screens; going back leads to the home screen then
 
+	bool IsCurrentDialog(const C4GUI::Dialog *dialog) const { return dialog && dialog == pCurrDlg; }
 	static bool IsOpen() { return pInstance && pInstance->fInStartup; }
 	static C4Startup *Get() { assert(pInstance); return pInstance; }
 };

@@ -17,6 +17,8 @@ scenes.json has these values for each round:
   frame     when the picture is taken, 150 if not given (36 are a second)
   script    C4Script that sets the scene at the beginning
 
+The game runs with the detailed graphics in highres.
+
 Needs a build for Linux, the game content (tools/pack_game_data.py puts it into build/content), Pillow, xdotool,
 openbox and an X server with OpenGL. The engine does not run as root.
 
@@ -42,6 +44,9 @@ import time
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+sys.path.insert(0, str(REPO / "tools"))
+import pack_game_data  # noqa: E402
+
 TARGET = REPO / "planet" / "Mobile.c4g"
 SIZE = 128  # of a picture, the same as in C4Startup.cpp
 MARGIN = 2  # empty, so that the edges are smooth and neighbours do not shine through
@@ -50,6 +55,7 @@ COLUMNS = 10
 TITLE_SIZE = (640, 480)  # of the large pictures
 TITLE_WIDTH = (240, 340)  # least and most of the landscape that they show
 TITLE_GAP = 8  # between the four rounds of a folder
+LOADING_TIME = 8  # seconds, for the detailed graphics
 SCALE = 2  # pixels for each pixel of the landscape
 FIRST_DISPLAY = 60
 COLORS = (0x2f5bd0, 0xd03030, 0x30a030, 0xe0c020)
@@ -103,7 +109,8 @@ global func FxRecordIconTimer(object pTarget, int iNumber, int iTime)
     script.write_bytes(text.encode("latin1"))
 
 
-def prepare_game(folder: Path, content: Path, name: str, scene: dict) -> list[str]:
+def prepare_game(folder: Path, content: Path, highres: Path, name: str, scene: dict) -> list[str]:
+    (folder / highres.name).symlink_to(highres)
     for group in ("Graphics.c4g", "System.c4g", "Mobile.c4g"):
         (folder / group).symlink_to(REPO / "planet" / group)
     parent = name.split("/")[0]
@@ -129,10 +136,10 @@ def prepare_game(folder: Path, content: Path, name: str, scene: dict) -> list[st
     return players
 
 
-def record(name: str, scene: dict, engine: Path, content: Path, display: int, target: Path) -> None:
+def record(name: str, scene: dict, engine: Path, content: Path, highres: Path, display: int, target: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="legacyclonk-icon-") as temporary:
         folder = Path(temporary)
-        players = prepare_game(folder, content, name, scene)
+        players = prepare_game(folder, content, highres, name, scene)
         (folder / "clonk").symlink_to(engine)
         environment = dict(os.environ, HOME=str(folder / "home"), DISPLAY=f":{display}", SDL_AUDIODRIVER="dummy",
                            LEGACYCLONK_DISPLAY_SCALE=str(SCALE), LEGACYCLONK_HIDE_DISPLAY="1")
@@ -140,16 +147,19 @@ def record(name: str, scene: dict, engine: Path, content: Path, display: int, ta
         with open(output, "w") as log:
             game = subprocess.Popen(["./clonk", "/fullscreen", "/nonetwork", name, *players], cwd=folder, env=environment, stdout=log, stderr=log)
         try:
-            pressed, deadline = 0.0, time.monotonic() + 120
+            pressed, warm, deadline = 0.0, False, time.monotonic() + 180
             while True:
                 time.sleep(0.3)
                 text = output.read_text(errors="replace")
                 if game.poll() is not None or time.monotonic() > deadline:
                     raise RuntimeError(f"{name}: there is no picture\n{text[-1500:]}")
                 pictures = list(folder.rglob("Screenshot*.png"))
-                if pictures and "Screenshot" in text:  # the engine logs it when the file is complete
-                    shutil.move(pictures[0], target)
-                    return
+                if len(pictures) > warm and sum("Screenshot" in line for line in text.splitlines()) > warm:  # the engine logs it when the file is complete
+                    if warm:
+                        shutil.move(max(pictures, key=lambda path: path.stat().st_mtime_ns), target)
+                        return
+                    # The first picture only makes the engine load the detailed graphics of everything in it
+                    warm, pressed = True, time.monotonic() - 15 + LOADING_TIME
                 if "RecordIcon" in text and time.monotonic() - pressed > 15:
                     time.sleep(0.5)
                     subprocess.run(["xdotool", "key", "ctrl+F9"], env=environment, check=False)
@@ -159,7 +169,7 @@ def record(name: str, scene: dict, engine: Path, content: Path, display: int, ta
             game.wait()
 
 
-def record_all(scenes: dict[str, dict], engine: Path, content: Path, folder: Path, jobs: int) -> None:
+def record_all(scenes: dict[str, dict], engine: Path, content: Path, highres: Path, folder: Path, jobs: int) -> None:
     servers, displays = [], queue.Queue()
     try:
         for display in range(FIRST_DISPLAY, FIRST_DISPLAY + jobs):
@@ -172,7 +182,7 @@ def record_all(scenes: dict[str, dict], engine: Path, content: Path, folder: Pat
         def work(name: str) -> None:
             display = displays.get()
             try:
-                record(name, scenes[name], engine, content, display, landscape_file(folder, name))
+                record(name, scenes[name], engine, content, highres, display, landscape_file(folder, name))
                 print(name, flush=True)
             finally:
                 displays.put(display)
@@ -283,8 +293,12 @@ def main() -> int:
         folder = args.keep or Path(temporary)
         folder.mkdir(parents=True, exist_ok=True)
         if not args.crop:
-            record_all({name: scene for name, scene in scenes.items() if not args.rounds or name in args.rounds},
-                       args.engine.resolve(), content, folder, args.jobs)
+            with tempfile.TemporaryDirectory(prefix="legacyclonk-highres-") as packed:
+                highres = Path(packed) / pack_game_data.HIGHRES
+                pack_game_data.write_highres({path.name: path for path in content.iterdir() if path.is_dir()}, highres)
+                highres.parent.chmod(0o755)
+                record_all({name: scene for name, scene in scenes.items() if not args.rounds or name in args.rounds},
+                           args.engine.resolve(), content, highres, folder, args.jobs)
         sheet = Image.new("RGBA", (COLUMNS * SIZE, -(-len(scenes) // COLUMNS) * SIZE))
         lines = [HEADER]
         title_size = write_titles(folder, scenes)
