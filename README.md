@@ -5,10 +5,25 @@
 LegacyClonk Mobile brings [LegacyClonk](https://github.com/legacyclonk/LegacyClonk) to phones and tablets.
 LegacyClonk is a fan project based on Clonk Rage and stays compatible with existing Clonk Rage content.
 
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home.jpg" alt="Home screen with large cards for playing, learning, network games and help"><br>Home screen</td>
+<td width="50%"><img src="docs/screenshots/play.jpg" alt="List of scenario folders with a title picture and a description"><br>Choosing a round</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/game.jpg" alt="A Clonk in a landscape, with the display for touchscreens"><br>In the game</td>
+<td width="50%"><img src="docs/screenshots/help.jpg" alt="Help page that shows a gesture"><br>Help with animated scenes</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/player.jpg" alt="Dialog with name, color and picture of a new player"><br>New player with an own picture</td>
+<td width="50%"><img src="docs/screenshots/settings.jpg" alt="Settings with switches"><br>Settings</td>
+</tr>
+</table>
+
 ## Platforms
 
-LegacyClonk Mobile is made for **Android**, **iOS/iPadOS** and **Sailfish OS**.
-The apps are still being built, so there is nothing to download yet.
+LegacyClonk Mobile is made for **Android** (9 or newer), **iOS/iPadOS** (16.3 or newer) and **Sailfish OS** (5.1 or newer).
+There is no release yet. How to build the apps is described in [docs/apps.md](docs/apps.md).
 
 There are no versions for Windows, Linux or macOS, and no editor.
 If you want to play on a computer, use [LegacyClonk](https://clonkspot.org/lc-en) itself.
@@ -21,7 +36,15 @@ The engine can still be built on Linux and macOS, but only to develop and test i
 | `clonk` with `-DUSE_CONSOLE=ON`, the dedicated server without graphics | yes | yes |
 | `c4group`, which packs the game data | yes | yes |
 
-These builds are not published. The CI (`.github/workflows/ci.yml`) builds them for every pull request and starts the server.
+These builds are not published. The CI (`.github/workflows/ci.yml`) builds them and the apps for every pull request and starts the server.
+
+## Controls
+
+The left side of the screen moves the Clonk: put a thumb on it and drag. The right side is for actions: tap, hold and swipe to use, dig and throw.
+The buttons at the bottom right show what the Clonk can do at the moment. The round "Practise touch controls" explains everything step by step, and Help shows each gesture in an animated scene.
+Keyboard, mouse and gamepad work as well.
+
+The help is in `planet/Mobile.c4g`. `tools/help/update_help.py` creates its pages about animals, structures and items from the game content, and `tools/help/record_gestures.py` records the scenes.
 
 ## Players
 
@@ -86,11 +109,11 @@ The engine needs its game data next to it. Create a folder outside of the reposi
 
 ```bash
 mkdir ~/clonk
-ln -s "$PWD/build/clonk" "$PWD/planet/Graphics.c4g" "$PWD/planet/System.c4g" ~/clonk
+ln -s "$PWD/build/clonk" "$PWD/planet/Graphics.c4g" "$PWD/planet/Mobile.c4g" "$PWD/planet/System.c4g" ~/clonk
 ```
 
 Scenarios and objects are in the [content repository](https://github.com/legacyclonk/content). Extract `lc_content.zip` from its [latest release](https://github.com/legacyclonk/content/releases/latest) into the same folder.
-Then start `./clonk` there. To stop the dedicated server, type `/quit`.
+Then start `./clonk` there. [docs/apps.md](docs/apps.md) shows how to try the touchscreen controls with the mouse. To stop the dedicated server, type `/quit`.
 
 Remark: In order to join network games with other players (who use release binaries) your `System.c4g` needs to match the one from the host. It can be obtained from [Releases](https://github.com/legacyclonk/LegacyClonk/releases/latest).
 
