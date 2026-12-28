@@ -954,7 +954,7 @@ void DrawCommandKey(C4Facet &cgo, int32_t iCom, bool fPressed, const char *szTex
 	// Use smaller font on smaller buttons
 	CStdFont &rFont = (cgo.Hgt <= C4MN_SymbolSize) ? Game.GraphicsResource.FontTiny : Game.GraphicsResource.FontRegular;
 	// Draw text
-	if (szText && Config.Graphics.ShowCommandKeys)
+	if (szText)
 		Application.DDraw->TextOut(szText, rFont, 1.0, cgo.Surface, cgo.X + cgo.Wdt / 2, cgo.Y + cgo.Hgt - rFont.GetLineHeight() - 2, CStdDDraw::DEFAULT_MESSAGE_COLOR, ACenter);
 }
 

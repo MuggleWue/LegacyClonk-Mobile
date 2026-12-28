@@ -548,16 +548,7 @@ bool C4MainMenu::ActivateOptions(int32_t iPlayer, int32_t selection)
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_DLG_SOUND), StartupSymbol::GetSwitch(StartupSymbol::Sound, Config.Sound.RXSound), "Options:Sound", C4MN_Item_NoCount);
 	// Music
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_MUSIC), StartupSymbol::GetSwitch(StartupSymbol::Music, Config.Sound.RXMusic), "Options:Music", C4MN_Item_NoCount);
-	// Mouse control
-	C4Player *pPlr = Game.Players.Get(iPlayer);
-	if (pPlr && !Game.C4S.Head.DisableMouse)
-	{
-		if (pPlr->MouseControl)
-			AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_MOUSECONTROL), StartupSymbol::GetSwitch(StartupSymbol::Mouse, true), "Options:Mouse");
-		else if (!Game.Players.MouseControlTaken())
-			AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_MOUSECONTROL), StartupSymbol::GetSwitch(StartupSymbol::Mouse, false), "Options:Mouse");
-	}
-	// Music
+	// Display
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_DISPLAY), StartupSymbol::GetPicture(StartupSymbol::Monitor), "ActivateMenu:Display");
 	// Restore selection
 	SetSelection(selection, false, true);
@@ -579,10 +570,6 @@ bool C4MainMenu::ActivateDisplay(int32_t iPlayer, int32_t selection)
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_CLONKNAMES), StartupSymbol::GetSwitch(StartupSymbol::Tag, Config.Graphics.ShowCrewCNames), "Display:ClonkNames", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CLONKNAMES_DESC));
 	// Portraits
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_PORTRAITS), StartupSymbol::GetSwitch(StartupSymbol::Picture, Config.Graphics.ShowPortraits), "Display:Portraits", C4MN_Item_NoCount);
-	// ShowCommands
-	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_SHOWCOMMANDS), StartupSymbol::GetSwitch(StartupSymbol::Menu, Config.Graphics.ShowCommands), "Display:ShowCommands", C4MN_Item_NoCount);
-	// ShowCommandKeys
-	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_SHOWCOMMANDKEYS), StartupSymbol::GetSwitch(StartupSymbol::Keyboard, Config.Graphics.ShowCommandKeys), "Display:ShowCommandKeys", C4MN_Item_NoCount);
 	// Upper Board
 	std::string text{LoadResStr(C4ResStrTableKey::IDS_MNU_UPPERBOARD)};
 	text += ": ";
@@ -608,14 +595,8 @@ bool C4MainMenu::ActivateDisplay(int32_t iPlayer, int32_t selection)
 
 	text += modeName;
 	AddRefSym(text.c_str(), StartupSymbol::GetSwitch(StartupSymbol::Monitor, Config.Graphics.UpperBoard != C4UpperBoard::Hide), "Display:UpperBoard", C4MN_Item_NoCount);
-	// FPS
-	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_FPS), StartupSymbol::GetSwitch(StartupSymbol::Chart, Config.General.FPS), "Display:FPS", C4MN_Item_NoCount);
 	// Clock
 	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_CLOCK), StartupSymbol::GetSwitch(StartupSymbol::Clock, Config.Graphics.ShowClock), "Display:Clock", C4MN_Item_NoCount);
-	// log messages
-	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_LOG), StartupSymbol::GetSwitch(StartupSymbol::Notes, Config.Graphics.ShowLog), "Display:Log", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_DESC_SHOWLOG));
-	// White chat
-	AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MNU_WHITECHAT), StartupSymbol::GetSwitch(StartupSymbol::Chat, Config.General.UseWhiteIngameChat), "Display:WhiteChat", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_INGAME));
 	// Restore selection
 	SetSelection(selection, false, true);
 	// Go back to options menu on close
@@ -663,8 +644,8 @@ bool C4MainMenu::ActivateMain(int32_t iPlayer)
 		C4FacetEx fctTeams; fctTeams = C4GUI::Icon::GetIconFacet(C4GUI::Ico_Team);
 		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MSG_SELTEAM), fctTeams, "ActivateMenu:TeamSel", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MSG_ALLOWSYOUTOJOINADIFFERENT));
 	}
-	// Player join
-	if ((Game.Players.GetCount() < Game.Parameters.MaxPlayers) && !Game.Parameters.isLeague())
+	// Player join: only for observers, because one touchscreen controls one player
+	if (!pPlr && (Game.Players.GetCount() < Game.Parameters.MaxPlayers) && !Game.Parameters.isLeague())
 	{
 		AddRefSym(LoadResStr(C4ResStrTableKey::IDS_MENU_CPNEWPLAYER), StartupSymbol::GetPicture(StartupSymbol::Plus), "ActivateMenu:NewPlayer", C4MN_Item_NoCount, nullptr, LoadResStr(C4ResStrTableKey::IDS_MENU_CPNEWPLAYERINFO));
 	}
@@ -844,10 +825,6 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 		{
 			Application.SoundSystem->ToggleOnOff();
 		}
-		// Mouse control
-		if (SEqual(szCommand + 8, "Mouse"))
-			if (pPlr)
-				pPlr->ToggleMouseControl();
 		// Reopen with updated options
 		ActivateOptions(Player, GetSelection());
 		return true;
@@ -863,23 +840,14 @@ bool C4MainMenu::MenuCommand(const char *szCommand, bool fIsCloseCommand)
 				Config.Graphics.UpperBoard = C4UpperBoard::First;
 			Game.InitFullscreenComponents(true);
 		}
-		// FPS
-		if (SEqual(szCommand + 8, "FPS")) Config.General.FPS = !Config.General.FPS;
 		// Player names
 		if (SEqual(szCommand + 8, "PlayerNames")) Config.Graphics.ShowCrewNames = !Config.Graphics.ShowCrewNames;
 		// Clonk names
 		if (SEqual(szCommand + 8, "ClonkNames")) Config.Graphics.ShowCrewCNames = !Config.Graphics.ShowCrewCNames;
 		// Portraits
 		if (SEqual(szCommand + 8, "Portraits")) Config.Graphics.ShowPortraits = !Config.Graphics.ShowPortraits;
-		// ShowCommands
-		if (SEqual(szCommand + 8, "ShowCommands")) Config.Graphics.ShowCommands = !Config.Graphics.ShowCommands;
-		// ShowCommandKeys
-		if (SEqual(szCommand + 8, "ShowCommandKeys")) Config.Graphics.ShowCommandKeys = !Config.Graphics.ShowCommandKeys;
 		// Clock
 		if (SEqual(szCommand + 8, "Clock")) Config.Graphics.ShowClock = !Config.Graphics.ShowClock;
-		if (SEqual(szCommand + 8, "Log")) Config.Graphics.ShowLog = !Config.Graphics.ShowLog;
-		// White chat
-		if (SEqual(szCommand + 8, "WhiteChat")) Config.General.UseWhiteIngameChat = !Config.General.UseWhiteIngameChat;
 		// Reopen with updated options
 		ActivateDisplay(Player, GetSelection());
 		return true;

@@ -245,7 +245,6 @@ private:
 	void ExecMsgBoardQueries();
 
 public:
-	void ToggleMouseControl();
 	void CallMessageBoard(C4Object *pForObj, const StdStrBuf &sQueryString, bool fUppercase);
 	bool RemoveMessageBoardQuery(C4Object *pForObj);
 	bool MarkMessageBoardQueryAnswered(C4Object *pForObj);
