@@ -17,6 +17,7 @@
 /* Fullscreen startup log and chat type-in */
 
 #include <C4MessageBoard.h>
+#include "C4GuiDesign.h"
 
 #include <C4Object.h>
 #include <C4Application.h>
@@ -268,8 +269,8 @@ void C4MessageBoard::Draw(C4Facet &cgo)
 		// Wide enough for a sentence, but clear of the displays at the sides
 		StdStrBuf text;
 		const int32_t hgt{font.BreakMessage(message.Text.c_str(), std::max(cgo.Wdt / 2, 280), &text, true)};
-		Application.DDraw->TextOut(text.getData(), font, 1.0, cgo.Surface, cgo.X + cgo.Wdt / 2, y, color | alpha << 24, ACenter);
-		y += hgt + 2;
+		C4GUI::MenuDesign::DrawMessage(cgo.Surface, text.getData(), font, cgo.X + cgo.Wdt / 2, y, color | alpha << 24, ACenter);
+		y += hgt + 2 * C4GUI::MenuDesign::MessagePaddingY + 2;
 	}
 }
 

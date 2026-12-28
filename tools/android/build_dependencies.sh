@@ -80,6 +80,25 @@ done
 # The Java classes of SDL have to match the library
 rm -rf "$PREFIX/sdl-java"
 cp -R "$WORK/src/SDL2-$SDL2_VERSION/android-project/app/src/main/java" "$PREFIX/sdl-java"
+# SDL does not tell the keyboard what the text field of the game contains. From Android 11 on, it ignores the
+# backspace key for characters that the keyboard does not know, so a text that is already there could not be deleted.
+patch -d "$PREFIX/sdl-java" -p1 --no-backup-if-mismatch << 'EOF'
+--- a/org/libsdl/app/SDLActivity.java
++++ b/org/libsdl/app/SDLActivity.java
+@@ -2020,6 +2020,12 @@
+            }
+         }
+ 
++        final Editable content = getEditable();
++        final int known = content == null ? 0 : Math.max(Selection.getSelectionStart(content), 0);
++        for (int i = known; i < beforeLength; ++i) {
++            nativeGenerateScancodeForUnichar('\b');
++        }
++
+         if (!super.deleteSurroundingText(beforeLength, afterLength)) {
+             return false;
+         }
+EOF
 # Tells Gradle that the libraries are those of these scripts
 cat "$ROOT/tools/dependencies.sh" "${BASH_SOURCE[0]}" > "$PREFIX/dependencies.txt"
 echo "The libraries for Android are in $PREFIX"

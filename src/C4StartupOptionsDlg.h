@@ -102,7 +102,6 @@ private:
 	void OnFairCrewStrengthSliderChange(int32_t iNewVal);
 	void OnResetConfigBtn(C4GUI::Control *btn);
 	void OnBlockedPlayersBtn(C4GUI::Control *btn);
-	void OnAdvancedConfigBtn(C4GUI::Control *btn);
 
 	// graphics tab
 private:
@@ -159,69 +158,6 @@ private:
 
 protected:
 	bool KeyMusicToggle();
-
-	// keyboard and gamepad control tabs
-private:
-	// dialog shown to user so he can select a key
-	class KeySelDialog : public C4GUI::MessageDialog
-	{
-	private:
-		class C4KeyBinding *pKeyListener;
-		C4KeyCode key;
-		bool fGamepad;
-		int32_t iCtrlSet;
-
-	protected:
-		bool KeyDown(C4KeyCodeEx key);
-
-	public:
-		KeySelDialog(int32_t iKeyID, int32_t iCtrlSet, bool fGamepad);
-		virtual ~KeySelDialog();
-
-		C4KeyCode GetKeyCode() { return key; }
-	};
-
-	// Clonk-key-button with a label showing its key name beside it
-	class KeySelButton : public C4GUI::IconButton
-	{
-	private:
-		int32_t iKeyID;
-		C4KeyCode key;
-
-	protected:
-		virtual void DrawElement(C4FacetEx &cgo) override;
-		virtual bool IsComponentOutsideClientArea() override { return true; }
-
-	public:
-		KeySelButton(int32_t iKeyID, const C4Rect &rcBounds, char cHotkey);
-		void SetKey(C4KeyCode keyTo) { key = keyTo; }
-	};
-
-	// config area to define a keyboard set
-	class ControlConfigArea : public C4GUI::Window
-	{
-	private:
-		bool fGamepad; // if set, gamepad control sets are being configured
-		int32_t iMaxControlSets; // number of control sets configured in this area - must be smaller or equal to C4MaxControlSet
-		int32_t iSelectedCtrlSet; // keyboard or gamepad set that is currently being configured
-		class C4GUI::IconButton **ppKeyControlSetBtns; // buttons to select configured control set - array in length of iMaxControlSets
-		class KeySelButton *KeyControlBtns[C4MaxKey]; // buttons to configure individual kbd set buttons
-		C4GamePadOpener *pGamepadOpener; // opened gamepad for configuration
-		C4StartupOptionsDlg *pOptionsDlg;
-		class C4GUI::CheckBox *pGUICtrl;
-
-	public:
-		ControlConfigArea(const C4Rect &rcArea, int32_t iHMargin, int32_t iVMargin, bool fGamepad, C4StartupOptionsDlg *pOptionsDlg);
-		virtual ~ControlConfigArea();
-
-	protected:
-		void UpdateCtrlSet();
-
-		void OnCtrlSetBtn(C4GUI::Control *btn);
-		void OnCtrlKeyBtn(C4GUI::Control *btn);
-		void OnResetKeysBtn(C4GUI::Control *btn);
-		void OnGUIGamepadCheckChange(C4GUI::Element *pCheckBox);
-	};
 
 	// network tab
 private:

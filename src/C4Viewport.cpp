@@ -298,8 +298,8 @@ void C4Viewport::DrawMenu(C4FacetEx &cgo)
 	// Player eliminated
 	if (pPlr && pPlr->Eliminated)
 	{
-		Application.DDraw->TextOut((pPlr->Surrendered ? LoadResStr(C4ResStrTableKey::IDS_PLR_SURRENDERED, pPlr->GetName()) : LoadResStr(C4ResStrTableKey::IDS_PLR_ELIMINATED, pPlr->GetName())).c_str(),
-			Game.GraphicsResource.FontRegular, 1.0, cgo.Surface, cgo.X + cgo.Wdt / 2, cgo.Y + 2 * cgo.Hgt / 3, 0xfaFF0000, ACenter);
+		C4GUI::MenuDesign::DrawMessage(cgo.Surface, (pPlr->Surrendered ? LoadResStr(C4ResStrTableKey::IDS_PLR_SURRENDERED, pPlr->GetName()) : LoadResStr(C4ResStrTableKey::IDS_PLR_ELIMINATED, pPlr->GetName())).c_str(),
+			Game.GraphicsResource.FontRegular, cgo.X + cgo.Wdt / 2, cgo.Y + 2 * cgo.Hgt / 3, C4GUI::MenuDesign::Error, ACenter);
 		return;
 	}
 
@@ -862,7 +862,7 @@ void C4Viewport::DrawPlayerStartup(C4FacetEx &cgo)
 	}
 
 	// Name
-	Application.DDraw->TextOut(pPlr->GetName(), Game.GraphicsResource.FontRegular, 1.0, cgo.Surface,
+	C4GUI::MenuDesign::DrawMessage(cgo.Surface, pPlr->GetName(), Game.GraphicsResource.FontRegular,
 		cgo.X + cgo.Wdt / 2, cgo.Y + cgo.Hgt * 2 / 3 + iNameHgtOff + DrawMessageOffset,
 		pPlr->ColorDw | 0xff000000, ACenter);
 }

@@ -28,11 +28,9 @@
 
 #include <C4StartupOptionsDlg.h>
 #include "C4StartupRail.h"
-#include <C4StartupOptionsAdvancedConfigDialog.h>
 
 #include <C4StartupMainDlg.h>
 #include <C4Language.h>
-#include <C4GamePadCon.h>
 #include <C4Game.h>
 #include <C4Log.h>
 #include <C4Wrappers.h>
@@ -80,293 +78,6 @@ namespace
 	// in percent of the size recommended for the display
 	constexpr int minScale = 70;
 	constexpr int maxScale = 150;
-}
-
-// C4StartupOptionsDlg::KeySelDialog
-
-const char *LoadKeyDescResStr(const int32_t iKeyID)
-{
-	static constexpr C4ResStrTableKeyFormat<> KeyIDStringIDs[C4MaxKey]
-	{
-		C4ResStrTableKey::IDS_CTL_SELECTLEFT, C4ResStrTableKey::IDS_CTL_SELECTTOGGLE, C4ResStrTableKey::IDS_CTL_SELECTRIGHT,
-		C4ResStrTableKey::IDS_CTL_THROW,      C4ResStrTableKey::IDS_CTL_UPJUMP,       C4ResStrTableKey::IDS_CTL_DIG,
-		C4ResStrTableKey::IDS_CTL_LEFT,       C4ResStrTableKey::IDS_CTL_DOWNSTOP,     C4ResStrTableKey::IDS_CTL_RIGHT,
-		C4ResStrTableKey::IDS_CTL_PLAYERMENU, C4ResStrTableKey::IDS_CTL_SPECIAL1,     C4ResStrTableKey::IDS_CTL_SPECIAL2
-	};
-	if (!Inside<int32_t>(iKeyID, 0, C4MaxKey)) return nullptr;
-	return LoadResStr(KeyIDStringIDs[iKeyID]);
-}
-
-C4StartupOptionsDlg::KeySelDialog::KeySelDialog(int32_t iKeyID, int32_t iCtrlSet, bool fGamepad)
-	: C4GUI::MessageDialog(LoadResStrChoice(!fGamepad, C4ResStrTableKey::IDS_MSG_PRESSKEY, C4ResStrTableKey::IDS_MSG_PRESSBTN,
-		LoadKeyDescResStr(iKeyID), iCtrlSet + 1).c_str(), LoadResStr(C4ResStrTableKey::IDS_MSG_DEFINEKEY),
-		C4GUI::MessageDialog::btnAbort, fGamepad ? C4GUI::Ico_Gamepad : C4GUI::Ico_Keyboard, C4GUI::MessageDialog::dsRegular),
-	key(KEY_Undefined), fGamepad(fGamepad), iCtrlSet(iCtrlSet)
-{
-	pKeyListener = new C4KeyBinding(C4KeyCodeEx(KEY_Any, KEYS_None), "DefineKey", KEYSCOPE_Gui, new C4GUI::DlgKeyCBPassKey<C4StartupOptionsDlg::KeySelDialog>(*this, &C4StartupOptionsDlg::KeySelDialog::KeyDown), C4CustomKey::PRIO_PlrControl);
-}
-
-C4StartupOptionsDlg::KeySelDialog::~KeySelDialog()
-{
-	delete pKeyListener;
-}
-
-bool C4StartupOptionsDlg::KeySelDialog::KeyDown(C4KeyCodeEx key)
-{
-	// check if key is valid for this set
-	// do not mix gamepad and keyboard keys
-	if (Key_IsGamepad(key.Key) != fGamepad) return false;
-	// allow selected gamepad only
-	if (fGamepad && Key_GetGamepad(key.Key) != iCtrlSet) return false;
-	// okay, use it
-	this->key = key.Key;
-	Close(true);
-	return true;
-}
-
-// C4StartupOptionsDlg::KeySelButton
-
-// key display arrangement - -1 denotes no key
-// every key from 0 to C4MaxKey-1 MUST BE present here, or the engine will crash
-const int32_t iKeyPosMaxX = 3, iKeyPosMaxY = 4; // arrange keys in a 4-by-5-array
-const int32_t iKeyPosis[iKeyPosMaxY][iKeyPosMaxX] =
-{
-	{ 0,  1,  2 },
-	{ 3,  4,  5 },
-	{ 6,  7,  8 },
-	{ 9, 10, 11 }
-};
-
-void C4StartupOptionsDlg::KeySelButton::DrawElement(C4FacetEx &cgo)
-{
-	// draw key
-	C4Facet cgoDraw(cgo.Surface, rcBounds.x + cgo.TargetX, rcBounds.y + cgo.TargetY, rcBounds.Wdt, rcBounds.Hgt);
-	Game.GraphicsResource.fctKey.Draw(cgoDraw, true, fDown);
-	int32_t iKeyIndent = cgoDraw.Wdt / 5;
-	cgoDraw.X += iKeyIndent; cgoDraw.Wdt -= 2 * iKeyIndent;
-	cgoDraw.Y += iKeyIndent * 3 / 4; cgoDraw.Hgt -= 2 * iKeyIndent;
-	if (fDown) cgoDraw.Y += iKeyIndent / 2;
-	bool fDoHightlight = fHighlight || HasDrawFocus() || (fMouseOver && IsInActiveDlg(false));
-	bool fHadBlitMod = false; uint32_t dwOldBlitModClr = 0xffffff;
-	if (!fDoHightlight)
-	{
-		uint32_t dwModClr = 0x7f7f7f;
-		if ((fHadBlitMod = lpDDraw->GetBlitModulation(dwOldBlitModClr)))
-			ModulateClr(dwModClr, dwOldBlitModClr);
-		lpDDraw->ActivateBlitModulation(dwModClr);
-	}
-	Game.GraphicsResource.fctCommand.Draw(cgoDraw, true, iKeyID, 0);
-	if (!fDoHightlight)
-	{
-		if (fHadBlitMod)
-		{
-			lpDDraw->ActivateBlitModulation(dwOldBlitModClr);
-		}
-		else
-		{
-			lpDDraw->DeactivateBlitModulation();
-		}
-	}
-	// draw the labels - beside the key
-	float fZoom;
-	CStdFont &rUseFont = C4Startup::Get()->Graphics.BookFont;
-	fZoom = std::clamp((cgoDraw.Hgt / 2 + 5) / static_cast<float>(rUseFont.GetLineHeight()), 0.7f, 1.0f);
-	lpDDraw->TextOut(LoadKeyDescResStr(iKeyID), rUseFont, fZoom, cgo.Surface, cgo.TargetX + rcBounds.x + rcBounds.Wdt + 5, cgoDraw.Y - 3, fDoHightlight ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::TextPrimary, ALeft, false);
-	lpDDraw->TextOut(C4KeyCodeEx::KeyCode2String(key, true, false).c_str(), rUseFont, fZoom, cgo.Surface, cgo.TargetX + rcBounds.x + rcBounds.Wdt + 5, cgoDraw.Y + cgoDraw.Hgt / 2, fDoHightlight ? C4GUI::MenuDesign::Accent : C4GUI::MenuDesign::TextPrimary, ALeft, false);
-}
-
-C4StartupOptionsDlg::KeySelButton::KeySelButton(int32_t iKeyID, const C4Rect &rcBounds, char cHotkey)
-	: C4GUI::IconButton(C4GUI::Ico_None, rcBounds, cHotkey), iKeyID(iKeyID), key(KEY_Undefined) {}
-
-// C4StartupOptionsDlg::ControlConfigArea
-
-C4StartupOptionsDlg::ControlConfigArea::ControlConfigArea(const C4Rect &rcArea, int32_t iHMargin, int32_t iVMargin, bool fGamepad, C4StartupOptionsDlg *pOptionsDlg)
-	: C4GUI::Window(), fGamepad(fGamepad), pGamepadOpener(nullptr), pOptionsDlg(pOptionsDlg), pGUICtrl(nullptr)
-{
-	CStdFont *pUseFont = &(C4Startup::Get()->Graphics.BookFont);
-	SetBounds(rcArea);
-	C4GUI::ComponentAligner caArea(rcArea, iHMargin, iVMargin, true);
-	// get number of control sets to be configured
-	iMaxControlSets = 1; // do not devide by zero
-	if (fGamepad && Application.pGamePadControl)
-		iMaxControlSets = (std::max)(1, Application.pGamePadControl->GetGamePadCount());
-	if (!fGamepad)
-		iMaxControlSets = C4MaxKeyboardSet;
-	ppKeyControlSetBtns = new C4GUI::IconButton *[iMaxControlSets];
-	// top line buttons to select keyboard set or gamepad
-	C4Facet fctCtrlPic = fGamepad ? Game.GraphicsResource.fctGamepad : Game.GraphicsResource.fctKeyboard;
-	int32_t iCtrlSetWdt = caArea.GetWidth() - caArea.GetHMargin() * 2;
-	int32_t iCtrlSetHMargin = 5, iCtrlSetVMargin = 5;
-	int32_t iCtrlSetBtnWdt = BoundBy<int32_t>((iCtrlSetWdt - iMaxControlSets * iCtrlSetHMargin * 2) / iMaxControlSets, 5, fctCtrlPic.Wdt);
-	int32_t iCtrlSetBtnHgt = fctCtrlPic.GetHeightByWidth(iCtrlSetBtnWdt);
-	iCtrlSetHMargin = (iCtrlSetWdt - iCtrlSetBtnWdt * iMaxControlSets) / (iMaxControlSets * 2);
-	C4GUI::ComponentAligner caKeyboardSetSel(caArea.GetFromTop(2 * iCtrlSetVMargin + iCtrlSetBtnHgt), iCtrlSetHMargin, iCtrlSetVMargin);
-	const char *szCtrlSetHotkeys = "1234567890"; /* 2do */
-	uint32_t i;
-	for (i = 0; i < static_cast<uint32_t>(iMaxControlSets); ++i)
-	{
-		char cCtrlSetHotkey = 0;
-		if (i <= strlen(szCtrlSetHotkeys)) cCtrlSetHotkey = szCtrlSetHotkeys[i];
-		C4GUI::CallbackButton<C4StartupOptionsDlg::ControlConfigArea, C4GUI::IconButton> *pBtn = new C4GUI::CallbackButton<C4StartupOptionsDlg::ControlConfigArea, C4GUI::IconButton>(C4GUI::Ico_None, caKeyboardSetSel.GetFromLeft(iCtrlSetBtnWdt), cCtrlSetHotkey, &C4StartupOptionsDlg::ControlConfigArea::OnCtrlSetBtn, this);
-		pBtn->SetFacet(fctCtrlPic);
-		fctCtrlPic.X += fctCtrlPic.Wdt;
-		AddElement(ppKeyControlSetBtns[i] = pBtn);
-		pBtn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_MSG_SELECTKEYSET));
-	}
-	iSelectedCtrlSet = fGamepad ? 0 : C4P_Control_Keyboard1;
-	caArea.ExpandTop(caArea.GetVMargin());
-	AddElement(new C4GUI::HorizontalLine(caArea.GetFromTop(2)));
-	caArea.ExpandTop(caArea.GetVMargin());
-	C4Facet &rfctKey = Game.GraphicsResource.fctKey;
-	int32_t iKeyAreaMaxWdt = caArea.GetWidth() - 2 * caArea.GetHMargin(), iKeyAreaMaxHgt = caArea.GetHeight() - 2 * caArea.GetVMargin();
-	int32_t iKeyWdt = rfctKey.Wdt * 3 / 2, iKeyHgt = rfctKey.Hgt * 3 / 2;
-	int32_t iKeyUseWdt = iKeyWdt + iKeyHgt * 3; // add space for label
-	int32_t iKeyMargin = 20;
-	int32_t iKeyAreaWdt = (iKeyUseWdt + 2 * iKeyMargin) * iKeyPosMaxX, iKeyAreaHgt = (iKeyHgt + 2 * iKeyMargin) * iKeyPosMaxY;
-	if (iKeyAreaWdt > iKeyAreaMaxWdt || iKeyAreaHgt > iKeyAreaMaxHgt)
-	{
-		// scale down
-		float fScaleX = float(iKeyAreaMaxWdt) / float(std::max<int32_t>(iKeyAreaWdt, 1)),
-			fScaleY = float(iKeyAreaMaxHgt) / float(std::max<int32_t>(iKeyAreaHgt, 1)), fScale;
-		if (fScaleX > fScaleY) fScale = fScaleY; else fScale = fScaleX;
-		iKeyMargin = int32_t(fScale * iKeyMargin);
-		iKeyWdt = int32_t(fScale * iKeyWdt);
-		iKeyUseWdt = int32_t(fScale * iKeyUseWdt);
-		iKeyHgt = int32_t(fScale * iKeyHgt);
-		iKeyAreaWdt = int32_t(fScale * iKeyAreaWdt);
-		iKeyAreaHgt = int32_t(fScale * iKeyAreaHgt);
-	}
-	C4GUI::ComponentAligner caCtrlKeys(caArea.GetFromTop(iKeyAreaHgt, iKeyAreaWdt), 0, iKeyMargin);
-	int32_t iKeyNum;
-	for (int iY = 0; iY < iKeyPosMaxY; ++iY)
-	{
-		C4GUI::ComponentAligner caCtrlKeysLine(caCtrlKeys.GetFromTop(iKeyHgt), iKeyMargin, 0);
-		for (int iX = 0; iX < iKeyPosMaxX; ++iX)
-		{
-			C4Rect rcKey = caCtrlKeysLine.GetFromLeft(iKeyWdt);
-			caCtrlKeysLine.ExpandLeft(iKeyWdt - iKeyUseWdt);
-			if ((iKeyNum = iKeyPosis[iY][iX]) < 0) continue;
-			KeySelButton *pKeyBtn = new C4GUI::CallbackButton<C4StartupOptionsDlg::ControlConfigArea, KeySelButton>(iKeyNum, rcKey, 0 /* no hotkey :( */, &C4StartupOptionsDlg::ControlConfigArea::OnCtrlKeyBtn, this);
-			AddElement(KeyControlBtns[iKeyNum] = pKeyBtn);
-			pKeyBtn->SetToolTip(LoadKeyDescResStr(iKeyNum));
-		}
-	}
-	// bottom area controls
-	caArea.ExpandBottom(-iKeyHgt / 2);
-	C4GUI::ComponentAligner caKeyBottomBtns(caArea.GetFromBottom(C4GUI_ButtonHgt), 2, 0);
-	// gamepad: Use for GUI
-	if (fGamepad)
-	{
-		int iWdt = 100, iHgt = 20;
-		const char *szResetText = LoadResStr(C4ResStrTableKey::IDS_CTL_GAMEPADFORMENU);
-		C4GUI::CheckBox::GetStandardCheckBoxSize(&iWdt, &iHgt, szResetText, pUseFont);
-		pGUICtrl = new C4GUI::CheckBox(caKeyBottomBtns.GetFromLeft(iWdt, iHgt), szResetText, !!Config.Controls.GamepadGuiControl);
-		pGUICtrl->SetOnChecked(new C4GUI::CallbackHandler<C4StartupOptionsDlg::ControlConfigArea>(this, &C4StartupOptionsDlg::ControlConfigArea::OnGUIGamepadCheckChange));
-		pGUICtrl->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_DESC_GAMEPADFORMENU));
-		pGUICtrl->SetFont(pUseFont, C4StartupFontClr, C4StartupFontClrDisabled);
-		AddElement(pGUICtrl);
-	}
-	// reset button
-	const char *szBtnText = LoadResStr(C4ResStrTableKey::IDS_BTN_RESETKEYBOARD);
-	int32_t iButtonWidth = 100, iButtonHeight = 20; C4GUI::Button *btn;
-	C4GUI::GetRes()->CaptionFont.GetTextExtent(szBtnText, iButtonWidth, iButtonHeight, true);
-	C4Rect rcResetBtn = caKeyBottomBtns.GetFromRight(std::min<int32_t>(iButtonWidth + iButtonHeight * 4, caKeyBottomBtns.GetInnerWidth()));
-	AddElement(btn = new C4GUI::CallbackButton<C4StartupOptionsDlg::ControlConfigArea>(szBtnText, rcResetBtn, &C4StartupOptionsDlg::ControlConfigArea::OnResetKeysBtn, this));
-	btn->SetToolTip(LoadResStr(C4ResStrTableKey::IDS_MSG_RESETKEYSETS));
-
-	UpdateCtrlSet();
-}
-
-C4StartupOptionsDlg::ControlConfigArea::~ControlConfigArea()
-{
-	delete[] ppKeyControlSetBtns;
-	delete pGamepadOpener;
-}
-
-void C4StartupOptionsDlg::ControlConfigArea::OnCtrlSetBtn(C4GUI::Control *btn)
-{
-	// select Ctrl set of pressed btn
-	int i;
-	for (i = 0; i < iMaxControlSets; ++i)
-		if (btn == ppKeyControlSetBtns[i])
-		{
-			iSelectedCtrlSet = i;
-			break;
-		}
-	// update shown keys
-	UpdateCtrlSet();
-}
-
-void C4StartupOptionsDlg::ControlConfigArea::UpdateCtrlSet()
-{
-	// selected keyboard set btn gets a highlight
-	int i;
-	for (i = 0; i < iMaxControlSets; ++i)
-		ppKeyControlSetBtns[i]->SetHighlight(i == iSelectedCtrlSet);
-	// update keys by config
-	if (fGamepad)
-	{
-		for (i = 0; i < C4MaxKey; ++i)
-			KeyControlBtns[i]->SetKey(Config.Gamepads[iSelectedCtrlSet].Button[i]);
-	}
-	else
-		for (i = 0; i < C4MaxKey; ++i)
-			KeyControlBtns[i]->SetKey(Config.Controls.Keyboard[iSelectedCtrlSet][i]);
-	// open gamepad
-	if (fGamepad && Config.General.GamepadEnabled)
-	{
-		if (!pGamepadOpener) pGamepadOpener = new C4GamePadOpener(iSelectedCtrlSet);
-		else pGamepadOpener->SetGamePad(iSelectedCtrlSet);
-	}
-	// show/hide gamepad-gui-control checkbox
-	if (fGamepad && pGUICtrl)
-		pGUICtrl->SetVisibility(iSelectedCtrlSet == 0);
-}
-
-void C4StartupOptionsDlg::ControlConfigArea::OnCtrlKeyBtn(C4GUI::Control *btn)
-{
-	// determine which key has been pressed
-	int32_t idKey;
-	for (idKey = 0; idKey < C4MaxKey; ++idKey) if (KeyControlBtns[idKey] == btn) break;
-	if (idKey == C4MaxKey) return; // can't happen
-	// show key selection dialog for it
-	KeySelDialog *pDlg = new KeySelDialog(idKey, iSelectedCtrlSet, fGamepad);
-	pDlg->SetDelOnClose(false);
-	bool fSuccess = GetScreen()->ShowModalDlg(pDlg, false);
-	C4KeyCode key = pDlg->GetKeyCode();
-	delete pDlg;
-	if (!fSuccess) return;
-	// key defined: Set it
-	KeyControlBtns[idKey]->SetKey(key);
-	// and update config
-	if (fGamepad)
-		Config.Gamepads[iSelectedCtrlSet].Button[idKey] = key;
-	else
-		Config.Controls.Keyboard[iSelectedCtrlSet][idKey] = key;
-}
-
-void C4StartupOptionsDlg::ControlConfigArea::OnResetKeysBtn(C4GUI::Control *btn)
-{
-	// default keys and axis reset
-	if (fGamepad)
-	{
-		for (int i = 0; i < C4ConfigMaxGamepads; ++i)
-			Config.Gamepads[i].Reset();
-	}
-	else
-		Config.Controls.ResetKeys();
-	UpdateCtrlSet();
-}
-
-void C4StartupOptionsDlg::ControlConfigArea::OnGUIGamepadCheckChange(C4GUI::Element *pCheckBox)
-{
-	// same as before?
-	bool fChecked = static_cast<C4GUI::CheckBox *>(pCheckBox)->GetChecked();
-	if (fChecked == !!Config.Controls.GamepadGuiControl) return;
-	// reflect change
-	Config.Controls.GamepadGuiControl = fChecked;
-	Game.pGUI->UpdateGamepadGUIControlEnabled();
-	pOptionsDlg->RecreateDialog(false);
 }
 
 // C4StartupOptionsDlg::NetworkPortConfig
@@ -625,8 +336,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 	C4GUI::Tabular::Sheet *pSheetGraphics = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_GRAPHICS), StartupSymbol::AsIcon(StartupSymbol::Picture));
 	C4GUI::Tabular::Sheet *pSheetSound = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_SOUND), StartupSymbol::AsIcon(StartupSymbol::Sound));
 	C4GUI::Tabular::Sheet *pSheetTouch = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_TOUCH), StartupSymbol::AsIcon(StartupSymbol::Tap));
-	C4GUI::Tabular::Sheet *pSheetKeyboard = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_KEYBOARD), StartupSymbol::AsIcon(StartupSymbol::Keyboard));
-	C4GUI::Tabular::Sheet *pSheetGamepad = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_GAMEPAD), StartupSymbol::AsIcon(StartupSymbol::Games));
 	C4GUI::Tabular::Sheet *pSheetNetwork = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_NETWORK), StartupSymbol::AsIcon(StartupSymbol::Network));
 	C4GUI::Tabular::Sheet *pSheetLog = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_BTN_LOG), StartupSymbol::AsIcon(StartupSymbol::Notes));
 	C4GUI::Tabular::Sheet *pSheetNotes = pOptionsTabular->AddSheet(LoadResStr(C4ResStrTableKey::IDS_DLG_RELEASENOTES), StartupSymbol::AsIcon(StartupSymbol::Notes));
@@ -669,7 +378,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		form.AddTitle(LoadResStrNoAmp(C4ResStrTableKey::IDS_MNU_WHITECHAT));
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_WHITECHAT_INGAME), LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_INGAME), &Config.General.UseWhiteIngameChat);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_WHITECHAT_LOBBY), LoadResStr(C4ResStrTableKey::IDS_DESC_WHITECHAT_LOBBY), &Config.General.UseWhiteLobbyChat);
-		addButton(form, LoadResStr(C4ResStrTableKey::IDS_DLG_ADVANCED_SETTINGS), LoadResStr(C4ResStrTableKey::IDS_DESC_ADVANCED_SETTINGS), &C4StartupOptionsDlg::OnAdvancedConfigBtn);
 		addButton(form, LoadResStr(C4ResStrTableKey::IDS_BTN_RESETCONFIG), LoadResStr(C4ResStrTableKey::IDS_DESC_RESETCONFIG), &C4StartupOptionsDlg::OnResetConfigBtn);
 	}
 
@@ -716,13 +424,6 @@ C4StartupOptionsDlg::C4StartupOptionsDlg() : C4StartupDlg(LoadResStrNoAmp(C4ResS
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_TOUCHMIRRORED), LoadResStr(C4ResStrTableKey::IDS_DESC_TOUCHMIRRORED), &Config.Controls.TouchMirrored);
 		form.AddCheck(LoadResStr(C4ResStrTableKey::IDS_CTL_TOUCHBUTTONS), LoadResStr(C4ResStrTableKey::IDS_DESC_TOUCHBUTTONS), &Config.Controls.TouchButtons);
 	}
-
-	// page keyboard controls
-	const int32_t controlMargin{12};
-	pSheetKeyboard->AddElement(new ControlConfigArea(pSheetKeyboard->GetClientRect(), controlMargin, controlMargin / 2, false, this));
-
-	// page gamepad
-	pSheetGamepad->AddElement(new ControlConfigArea(pSheetGamepad->GetClientRect(), controlMargin, controlMargin / 2, true, this));
 
 	// page network
 	{
@@ -851,14 +552,6 @@ void C4StartupOptionsDlg::OnResetConfigBtn(C4GUI::Control *btn)
 	Config.fConfigLoaded = true;
 	// engine must be restarted now, because some crucial fields such as resolution and used gfx engine do not match their initialization
 	Application.Quit();
-}
-
-void C4StartupOptionsDlg::OnAdvancedConfigBtn(C4GUI::Control *)
-{
-	if (C4StartupOptionsAdvancedConfigDialog::ShowModal(Game.pGUI))
-	{
-		RecreateDialog(false);
-	}
 }
 
 std::int32_t C4StartupOptionsDlg::GetPage()

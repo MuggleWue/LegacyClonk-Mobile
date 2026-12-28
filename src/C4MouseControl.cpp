@@ -17,6 +17,7 @@
 /* Mouse input */
 
 #include <C4MouseControl.h>
+#include "C4GuiDesign.h"
 
 #include <C4Viewport.h>
 #include <C4Object.h>
@@ -380,14 +381,13 @@ void C4MouseControl::Draw(C4FacetEx &cgo)
 		}
 		else
 		{
-			// Otherwise red mouse control style
+			// Otherwise like the messages in the landscape
 			int32_t iWdt, iHgt;
 			Game.GraphicsResource.FontRegular.GetTextExtent(Caption.c_str(), iWdt, iHgt, true);
-			Application.DDraw->TextOut(Caption.c_str(), Game.GraphicsResource.FontRegular, 1.0,
-				cgo.Surface,
+			C4GUI::MenuDesign::DrawMessage(cgo.Surface, Caption.c_str(), Game.GraphicsResource.FontRegular,
 				cgo.X + BoundBy<int32_t>(VpX, iWdt / 2 + 1, cgo.Wdt - iWdt / 2 - 1),
 				cgo.Y + std::min<int32_t>(CaptionBottomY ? CaptionBottomY - iHgt - 1 : VpY + 13, cgo.Hgt - iHgt),
-				0xfaFF0000, ACenter);
+				C4GUI::MenuDesign::TextPrimary, ACenter);
 		}
 	}
 }

@@ -18,6 +18,7 @@
 /* Main class to run the game */
 
 #include <C4Game.h>
+#include "C4GuiDesign.h"
 #include "C4Moderation.h"
 #include <C4Version.h>
 #include <C4Network2Reference.h>
@@ -1786,10 +1787,10 @@ void C4Game::DrawCursors(C4FacetEx &cgo, int32_t iPlayer)
 								texthgt += texthgt;
 							}
 
-							Application.DDraw->TextOut(text.c_str(), GraphicsResource.FontRegular, 1.0, cgo.Surface,
+							C4GUI::MenuDesign::DrawMessage(cgo.Surface, text.c_str(), GraphicsResource.FontRegular,
 								cox,
-								coy - cursor->Def->Shape.Hgt / 2 - static_cast<int>(fctCursor.Hgt / scale) - 2 - texthgt,
-								0xffff0000, ACenter);
+								coy - cursor->Def->Shape.Hgt / 2 - static_cast<int>(fctCursor.Hgt / scale) - 2 - C4GUI::MenuDesign::MessagePaddingY - texthgt,
+								C4GUI::MenuDesign::TextPrimary, ACenter);
 						}
 					}
 				}
