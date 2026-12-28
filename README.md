@@ -146,7 +146,7 @@ The pictures are adaptations of the game content, so the [license of the game co
 ## Loading screens
 
 Loading screens and the picture behind the menus keep their proportions on every screen. Wide screens show the most important part of the picture, tablets with 4:3 show all of it.
-The game content has small pictures. `planet/Mobile.c4g` contains sharp versions of them, made from the originals with `tools/loading_screens/make_loading_screens.py`, so the license of the game content (CC BY-NC 4.0) applies to them as well. `Loaders.txt` lists the visible part of each picture.
+The game content has small pictures. `planet/Mobile.c4g` contains sharp versions of them, made from the originals with `tools/loading_screens/make_loading_screens.py`, which also brings back their texture, so the license of the game content (CC BY-NC 4.0) applies to them as well. `Loaders.txt` lists the visible part of each picture.
 
 ## Releases
 
