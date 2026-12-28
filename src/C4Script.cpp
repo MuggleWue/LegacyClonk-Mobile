@@ -2476,7 +2476,8 @@ static void FnMusic(C4AulContext *cthr, C4String *szSongname, bool fLoop)
 		Game.IsMusicEnabled = false;
 		Application.MusicSystem->Stop();
 	}
-	else
+	// Leave it off if the player switched it off in the options. IsMusicEnabled is set if it was switched on for this round.
+	else if (Config.Sound.RXMusic || Game.IsMusicEnabled)
 	{
 		Game.IsMusicEnabled = true;
 		Application.MusicSystem->Play(FnStringPar(szSongname), fLoop);
@@ -2493,7 +2494,8 @@ static std::optional<C4ValueInt> FnSetPlayList(C4AulContext *cth, C4String *szPl
 {
 	C4ValueInt iFilesInPlayList = Application.MusicSystem->SetPlayList(FnStringPar(szPlayList));
 	Game.PlayList.Copy(FnStringPar(szPlayList));
-	if (fRestartMusic) Application.MusicSystem->Play();
+	// The game does not run yet while it starts, so Play would look at the option for the menu.
+	if (fRestartMusic && Game.IsMusicEnabled) Application.MusicSystem->Play();
 	if (Game.Control.SyncMode()) return {};
 	return {iFilesInPlayList};
 }

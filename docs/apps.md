@@ -23,7 +23,8 @@ as in LegacyClonk: devices with other system files cannot play together.
 The pictures of the game content are small, and their size is part of the game. `highres` therefore contains the same
 pictures with four times the resolution (twice for very large ones). They are packed into `HighRes.dat` and only used
 for drawing; `src/C4SharpGraphics.cpp` finds them by the checksum of the original. `src/C4SharpLandscape.cpp` draws the
-materials of the landscape with them. Without the file, or if "Detailed graphics" is switched off, the game shows the
+materials of the landscape with them. The pictures alone would look too smooth: when
+one is loaded, `RestoreTexture` adds the pixels and the grain of the original. Without the file, or if "Detailed graphics" is switched off, the game shows the
 originals. After a change of `CONTENT_COMMIT`, run `tools/highres/create_pictures.py` again: it creates the pictures
 that are missing.
 
