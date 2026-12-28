@@ -68,7 +68,7 @@ public:
 
 		bool Load(C4Group *pFromGrp, const StdStrBuf *psFilename, bool fLoadEx); // load as child if pFromGrp, else directly from filename
 		virtual bool LoadCustom(C4Group &rGrp, bool fNameLoaded, bool fIconLoaded) { return true; } // load custom data for entry type (e.g. scenario title fallback in Scenario.txt)
-		virtual C4Facet GetScenePicture() const { return {}; } // scene of the round, if the app has one
+		virtual C4Facet GetScenePicture() const { return {}; } // sharp picture of the round, if the app has one
 		virtual const char *GetOriginalFilename() const { return sFilename.getData(); } // saved games and records: the round they come from
 		virtual bool HasOwnTitle() const { return false; }
 		virtual bool LoadCustomPre(C4Group &rGrp) { return true; } // preload stuff that's early in the group (Scenario.txt)

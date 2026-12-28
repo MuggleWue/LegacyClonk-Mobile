@@ -130,16 +130,16 @@ The Clonk is modelled after the portraits by RedWolf Design in `planet/Graphics.
 
 ## Pictures of the rounds
 
-The list of rounds shows a scene from each round of the game content.
-`tools/scenario_icons/record_icons.py` starts the rounds, takes the pictures and writes them to `planet/Mobile.c4g/ScenarioIcons.png`, and the large ones next to the description to `planet/Mobile.c4g/RoundPictures.c4g`; `scenes.json` next to it chooses the part of the landscape. The game content stays unchanged, so that network games keep working.
-Rounds of other authors keep the icon they bring along. The symbols of the folders and of all menus are drawn in `src/C4StartupRail.cpp`, also those that replace pictures of the game content that are only a symbol in a menu.
+The list of rounds shows the pictures of the original version, but sharp: the small ones in the list and the large ones next to the description. All of them keep the grain and the pixels of the originals as a texture.
+`tools/scenario_icons/create_pictures.py` creates them from the originals, like the [detailed graphics](#detailed-graphics), and writes them to `planet/Mobile.c4g/ScenarioIcons.png` and `planet/Mobile.c4g/RoundPictures.c4g`. The game content stays unchanged, so that network games keep working.
+Rounds of other authors keep the pictures they bring along. The symbols of the folders and of all menus are drawn in `src/C4StartupRail.cpp`, also those that replace pictures of the game content that are only a symbol in a menu.
 
 The pictures show graphics of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
 
 ## Detailed graphics
 
 The game content has small pictures, which look blurry on the displays of today. The app draws characters, buildings, objects, the earth and the sky with the pictures in `highres`, which have four times the resolution.
-`tools/highres/create_pictures.py` creates them from the originals with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD license) and corrects them until shapes and colors match the originals again. The game content itself stays unchanged, so that network games keep working. More about it is in [docs/apps.md](docs/apps.md#game-data).
+`tools/highres/create_pictures.py` creates them from the originals with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD license) and corrects them until shapes and colors match the originals again. While loading, the app adds the pixels and the grain of the originals, so that surfaces do not look too smooth. The game content itself stays unchanged, so that network games keep working. More about it is in [docs/apps.md](docs/apps.md#game-data).
 
 The pictures are adaptations of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
 
