@@ -3,8 +3,8 @@
 
 The game content has a small icon (24 x 24) and a title picture (200 x 150) for its rounds and folders. Real-ESRGAN
 redraws them like the game graphics, see tools/highres/create_pictures.py. Afterwards they are corrected until they give
-the original again when they are made smaller. The icons also get the texture of the originals back. The game
-content itself stays as it is, because devices with different content cannot play together.
+the original again when they are made smaller, and get the texture of the originals back. The game content itself stays as it
+is, because devices with different content cannot play together.
 
 Written to planet/Mobile.c4g, do not edit these files by hand:
   ScenarioIcons.png   the standard icons of planet/Graphics.c4g/StartupScenSelIcons.png, followed by those of single rounds
@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, maximum_filter, median_filter, minimum_filter
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools/highres"))
@@ -37,8 +37,8 @@ TARGET = ROOT / "planet/Mobile.c4g"
 ICON_SIZE, ICON_MARGIN = 24, 1  # of the originals; nothing of the neighbour may shine through
 CELL = (ICON_SIZE + 2 * ICON_MARGIN) * highres.FACTOR  # the same as ScenePictureSize in C4Startup.cpp
 COLUMNS = 12
-PIXELS, GRAIN = 0.9, 0.8  # how much of the texture of the original the icons show
-TITLE_SIZE = (640, 480)
+PIXELS, GRAIN = 0.9, 0.8  # how much of the texture of the originals the pictures show
+TITLE_SIZE = (1200, 900)  # as large as they are shown on an iPad
 TRIM = {"Worlds_Chasm": 2}  # columns on the right that are white by mistake
 
 HEADER = """# The icons of the rounds in ScenarioIcons.png, counted row by row. The first ones are the standard icons.
@@ -49,17 +49,28 @@ def find_file(folder: Path, name: str) -> Path | None:
     return next((path for path in sorted(folder.iterdir()) if path.name.lower() == name), None)
 
 
-def restore_texture(color: np.ndarray, original: np.ndarray) -> np.ndarray:
+def resize(picture: np.ndarray, size: tuple[int, int], method: Image.Resampling) -> np.ndarray:
+    return np.stack([np.asarray(Image.fromarray(picture[..., i].astype(np.float32), "F").resize(size, method))
+                     for i in range(picture.shape[2])], -1)
+
+
+def restore_texture(color: np.ndarray, original: np.ndarray, clear_edges: bool = False) -> np.ndarray:
     """The networks draw clear shapes, but surfaces become too smooth. Brings back the pixels of the original, and adds a
-    fine grain where the original has a texture."""
-    factor = highres.FACTOR
-    pixels = np.repeat(np.repeat(original, factor, 0), factor, 1) - highres.enlarge(original)
+    fine grain where the original has a texture. In large pictures, too much of it would fray the outlines."""
+    size = (color.shape[1], color.shape[0])
+    pixels = resize(original, size, Image.Resampling.NEAREST) - resize(original, size, Image.Resampling.BICUBIC)
     light = original.mean(2)
     texture = np.sqrt(gaussian_filter((light - gaussian_filter(light, 0.9)) ** 2, 1.2))
-    noise = np.random.default_rng(1).standard_normal(color.shape[:2])
+    edges = np.zeros_like(light)
+    if clear_edges:
+        texture = median_filter(np.abs(light - gaussian_filter(light, 0.9)), 5) * 1.48  # the outlines do not count
+        edges = np.clip((maximum_filter(light, 5) - minimum_filter(light, 5) - 0.15) / 0.25, 0, 1)
+        edges = gaussian_filter(edges, 0.7)
+    edges = resize(edges[..., None], size, Image.Resampling.BILINEAR)
+    noise = np.random.default_rng(1).standard_normal(color.shape[:2]).astype(np.float32)
     noise = gaussian_filter(noise, 0.7) - gaussian_filter(noise, 2.2)
-    grain = highres.enlarge(texture[..., None]).clip(0, 0.05) * (noise / noise.std())[..., None]
-    return (color + PIXELS * pixels + GRAIN * grain).clip(0, 1)
+    grain = resize(texture[..., None], size, Image.Resampling.BICUBIC).clip(0, 0.05) * (noise / noise.std())[..., None]
+    return (color + PIXELS * (1 - 0.6 * edges) * pixels + GRAIN * (1 - 0.75 * edges) * grain).clip(0, 1)
 
 
 def create_icon(icon: Image.Image, colors: highres.Network, shapes: highres.Network) -> Image.Image:
@@ -97,15 +108,21 @@ def create_title(title: Image.Image, colors: highres.Network, shapes: highres.Ne
         width = title.height * 4 // 3
         title = title.crop(((title.width - width) // 2, 0, (title.width + width) // 2, title.height))
     rgba = np.asarray(title)
+    original = rgba[..., :3].astype(np.float32) / 255
     color, opacity = highres.create(rgba, colors, shapes)
+    color = np.asarray(color, np.float32) / 255
     if opacity:
-        color.putalpha(opacity)
+        original = highres.spread(original, rgba[..., 3] > 100)
     else:
         # One network draws clear edges, the other one leaves the earth as it is
-        original = rgba[..., :3].astype(np.float32) / 255
-        both = [np.asarray(picture, np.float32) / 255 for picture in (color, highres.create(rgba, shapes, shapes)[0])]
-        color = Image.fromarray((highres.correct((both[0] + both[1]) / 2, original) * 255 + 0.5).astype(np.uint8))
-    return color.resize(TITLE_SIZE, Image.Resampling.LANCZOS)
+        color = highres.correct((color + np.asarray(highres.create(rgba, shapes, shapes)[0], np.float32) / 255) / 2, original)
+    if color.shape[1] < TITLE_SIZE[0]:
+        color = shapes(color, np.ones(color.shape[:2], bool))
+    color = restore_texture(resize(color, TITLE_SIZE, Image.Resampling.LANCZOS).clip(0, 1), original, clear_edges=True)
+    result = Image.fromarray((color * 255 + 0.5).astype(np.uint8))
+    if opacity:
+        result.putalpha(opacity.resize(TITLE_SIZE, Image.Resampling.LANCZOS))
+    return result
 
 
 def write_sheets(folder: Path, pairs: list[tuple[str, Image.Image, Image.Image]]) -> None:
@@ -165,7 +182,7 @@ def main() -> None:
         if title.mode == "RGBA":
             title.save(pictures / f"{name}.png", optimize=True)
         else:
-            title.save(pictures / f"{name}.jpg", quality=86, subsampling=0, optimize=True)
+            title.save(pictures / f"{name}.jpg", quality=80, optimize=True)
         titles.append((name, original, title))
         print(name, flush=True)
     if args.only and "icons" not in args.only.split(","):
