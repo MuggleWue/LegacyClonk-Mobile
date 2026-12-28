@@ -94,7 +94,6 @@ void C4ConfigGeneral::CompileFunc(StdCompiler *pComp)
 #ifdef C4ENGINE
 	pComp->Value(mkNamingAdapt(s(MissionAccess), "MissionAccess", "", false, true));
 #endif
-	pComp->Value(mkNamingAdapt(FPS,                     "FPS",                     false,         false, true));
 	pComp->Value(mkNamingAdapt(Record,                  "Record",                  false,         false, true));
 	pComp->Value(mkNamingAdapt(ScreenshotFolder,        "ScreenshotFolder",        "Screenshots", false, true));
 	pComp->Value(mkNamingAdapt(FairCrew,                "NoCrew",                  false,         false, true));
@@ -159,8 +158,6 @@ void C4ConfigGraphics::CompileFunc(StdCompiler *pComp)
 	pComp->Value(mkNamingAdapt(ShowPortraits,        "ShowPortraits",        true,  false, true));
 	pComp->Value(mkNamingAdapt(AddNewCrewPortraits,  "AddNewCrewPortraits",  true,  false, true));
 	pComp->Value(mkNamingAdapt(SaveDefaultPortraits, "SaveDefaultPortraits", true,  false, true));
-	pComp->Value(mkNamingAdapt(ShowCommands,         "ShowCommands",         true,  false, true));
-	pComp->Value(mkNamingAdapt(ShowCommandKeys,      "ShowCommandKeys",      true,  false, true));
 	pComp->Value(mkNamingAdapt(ColorAnimation,       "ColorAnimation",       false, false, true));
 	pComp->Value(mkNamingAdapt(SmokeLevel,           "SmokeLevel",           200,   false, true));
 	pComp->Value(mkNamingAdapt(VerboseObjectLoading, "VerboseObjectLoading", 0,     false, true));

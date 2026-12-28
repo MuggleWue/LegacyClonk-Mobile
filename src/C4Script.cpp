@@ -2730,7 +2730,6 @@ static bool FnSetPlrShowCommand(C4AulContext *cthr, C4ValueInt iPlr, C4ValueInt 
 {
 	if (!ValidPlr(iPlr)) return false;
 	Game.Players.Get(iPlr)->FlashCom = iCom;
-	if (!Config.Graphics.ShowCommands) Config.Graphics.ShowCommands = true;
 	return true;
 }
 

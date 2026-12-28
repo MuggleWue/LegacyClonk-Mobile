@@ -2351,37 +2351,6 @@ bool C4Player::IsInvisible() const
 	if (pInfo) return pInfo->IsInvisible(); else { assert(false); return false; }
 }
 
-void C4Player::ToggleMouseControl()
-{
-	// Activate mouse control if it's available
-	if (!MouseControl && !Game.Players.MouseControlTaken())
-	{
-		Game.MouseControl.Init(Number);
-		MouseControl = true;
-		// init fog of war
-		if (!fFogOfWar && !bForceFogOfWar)
-		{
-			fFogOfWar = fFogOfWarInitialized = true;
-			Game.Objects.AssignPlrViewRange();
-		}
-	}
-	// Deactivate mouse control
-	else if (MouseControl)
-	{
-		Game.MouseControl.Clear();
-		Game.MouseControl.Default();
-		MouseControl = 0;
-		// Scrolling isn't possible any more
-		if (ViewMode == C4PVM_Scrolling)
-			SetViewMode(C4PVM_Cursor);
-		if (!bForceFogOfWar)
-		{
-			// delete fog of war
-			fFogOfWarInitialized = fFogOfWar = false;
-		}
-	}
-}
-
 bool C4Player::ActivateMenuMain()
 {
 	// Not during game over dialog

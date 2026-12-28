@@ -112,8 +112,7 @@ void C4Viewport::DrawOverlay(C4FacetEx &cgo)
 		else if (Game.MouseControl.IsViewport(this))
 		{
 			C4ST_STARTNEW(MouseStat, "C4Viewport::DrawOverlay: Mouse")
-			if (Config.Graphics.ShowCommands) // Now, ShowCommands is respected even for mouse control...
-				DrawMouseButtons(cgo);
+			DrawMouseButtons(cgo);
 			Game.MouseControl.Draw(cgo);
 			C4ST_STOP(MouseStat)
 		}
@@ -121,12 +120,9 @@ void C4Viewport::DrawOverlay(C4FacetEx &cgo)
 		else
 		{
 			// Player menu button
-			if (Config.Graphics.ShowCommands)
-			{
-				int32_t iSymbolSize = C4SymbolSize * 2 / 3;
-				C4Facet ccgo; ccgo.Set(cgo.Surface, cgo.X + cgo.Wdt - iSymbolSize, cgo.Y + C4SymbolSize + 2 * C4SymbolBorder, iSymbolSize, iSymbolSize); ccgo.Y += iSymbolSize;
-				DrawCommandKey(ccgo, COM_PlayerMenu, false, PlrControlKeyName(Player, Com2Control(COM_PlayerMenu), true).c_str());
-			}
+			int32_t iSymbolSize = C4SymbolSize * 2 / 3;
+			C4Facet ccgo; ccgo.Set(cgo.Surface, cgo.X + cgo.Wdt - iSymbolSize, cgo.Y + C4SymbolSize + 2 * C4SymbolBorder, iSymbolSize, iSymbolSize); ccgo.Y += iSymbolSize;
+			DrawCommandKey(ccgo, COM_PlayerMenu, false, PlrControlKeyName(Player, Com2Control(COM_PlayerMenu), true).c_str());
 		}
 	}
 }
@@ -269,7 +265,7 @@ void C4Viewport::DrawCursorInfo(C4FacetEx &cgo)
 	}
 
 	// What the Clonk can do here: one row between the stick and the button for jumping
-	if (Config.Graphics.ShowCommands && realCursor && !(pPlr->Menu.IsActive()))
+	if (realCursor && !pPlr->Menu.IsActive())
 	{
 		C4ST_STARTNEW(CmdStat, "C4Viewport::DrawCursorInfo: Commands")
 		int32_t rowLeft{cgo.X + HudMargin + safe.Left}, rowRight{cgo.X + cgo.Wdt - HudMargin - safe.Right};
