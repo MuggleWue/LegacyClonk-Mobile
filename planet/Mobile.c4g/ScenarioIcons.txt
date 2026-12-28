@@ -1,6 +1,63 @@
-# The rounds in ScenarioIcons.png, row by row. The number is the standard icon that a picture stands for in other rounds.
-# Written by tools/scenario_icons/record_icons.py from tools/scenario_icons/scenes.json. Do not edit.
-Tutorial.c4f/TouchPractice.c4s
+# The icons of the rounds in ScenarioIcons.png, counted row by row. The first ones are the standard icons.
+# Written by tools/scenario_icons/create_pictures.py. Do not edit.
+Fantasy.c4f/Alchemy.c4s 52
+Fantasy.c4f/Crystalvalley.c4s 53
+Fantasy.c4f/Drachenfels.c4s 54
+Fantasy.c4f/SkiesOfFire.c4s 55
+FarWorlds.c4f/Arctic.c4s 56
+FarWorlds.c4f/Deep.c4s 57
+FarWorlds.c4f/Jungle.c4s 58
+Hazard.c4f/AH_Predator.c4s 59
+Hazard.c4f/AS_Research.c4s 60
+Hazard.c4f/BR_Docks.c4s 61
+Hazard.c4f/BR_Industrial.c4s 62
+Hazard.c4f/CTF_DeepSea.c4s 63
+Hazard.c4f/CTF_Face.c4s 64
+Hazard.c4f/CTF_Space.c4s 65
+Hazard.c4f/DEST_EpicVoltage.c4s 66
+Hazard.c4f/DM_Baldoon.c4s 67
+Hazard.c4f/DM_Factory.c4s 68
+Hazard.c4f/DM_KillingDay.c4s 69
+Hazard.c4f/DOM_TransmitTower.c4s 70
+Hazard.c4f/Tutorial.c4s 16
+Knights.c4f/Camp.c4s 71
+Knights.c4f/CoFuT.c4s 72
+Knights.c4f/Dunkelfels.c4s 73
+Knights.c4f/Hammerfest.c4s 24
+Knights.c4f/Kingdoms.c4s 74
+Knights.c4f/Paxhill.c4s 75
+Knights.c4f/Regicide.c4s 76
+Knights.c4f/Tournament.c4s 77
+Melees.c4f/Canyon.c4s 78
+Melees.c4f/Castle.c4s 13
+Melees.c4f/Clepal.c4s 79
+Melees.c4f/CliffFight.c4s 17
+Melees.c4f/Greed.c4s 23
+Melees.c4f/Massif.c4s 80
+Melees.c4f/MinorMelee.c4s 12
+Melees.c4f/Mountaincombat.c4s 24
+Melees.c4f/SharkLake.c4s 31
+Melees.c4f/Theft.c4s 12
+Missions.c4f/Frontier.c4s 26
+Missions.c4f/Funnel.c4s 26
+Missions.c4f/High.c4s 28
+Missions.c4f/LastWill.c4s 81
+Missions.c4f/Low.c4s 82
+Missions.c4f/Pearls.c4s 25
+Missions.c4f/Rattle.c4s 20
+Missions.c4f/Regeneration.c4s 22
+Missions.c4f/Rocks.c4s 24
+Missions.c4f/SevenKeys.c4s 83
+Missions.c4f/SkyVillage.c4s 35
+Missions.c4f/Submine.c4s 84
+Missions.c4f/Treasure.c4s 42
+Races.c4f/Caverace.c4s 85
+Races.c4f/GlowingPeak.c4s 24
+Races.c4f/Goldrace.c4s 86
+Races.c4f/MonsterRescue.c4s 30
+Races.c4f/Skyrace.c4s 87
+Races.c4f/Tritonpath.c4s 42
+Races.c4f/Wipfrace.c4s 38
 Tutorial.c4f/Tutorial01.c4s 2
 Tutorial.c4f/Tutorial02.c4s 3
 Tutorial.c4f/Tutorial03.c4s 4
@@ -11,11 +68,24 @@ Tutorial.c4f/Tutorial07.c4s 8
 Tutorial.c4f/Tutorial08.c4s 9
 Tutorial.c4f/Tutorial09.c4s 10
 Tutorial.c4f/Tutorial10.c4s 11
+Tutorial.c4f/TouchPractice.c4s 2
+Western.c4f/BankRobbery.c4s 88
+Western.c4f/CaptureTheFlag.c4s 13
+Western.c4f/DeadMansValley.c4s 89
+Western.c4f/FallingStarsPeak.c4s 16
+Western.c4f/GoldenCanyon.c4s 15
+Western.c4f/Goldrush.c4s 90
+Western.c4f/LastHope.c4s 20
+Western.c4f/MilestoneWoods.c4s 19
+Western.c4f/MinersCreek.c4s 91
+Western.c4f/RedrockBay.c4s 14
+Western.c4f/ShootTheSheriff.c4s 92
+Western.c4f/TotemHunt.c4s 93
 Worlds.c4f/ArcticOcean.c4s 21
-Worlds.c4f/Ashlands.c4s 27
+Worlds.c4f/Ashlands.c4s 94
 Worlds.c4f/Chasm.c4s 23
 Worlds.c4f/Desert.c4s 20
-Worlds.c4f/FoggyCliffs.c4s
+Worlds.c4f/FoggyCliffs.c4s 31
 Worlds.c4f/Goldmine.c4s 15
 Worlds.c4f/Lavacaves.c4s 37
 Worlds.c4f/Mountains.c4s 24
@@ -23,74 +93,4 @@ Worlds.c4f/Outset.c4s 26
 Worlds.c4f/SkyAtoll.c4s 35
 Worlds.c4f/SkyIslands.c4s 28
 Worlds.c4f/Tropical.c4s 25
-Worlds.c4f/Watercaves.c4s
-Melees.c4f/Canyon.c4s 36
-Melees.c4f/Castle.c4s 13
-Melees.c4f/Clepal.c4s
-Melees.c4f/CliffFight.c4s 17
-Melees.c4f/Greed.c4s
-Melees.c4f/Massif.c4s
-Melees.c4f/MinorMelee.c4s 12
-Melees.c4f/Mountaincombat.c4s
-Melees.c4f/SharkLake.c4s 31
-Melees.c4f/Theft.c4s
-Missions.c4f/Frontier.c4s
-Missions.c4f/Funnel.c4s
-Missions.c4f/High.c4s
-Missions.c4f/LastWill.c4s
-Missions.c4f/Low.c4s
-Missions.c4f/Pearls.c4s
-Missions.c4f/Rattle.c4s
-Missions.c4f/Regeneration.c4s
-Missions.c4f/Rocks.c4s
-Missions.c4f/SevenKeys.c4s
-Missions.c4f/SkyVillage.c4s
-Missions.c4f/Submine.c4s
-Missions.c4f/Treasure.c4s
-Races.c4f/Caverace.c4s
-Races.c4f/GlowingPeak.c4s
-Races.c4f/Goldrace.c4s
-Races.c4f/MonsterRescue.c4s 30
-Races.c4f/Skyrace.c4s 16
-Races.c4f/Tritonpath.c4s 42
-Races.c4f/Wipfrace.c4s 38
-FarWorlds.c4f/Arctic.c4s
-FarWorlds.c4f/Deep.c4s
-FarWorlds.c4f/Jungle.c4s
-Fantasy.c4f/Alchemy.c4s
-Fantasy.c4f/Crystalvalley.c4s 33
-Fantasy.c4f/Drachenfels.c4s
-Fantasy.c4f/SkiesOfFire.c4s
-Hazard.c4f/AH_Predator.c4s
-Hazard.c4f/AS_Research.c4s
-Hazard.c4f/BR_Docks.c4s
-Hazard.c4f/BR_Industrial.c4s
-Hazard.c4f/CTF_DeepSea.c4s
-Hazard.c4f/CTF_Face.c4s
-Hazard.c4f/CTF_Space.c4s
-Hazard.c4f/DEST_EpicVoltage.c4s
-Hazard.c4f/DM_Baldoon.c4s
-Hazard.c4f/DM_Factory.c4s
-Hazard.c4f/DM_KillingDay.c4s
-Hazard.c4f/DOM_TransmitTower.c4s
-Hazard.c4f/Tutorial.c4s
-Knights.c4f/Camp.c4s
-Knights.c4f/CoFuT.c4s
-Knights.c4f/Dunkelfels.c4s
-Knights.c4f/Hammerfest.c4s
-Knights.c4f/Kingdoms.c4s
-Knights.c4f/Paxhill.c4s
-Knights.c4f/Regicide.c4s
-Knights.c4f/Tournament.c4s
-Western.c4f/BankRobbery.c4s
-Western.c4f/CaptureTheFlag.c4s
-Western.c4f/DeadMansValley.c4s
-Western.c4f/FallingStarsPeak.c4s
-Western.c4f/GoldenCanyon.c4s
-Western.c4f/Goldrush.c4s
-Western.c4f/LastHope.c4s
-Western.c4f/MilestoneWoods.c4s 19
-Western.c4f/MinersCreek.c4s
-Western.c4f/RedrockBay.c4s
-Western.c4f/ShootTheSheriff.c4s
-Western.c4f/TotemHunt.c4s 22
+Worlds.c4f/Watercaves.c4s 95
