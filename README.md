@@ -143,6 +143,11 @@ The game content has small pictures, which look blurry on the displays of today.
 
 The pictures are adaptations of the game content, so the [license of the game content](planet/Graphics.c4g/COPYING) (CC BY-NC 4.0) applies to them.
 
+## Loading screens
+
+Loading screens and the picture behind the menus keep their proportions on every screen. Wide screens show the most important part of the picture, tablets with 4:3 show all of it.
+The game content has small pictures. `planet/Mobile.c4g` contains sharp versions of them, made from the originals with `tools/loading_screens/make_loading_screens.py`, so the license of the game content (CC BY-NC 4.0) applies to them as well. `Loaders.txt` lists the visible part of each picture.
+
 ## Releases
 
 The version of the app is in `AppVersion.txt`. How a new version gets to GitHub and TestFlight, and how it is signed, is described in [docs/releases.md](docs/releases.md).

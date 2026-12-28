@@ -28,6 +28,11 @@
 #include "C4GuiDesign.h"
 #include "C4Mobile.h"
 
+#include <cstdint>
+#include <sstream>
+#include <string>
+#include <utility>
+
 C4LoaderScreen::C4LoaderScreen() : TitleFont(Game.GraphicsResource.FontTitle), LogFont(Game.GraphicsResource.FontTiny)
 {}
 
@@ -91,8 +96,7 @@ bool C4LoaderScreen::Init(const char *szLoaderSpec)
 	}
 
 	// load loader
-	fctBackground.GetFace().SetBackground();
-	if (!fctBackground.Load(*pChosenGrp, ChosenFilename, C4FCT_Full, C4FCT_Full, true)) return false;
+	if (!LoadBackground(*pChosenGrp, ChosenFilename)) return false;
 
 	// init fonts
 	if (!Game.GraphicsResource.InitFonts())
@@ -105,6 +109,82 @@ bool C4LoaderScreen::Init(const char *szLoaderSpec)
 
 	// done, success!
 	return true;
+}
+
+bool C4LoaderScreen::LoadBackground(C4Group &group, const char *const filename)
+{
+	focusY = 0.5f;
+	fctBackground.GetFace().SetBackground();
+	// The pictures of the game content are small, and changing them there would change the checksums for network games.
+	// Mobile.c4g has sharp versions of them. Pictures of other authors are recognized by the checksum and stay as they are.
+	if (C4Group mobile; mobile.Open(C4CFN_Mobile))
+	{
+		StdStrBuf table;
+		if (mobile.LoadEntryString(C4CFN_MobileLoaders, table) && table.getLength())
+		{
+			const std::uint32_t checksum{group.EntryCRC32(filename)};
+			std::istringstream lines{table.getData()};
+			for (std::string line; std::getline(lines, line); )
+			{
+				std::istringstream values{line};
+				std::string name, sharpName;
+				std::uint32_t lineChecksum;
+				float lineFocus;
+				if (!(values >> name >> std::hex >> lineChecksum >> std::dec >> lineFocus)) continue;
+				if (lineChecksum != checksum || !SEqualNoCase(name.c_str(), filename)) continue;
+				focusY = lineFocus;
+				if (values >> sharpName && fctBackground.Load(mobile, sharpName.c_str(), C4FCT_Full, C4FCT_Full, true, true))
+				{
+					FitToScreen();
+					return true;
+				}
+				break;
+			}
+		}
+	}
+	if (!fctBackground.Load(group, filename, C4FCT_Full, C4FCT_Full, true)) return false;
+	FitToScreen();
+	return true;
+}
+
+void C4LoaderScreen::FitToScreen()
+{
+	// Reducing a picture to less than half its size while drawing would skip pixels and make it look noisy
+	const float scale{Application.GetScale()};
+	const float screenWdt{Config.Graphics.ResX * scale}, screenHgt{Config.Graphics.ResY * scale};
+	while (fctBackground.Wdt >= 2 * screenWdt && fctBackground.Hgt >= 2 * screenHgt)
+	{
+		C4Surface &source{fctBackground.GetFace()};
+		const std::int32_t wdt{source.Wdt / 2}, hgt{source.Hgt / 2};
+		C4Surface half;
+		half.SetBackground();
+		if (!half.Create(wdt, hgt)) return;
+		if (!source.Lock()) return;
+		if (!half.Lock()) { source.Unlock(true); return; }
+		for (std::int32_t y{0}; y < hgt; ++y)
+			for (std::int32_t x{0}; x < wdt; ++x)
+			{
+				const std::uint32_t pixels[]{
+					source.GetPixDw(2 * x, 2 * y, false), source.GetPixDw(2 * x + 1, 2 * y, false),
+					source.GetPixDw(2 * x, 2 * y + 1, false), source.GetPixDw(2 * x + 1, 2 * y + 1, false)};
+				std::uint32_t evenBytes{0x00020002}, oddBytes{0x00020002};
+				for (const std::uint32_t pixel : pixels)
+				{
+					evenBytes += pixel & 0x00ff00ff;
+					oddBytes += (pixel >> 8) & 0x00ff00ff;
+				}
+				half.SetPixDw(x, y, ((evenBytes >> 2) & 0x00ff00ff) | (((oddBytes >> 2) & 0x00ff00ff) << 8));
+			}
+		half.Unlock();
+		source.Unlock(true);
+		source = std::move(half);
+		fctBackground.Set(&source, 0, 0, wdt, hgt);
+	}
+}
+
+void C4LoaderScreen::DrawBackground(C4Facet &cgo)
+{
+	fctBackground.DrawCovering(cgo, focusY);
 }
 
 int C4LoaderScreen::SeekLoaderScreens(C4Group &rFromGrp, const char *szWildcard, int iLoaderCount, char *szDstName, C4Group **ppDestGrp)
@@ -130,7 +210,7 @@ void C4LoaderScreen::Draw(C4Facet &cgo, int iProgress, C4LogBuffer *, int)
 {
 	using namespace C4GUI;
 	// cgo.X/Y is assumed 0 here...
-	fctBackground.DrawFullScreen(cgo);
+	DrawBackground(cgo);
 	const C4SafeInsets &safe{C4Mobile::GetSafeInsets()};
 	CStdFont &font{Game.GraphicsResource.FontRegular};
 	const int32_t margin{20}, padding{18}, barHgt{8};
