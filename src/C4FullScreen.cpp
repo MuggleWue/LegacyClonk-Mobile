@@ -157,6 +157,15 @@ void C4FullScreen::UpdateResolution()
 	Application.SetResolution(size.Wdt, size.Hgt);
 }
 
+void C4FullScreen::FollowDisplay()
+{
+#ifdef LC_PLATFORM_IOS
+	// The system only changes the window while it gets time to do so. The events stay in the queue.
+	SDL_PumpEvents();
+#endif
+	UpdateResolution();
+}
+
 void C4FullScreen::HandleMessage(SDL_Event &e)
 {
 	switch (e.type)

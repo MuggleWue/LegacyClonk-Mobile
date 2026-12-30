@@ -199,6 +199,11 @@ void C4Application::DoInit()
 	DDraw = DDrawInit(this, LogSystem, Config.Graphics.Engine);
 	if (!DDraw) { LogFatal(C4ResStrTableKey::IDS_ERR_DDRAW); Clear(); throw StartupException{LogSystem.GetFatalErrorString()}; }
 
+#ifndef USE_CONSOLE
+	// The system may only know the final size and borders now that the window is there. Nothing has been drawn yet.
+	FullScreen.FollowDisplay();
+#endif
+
 	// Initialize gamepad
 	if (!pGamePadControl && Config.General.GamepadEnabled)
 		pGamePadControl = new C4GamePadControl();
