@@ -19,6 +19,7 @@
 #ifndef USE_CONSOLE
 
 #include "C4Config.h"
+#include "C4Game.h"
 #include "C4Log.h"
 #include "StdGL.h"
 
@@ -30,8 +31,8 @@ namespace
 {
 	// Further layers of a frame share the last backdrop.
 	constexpr int MaxLayers{4};
-	// Every capture copies the whole screen and makes a tile-based GPU flush its
-	// tiles. The blur hides that a backdrop is one frame old, so each layer only
+	// Every capture makes a tile-based GPU flush its tiles, and without C4PictureBuffer
+	// it copies the whole screen. The blur hides that a backdrop is one frame old, so each layer only
 	// takes a new one in every second frame, in turn with the layer below.
 	constexpr unsigned int CaptureInterval{2};
 
@@ -241,7 +242,8 @@ void C4GlassRenderer::Impl::Resize(const int wdt, const int hgt)
 	screenWdt = wdt;
 	screenHgt = hgt;
 	static constexpr std::array<int, Up4 + 1> Divisors{1, 4, 8, 16, 8, 4};
-	for (int i{Copy}; i < TextureCount; ++i)
+	// Copy is as large as the screen and only made if it is needed
+	for (int i{Down4}; i < TextureCount; ++i)
 	{
 		const int divisor{Divisors[std::min<int>(i, Up4)]};
 		Allocate(textures[i], std::max(1, wdt / divisor), std::max(1, hgt / divisor));
@@ -262,6 +264,9 @@ void C4GlassRenderer::Impl::Allocate(Texture &texture, const int wdt, const int 
 void C4GlassRenderer::Impl::Pass(const Texture &from, const Texture &to, const bool upsample)
 {
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, to.id, 0);
+	// Everything is drawn anew
+	const GLenum attachment{GL_COLOR_ATTACHMENT0};
+	glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &attachment);
 	glViewport(0, 0, to.wdt, to.hgt);
 	glBindTexture(GL_TEXTURE_2D, from.id);
 	glUniform2f(blur.GetUniform("texel"), 1.0f / from.wdt, 1.0f / from.hgt);
@@ -282,9 +287,15 @@ bool C4GlassRenderer::Impl::Capture()
 		return true;
 	}
 
-	// Copies from the screen; the driver resolves multisampling.
-	glBindTexture(GL_TEXTURE_2D, textures[Copy].id);
-	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, textures[Copy].wdt, textures[Copy].hgt);
+	Texture screen{pGL->GetScreenTexture(), screenWdt, screenHgt};
+	if (!screen.id)
+	{
+		// Copies from the window; the driver resolves multisampling.
+		if (!textures[Copy].id) Allocate(textures[Copy], screenWdt, screenHgt);
+		glBindTexture(GL_TEXTURE_2D, textures[Copy].id);
+		glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, screenWdt, screenHgt);
+		screen = textures[Copy];
+	}
 
 	// Framebuffers are not shared between contexts, so do not keep one.
 	GLuint framebuffer{0};
@@ -298,7 +309,7 @@ bool C4GlassRenderer::Impl::Capture()
 		glBindVertexArray(vertexArray);
 		glDisable(GL_BLEND);
 		glDisable(GL_SCISSOR_TEST);
-		Pass(textures[Copy], textures[Down4], false);
+		Pass(screen, textures[Down4], false);
 		Pass(textures[Down4], textures[Down8], false);
 		Pass(textures[Down8], textures[Down16], false);
 		Pass(textures[Down16], textures[Up8], true);
@@ -340,6 +351,7 @@ bool C4GlassRenderer::Draw(float x, float y, float wdt, float hgt, const C4Glass
 	if (!pGL || wdt <= 0.0f || hgt <= 0.0f) return false;
 	const C4Rect &clip{pGL->GetClipPixels()};
 	if (clip.Wdt <= 0 || clip.Hgt <= 0) return true;
+	const C4PerformanceMonitor::Timer timer{C4PerformanceMonitor::Glass};
 
 	const float zoom{pGL->GetPixelScale()};
 	x *= zoom;

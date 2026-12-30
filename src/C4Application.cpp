@@ -29,6 +29,7 @@
 #include "C4Mobile.h"
 #include "C4Toast.h"
 #include "C4TouchGestures.h"
+#include "StdGL.h"
 
 #ifdef LC_PLATFORM_SAILFISH
 #include "C4Sailfish.h"
@@ -119,6 +120,10 @@ void C4Application::DoInit()
 		case SDL_APP_WILLENTERBACKGROUND:
 			// iOS ends apps that draw in the background
 			Application.Active = false;
+#ifdef LC_PLATFORM_IOS
+			// The system ends large apps in the background first. This is the last moment to use the graphics chip.
+			if (pGL && Application.IsMainThread()) pGL->FreeMemory(false);
+#endif
 			break;
 		case SDL_APP_DIDENTERBACKGROUND:
 			spdlog::info(LogAppPaused);
@@ -413,6 +418,7 @@ void C4Application::Execute()
 		if (Game.IsRunning && iRecursionCount <= 1) if (Game.GameGo || !iExtraGameTickDelay || (iThisGameTick > iLastGameTick + iExtraGameTickDelay))
 		{
 			// Execute
+			const C4PerformanceMonitor::Timer timer{C4PerformanceMonitor::Simulation};
 			Game.Execute();
 			// Save back time
 			iLastGameTick = iThisGameTick;

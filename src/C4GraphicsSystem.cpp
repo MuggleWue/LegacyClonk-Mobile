@@ -105,7 +105,10 @@ bool C4GraphicsSystem::StartDrawing()
 
 void C4GraphicsSystem::FinishDrawing()
 {
-	Application.DDraw->PageFlip();
+	{
+		const C4PerformanceMonitor::Timer timer{C4PerformanceMonitor::Output};
+		Application.DDraw->PageFlip();
+	}
 	Game.PerformanceMonitor.OnFrame();
 }
 
@@ -114,6 +117,7 @@ void C4GraphicsSystem::Execute()
 	// activity check
 	if (!StartDrawing()) return;
 
+	const C4PerformanceMonitor::Timer timer{C4PerformanceMonitor::Interface};
 	bool fBGDrawn = false;
 
 	// If lobby running, message board only (page flip done by startup message board)

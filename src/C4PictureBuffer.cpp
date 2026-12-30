@@ -117,6 +117,9 @@ void C4PictureBuffer::Present(const GLuint windowFramebuffer, const int screenWi
 {
 	if (!framebuffer) return;
 	glBindFramebuffer(GL_FRAMEBUFFER, windowFramebuffer);
+	// Everything is drawn anew, so the last picture does not have to be read from the memory
+	const GLenum attachment{static_cast<GLenum>(windowFramebuffer ? GL_COLOR_ATTACHMENT0 : GL_COLOR)};
+	glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &attachment);
 	glViewport(0, 0, screenWidth, screenHeight);
 	glDisable(GL_BLEND);
 	glDisable(GL_SCISSOR_TEST);

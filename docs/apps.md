@@ -69,3 +69,6 @@ The test client (see the [README](../README.md)) knows these environment variabl
 
 Options > Log shows the log of the app and saves it as a file. The log names the device, errors, connections and slow
 frames, and it notes if the app did not end properly the last time.
+
+During a round, `[PERF]` lines say every minute how long a frame took and what the time was spent on. A long "output"
+means that the graphics chip is too slow; a long time for "game", "world", "interface" or "glass" is spent by the processor.

@@ -235,6 +235,12 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		Game.GraphicsSystem.MouseMove(button, e.button.x * scale, e.button.y * scale, Application.GetModifiers(), nullptr);
 		break;
 	}
+	case SDL_APP_DIDENTERFOREGROUND:
+		Game.PerformanceMonitor.OnReturn();
+		break;
+	case SDL_APP_LOWMEMORY:
+		if (pGL && Application.Active) pGL->FreeMemory(true);
+		break;
 	case SDL_USEREVENT:
 		if (e.user.code == C4Mobile::DisplayChanged) UpdateResolution();
 		break;

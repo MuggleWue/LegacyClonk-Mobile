@@ -92,6 +92,21 @@ bool C4PerformanceMonitor::IsMeasuring()
 	return Application.Active && Game.IsRunning && !Game.HaltCount;
 }
 
+C4PerformanceMonitor::Timer::Timer(const Section section) : previous{Game.PerformanceMonitor.Enter(section)} {}
+
+C4PerformanceMonitor::Timer::~Timer()
+{
+	Game.PerformanceMonitor.Enter(previous);
+}
+
+C4PerformanceMonitor::Section C4PerformanceMonitor::Enter(const Section section)
+{
+	const auto now = Clock::now();
+	section_times[current] += now - section_start;
+	section_start = now;
+	return std::exchange(current, section);
+}
+
 void C4PerformanceMonitor::OnReturn()
 {
 	if (warmup != warmup_seconds) Interrupt();
@@ -139,7 +154,7 @@ void C4PerformanceMonitor::OnSec1Timer()
 		if (!--warmup)
 		{
 			usual_fps = float(fps);
-			cpu_start = std::clock();
+			ResetTimes();
 		}
 		return;
 	}
@@ -190,8 +205,19 @@ void C4PerformanceMonitor::WriteSummary()
 		spdlog::info("{} {} s: average {} FPS, lowest {} FPS, frame time median {:.1f} ms, 95% {:.1f} ms, 99% {:.1f} ms, longest {:.1f} ms, {} drops, {} stalls, processor {}% ({})",
 		           TagSummary, int(seconds), int(frame_times.size() / seconds), int(min_fps), percentile(0.5f), percentile(0.95f), percentile(0.99f), frame_times.back(),
 		           int(drop_count), int(stall_count), int(cpu), GetScene());
+		// A long output means that the graphics chip is the bottleneck: the main thread waits for it there.
+		const auto part = [this](const Section section) { return std::chrono::duration<float, std::milli>(section_times[section]).count() / frame_times.size(); };
+		spdlog::info("{} time per frame: game {:.1f} ms, world {:.1f} ms, interface {:.1f} ms, glass {:.1f} ms, output {:.1f} ms, idle and other {:.1f} ms",
+		           TagSummary, part(Simulation), part(World), part(Interface), part(Glass), part(Output), part(Other));
 	}
 	frame_times.clear();
 	seconds = drop_count = stall_count = 0;
+	ResetTimes();
+}
+
+void C4PerformanceMonitor::ResetTimes()
+{
 	cpu_start = std::clock();
+	section_start = Clock::now();
+	section_times.fill({});
 }
