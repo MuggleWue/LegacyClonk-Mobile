@@ -182,4 +182,5 @@ jobs:
         run: tools/ios/build.sh ${{ matrix.platform }}
       - name: Start the app on an iPad and an iPhone
         if: matrix.platform == 'simulator'
+        timeout-minutes: 15
         run: tools/ios/test_start.sh

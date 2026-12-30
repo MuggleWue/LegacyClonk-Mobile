@@ -13,6 +13,12 @@ PICTURES="${1:-$ROOT/build/ios/start}"
 ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
 mkdir -p "$PICTURES"
 
+# Tools of the simulator sometimes do not come back
+limit() # seconds command...
+{
+	perl -e 'alarm shift; exec @ARGV or die "$ARGV[0]: $!\n"' "$@"
+}
+
 start() # iPad or iPhone
 {
 	local family="$1" device data log sizes
@@ -24,22 +30,24 @@ runtimes = sorted((r for r in devices if "iOS" in r), key=lambda r: [int(n) for 
 found = [d for r in runtimes for d in devices[r] if d["name"].startswith(sys.argv[1] + " ")]
 print(found[-1]["udid"])' "$family")"
 	echo "=== $family: $(xcrun simctl list devices | grep "$device" | head -1)"
-	xcrun simctl bootstatus "$device" -b > /dev/null
-	xcrun simctl install "$device" "$APP"
-	xcrun simctl launch "$device" "$ID"
+	limit 240 xcrun simctl bootstatus "$device" -b
+	echo "$(date +%T) installing"
+	limit 120 xcrun simctl install "$device" "$APP"
+	echo "$(date +%T) starting"
+	limit 60 xcrun simctl launch "$device" "$ID"
 	data="$(xcrun simctl get_app_container "$device" "$ID" data)"
 	log="$data/Library/Application Support/LegacyClonk/Clonk.log"
 	# The main menu starts the music. After that, the size has to stay the same for some seconds.
-	for ((i = 0; i < 60; ++i)); do
-		xcrun simctl io "$device" screenshot "$PICTURES/$family-$i.png" > /dev/null 2>&1 || true
-		if grep -q 'Music: ' "$log" 2> /dev/null; then break; fi
-		sleep 2
+	for ((i = 0; i < 120; ++i)); do
+		if grep -qE 'Musi[ck]: ' "$log" 2> /dev/null; then break; fi
+		sleep 1
 	done
 	sleep 8
-	xcrun simctl io "$device" screenshot "$PICTURES/$family-menu.png" > /dev/null 2>&1 || true
-	cat "$log"
-	xcrun simctl shutdown "$device"
-	if ! grep -q 'Music: ' "$log"; then
+	echo "$(date +%T) log:"
+	cat "$log" || true
+	limit 20 xcrun simctl io "$device" screenshot "$PICTURES/$family.png" || true
+	limit 60 xcrun simctl shutdown "$device" || true
+	if ! grep -qE 'Musi[ck]: ' "$log"; then
 		echo "$family: the app did not get to the main menu" >&2
 		return 1
 	fi
@@ -50,11 +58,6 @@ print(found[-1]["udid"])' "$family")"
 	fi
 }
 
-# Both at the same time
-start iPad > "$PICTURES/iPad.txt" 2>&1 & IPAD=$!
-start iPhone > "$PICTURES/iPhone.txt" 2>&1 & IPHONE=$!
-FAILED=
-wait "$IPAD" || FAILED=1
-wait "$IPHONE" || FAILED=1
-cat "$PICTURES/iPad.txt" "$PICTURES/iPhone.txt"
-[ -z "$FAILED" ]
+# One after the other, because the computers of the CI are too slow for both
+start iPad
+start iPhone
