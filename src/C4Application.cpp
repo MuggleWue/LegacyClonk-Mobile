@@ -204,6 +204,11 @@ void C4Application::DoInit()
 	DDraw = DDrawInit(this, LogSystem, Config.Graphics.Engine);
 	if (!DDraw) { LogFatal(C4ResStrTableKey::IDS_ERR_DDRAW); Clear(); throw StartupException{LogSystem.GetFatalErrorString()}; }
 
+#ifndef USE_CONSOLE
+	// The system may only know the final size and borders now that the window is there. Nothing has been drawn yet.
+	FullScreen.FollowDisplay();
+#endif
+
 	// Initialize gamepad
 	if (!pGamePadControl && Config.General.GamepadEnabled)
 		pGamePadControl = new C4GamePadControl();
@@ -525,6 +530,8 @@ bool C4Application::SetResolution(int32_t iNewResX, int32_t iNewResY)
 		layoutChanged = AppState != C4AS_None;
 		Config.Graphics.ResX = iNewResX;
 		Config.Graphics.ResY = iNewResY;
+		const C4SafeInsets &insets{C4Mobile::GetSafeInsets()};
+		spdlog::info("Display: {} x {}, {} pixels per unit, borders {} {} {} {}", iNewResX, iNewResY, scale, insets.Left, insets.Top, insets.Right, insets.Bottom);
 
 		// ask graphics system to change it
 		if (lpDDraw) lpDDraw->OnResolutionChanged();

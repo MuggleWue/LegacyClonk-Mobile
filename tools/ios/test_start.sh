@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Start the app in the simulator and check that it draws with the right size from the beginning.
+# The log has a line for every size that the app has used. Needs a Mac with Xcode.
+#
+#   tools/ios/build.sh simulator
+#   tools/ios/test_start.sh [folder for screenshots]
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+APP="$ROOT/build/ios/simulator/RelWithDebInfo-iphonesimulator/LegacyClonk.app"
+PICTURES="${1:-$ROOT/build/ios/start}"
+ID="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
+mkdir -p "$PICTURES"
+
+start() # iPad or iPhone
+{
+	local family="$1" device data log sizes
+	# The newest device of this kind
+	device="$(xcrun simctl list devices available --json | python3 -c '
+import json, re, sys
+devices = json.load(sys.stdin)["devices"]
+runtimes = sorted((r for r in devices if "iOS" in r), key=lambda r: [int(n) for n in re.findall(r"\d+", r)])
+found = [d for r in runtimes for d in devices[r] if d["name"].startswith(sys.argv[1] + " ")]
+print(found[-1]["udid"])' "$family")"
+	echo "=== $family: $(xcrun simctl list devices | grep "$device" | head -1)"
+	xcrun simctl bootstatus "$device" -b > /dev/null
+	xcrun simctl install "$device" "$APP"
+	xcrun simctl launch "$device" "$ID"
+	data="$(xcrun simctl get_app_container "$device" "$ID" data)"
+	log="$data/Library/Application Support/LegacyClonk/Clonk.log"
+	# The main menu starts the music. After that, the size has to stay the same for some seconds.
+	for ((i = 0; i < 60; ++i)); do
+		xcrun simctl io "$device" screenshot "$PICTURES/$family-$i.png" > /dev/null 2>&1 || true
+		if grep -q 'Music: ' "$log" 2> /dev/null; then break; fi
+		sleep 2
+	done
+	sleep 8
+	xcrun simctl io "$device" screenshot "$PICTURES/$family-menu.png" > /dev/null 2>&1 || true
+	cat "$log"
+	xcrun simctl shutdown "$device"
+	if ! grep -q 'Music: ' "$log"; then
+		echo "$family: the app did not get to the main menu" >&2
+		return 1
+	fi
+	sizes="$(grep -c 'Display: ' "$log" || true)"
+	if [ "$sizes" != 1 ]; then
+		echo "$family: the app used $sizes sizes after the start instead of 1" >&2
+		return 1
+	fi
+}
+
+# Both at the same time
+start iPad > "$PICTURES/iPad.txt" 2>&1 & IPAD=$!
+start iPhone > "$PICTURES/iPhone.txt" 2>&1 & IPHONE=$!
+FAILED=
+wait "$IPAD" || FAILED=1
+wait "$IPHONE" || FAILED=1
+cat "$PICTURES/iPad.txt" "$PICTURES/iPhone.txt"
+[ -z "$FAILED" ]

@@ -54,6 +54,7 @@ public:
 #if   USE_SDL_MAINLOOP
 	virtual void HandleMessage(SDL_Event &e) override;
 	void UpdateResolution(); // asks for the size of the display
+	void FollowDisplay(); // the same while loading, when no events are handled
 #endif
 
 private:

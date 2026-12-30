@@ -105,6 +105,12 @@ bool CStdWindow::GetSize(C4Rect &rect)
 {
 #ifdef LC_PLATFORM_SAILFISH
 	C4Sailfish::GetGameSize(width, height);
+#elif defined(LC_PLATFORM_IOS)
+	// Until there is a context to draw with, SDL_GL_GetDrawableSize returns points instead of pixels
+	if (SDL_GL_GetCurrentContext())
+		SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
+	else
+		SDL_GetWindowSizeInPixels(sdlWindow, &width, &height);
 #else
 	SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
 #endif
