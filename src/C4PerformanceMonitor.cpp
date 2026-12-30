@@ -39,7 +39,6 @@
 namespace
 {
 constexpr int32_t summary_interval = 60;  // seconds
-constexpr int32_t warmup_seconds = 5;     // the first seconds of a game are always uneven
 constexpr float stall_time = 250.0f;      // a single frame that takes this long is noticed as a stall
 constexpr float drop_factor = 0.6f;       // below this part of the usual rate it is a drop
 constexpr float recovered_factor = 0.8f;

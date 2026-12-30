@@ -54,6 +54,8 @@ public:
 private:
 	using Clock = std::chrono::steady_clock;
 
+	static constexpr int32_t warmup_seconds{5}; // the first seconds of a game are always uneven
+
 	Section Enter(Section section); // returns the section before
 	void ResetTimes();
 
@@ -64,12 +66,12 @@ private:
 
 	Clock::time_point last_frame{};
 	Section current{Other};
-	Clock::time_point section_start{};
+	Clock::time_point section_start{Clock::now()};
 	std::array<Clock::duration, SectionCount> section_times{}; // since the last summary
 	std::vector<float> frame_times; // since the last summary, in milliseconds
 	int32_t frames_this_second{0};
 	int32_t seconds{0};        // measured since the last summary
-	int32_t warmup{0};         // seconds to wait before drops are looked for
+	int32_t warmup{warmup_seconds}; // seconds to wait before drops are looked for
 	int32_t min_fps{0};
 	int32_t drop_count{0}, stall_count{0};
 	float usual_fps{0.0f};     // running average outside of drops
