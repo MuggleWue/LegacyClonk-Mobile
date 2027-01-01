@@ -30,7 +30,8 @@ runtimes = sorted((r for r in devices if "iOS" in r), key=lambda r: [int(n) for 
 found = [d for r in runtimes for d in devices[r] if d["name"].startswith(sys.argv[1] + " ")]
 print(found[-1]["udid"])' "$family")"
 	echo "=== $family: $(xcrun simctl list devices | grep "$device" | head -1)"
-	limit 240 xcrun simctl bootstatus "$device" -b
+	# The first start of a device moves its data, which takes more than four minutes on the computers of the CI
+	limit 720 xcrun simctl bootstatus "$device" -b | grep -vE '^\s|^$' | tail -3
 	echo "$(date +%T) installing"
 	limit 120 xcrun simctl install "$device" "$APP"
 	echo "$(date +%T) starting"
