@@ -51,7 +51,9 @@ print(found[-1]["udid"])' "$family")"
 		echo "$family: the app did not get to the main menu" >&2
 		return 1
 	fi
-	sizes="$(grep -c 'Display: ' "$log" || true)"
+	# Not the number of lines: on iOS, the log may come back as a single one
+	sizes="$( (grep -ao 'Display: [0-9]' "$log" || true) | wc -l | tr -d ' ')"
+	echo "$family: sizes of the display: $sizes"
 	if [ "$sizes" != 1 ]; then
 		echo "$family: the app used $sizes sizes after the start instead of 1" >&2
 		return 1
