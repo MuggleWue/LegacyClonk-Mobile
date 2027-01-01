@@ -157,6 +157,15 @@ void C4FullScreen::UpdateResolution()
 	Application.SetResolution(size.Wdt, size.Hgt);
 }
 
+void C4FullScreen::FollowDisplay()
+{
+#ifdef LC_PLATFORM_IOS
+	// The system only changes the window while it gets time to do so. The events stay in the queue.
+	SDL_PumpEvents();
+#endif
+	UpdateResolution();
+}
+
 void C4FullScreen::HandleMessage(SDL_Event &e)
 {
 	switch (e.type)
@@ -235,6 +244,12 @@ void C4FullScreen::HandleMessage(SDL_Event &e)
 		Game.GraphicsSystem.MouseMove(button, e.button.x * scale, e.button.y * scale, Application.GetModifiers(), nullptr);
 		break;
 	}
+	case SDL_APP_DIDENTERFOREGROUND:
+		Game.PerformanceMonitor.OnReturn();
+		break;
+	case SDL_APP_LOWMEMORY:
+		if (pGL && Application.Active) pGL->FreeMemory(true);
+		break;
 	case SDL_USEREVENT:
 		if (e.user.code == C4Mobile::DisplayChanged) UpdateResolution();
 		break;

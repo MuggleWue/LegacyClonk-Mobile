@@ -171,6 +171,10 @@ public:
 	int GetScreenWidth() const { return screenWidth; }
 	int GetScreenHeight() const { return screenHeight; }
 	GLuint GetScreenFramebuffer() const { return screenFramebuffer; }
+	// 0 if everything is drawn to the window directly, see C4PictureBuffer
+	GLuint GetScreenTexture() const { return screenTexture; }
+	// When the system needs memory, or before the app goes to the background
+	void FreeMemory(bool lowMemory);
 
 	// Reads pixels of the screen, bottom row first, as 0xAARRGGBB
 	std::vector<uint32_t> ReadScreen(int x, int y, int wdt, int hgt);
@@ -229,6 +233,7 @@ private:
 	GLuint detailSampler{0};
 	GLuint liquidSampler{0};
 	GLuint screenFramebuffer{0}; // of the window or C4PictureBuffer
+	GLuint screenTexture{0};
 
 	std::vector<Vertex> vertices;
 	State currentState;

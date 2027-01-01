@@ -43,6 +43,8 @@ Needs a Mac with Xcode, CMake and Ninja. `tools/ios/build.sh device --project-on
 
 The app contains no encryption of its own: checksums come from CommonCrypto and there are no connections to servers.
 OpenSSL and curl are therefore not part of it, and games on the internet, the league and the public chat are left out.
+`tools/ios/test_start.sh` starts the app for the simulator on an iPad and an iPhone and checks that it has the right size
+from the first picture on.
 `-DLC_PREVIEW_IOS=ON` shows these reduced menus in a test build for a computer.
 
 ## Sailfish OS
@@ -69,3 +71,6 @@ The test client (see the [README](../README.md)) knows these environment variabl
 
 Options > Log shows the log of the app and saves it as a file. The log names the device, errors, connections and slow
 frames, and it notes if the app did not end properly the last time.
+
+During a round, `[PERF]` lines say every minute how long a frame took and what the time was spent on. A long "output"
+means that the graphics chip is too slow; a long time for "game", "world", "interface" or "glass" is spent by the processor.

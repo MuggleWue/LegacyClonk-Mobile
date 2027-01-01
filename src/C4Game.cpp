@@ -3883,6 +3883,10 @@ void C4Game::SetInitProgress(float fToProgress)
 		LastInitProgress = InitProgress;
 		if (Application.IsMainThread())
 		{
+#ifndef USE_CONSOLE
+			// Otherwise the loading screen would keep a former size until everything is loaded
+			if (!IsRunning) FullScreen.FollowDisplay();
+#endif
 			GraphicsSystem.MessageBoard.LogNotify();
 		}
 

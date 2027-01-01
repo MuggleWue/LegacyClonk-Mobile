@@ -402,6 +402,16 @@ void CStdGL::PageFlip()
 	glass->BeginFrame();
 }
 
+void CStdGL::FreeMemory(const bool lowMemory)
+{
+	if (!Active || !pCurrCtx) return;
+	Flush();
+	glass->ReleaseTextures();
+	C4SharpPicture::FreeMemory(lowMemory);
+	// Before the system stops the app
+	glFinish();
+}
+
 void CStdGL::FillBG(const uint32_t dwClr)
 {
 	if (!pCurrCtx && !MainCtx.Select()) return;

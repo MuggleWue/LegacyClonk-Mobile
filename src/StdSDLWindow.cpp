@@ -70,6 +70,10 @@ bool CStdWindow::Init(CStdApp *const app, const char *const title, const C4Rect 
 	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
 	SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+#ifdef LC_PLATFORM_IOS
+	// The window gets a new picture every time (see C4PictureBuffer), so the system does not have to keep the last one
+	SDL_GL_SetAttribute(SDL_GL_RETAINED_BACKING, 0);
+#endif
 
 #ifdef LC_PLATFORM_SAILFISH
 	displayMode = DisplayMode::Fullscreen;
@@ -101,6 +105,12 @@ bool CStdWindow::GetSize(C4Rect &rect)
 {
 #ifdef LC_PLATFORM_SAILFISH
 	C4Sailfish::GetGameSize(width, height);
+#elif defined(LC_PLATFORM_IOS)
+	// Until there is a context to draw with, SDL_GL_GetDrawableSize returns points instead of pixels
+	if (SDL_GL_GetCurrentContext())
+		SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
+	else
+		SDL_GetWindowSizeInPixels(sdlWindow, &width, &height);
 #else
 	SDL_GL_GetDrawableSize(sdlWindow, &width, &height);
 #endif

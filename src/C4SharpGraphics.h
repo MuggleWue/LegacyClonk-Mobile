@@ -83,6 +83,8 @@ public:
 
 	// Once per frame: frees what has not been visible for a while
 	static void BeginFrame();
+	// All pictures are loaded again when they are drawn. If the system is short of memory, fewer are kept from now on.
+	static void FreeMemory(bool lowMemory);
 	// Ends the background work. Everything still works afterwards.
 	static void Shutdown();
 

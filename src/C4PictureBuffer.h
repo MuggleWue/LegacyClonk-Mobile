@@ -21,8 +21,8 @@
 #include "StdGL.h"
 
 // Used where the framebuffer of the window has drawbacks:
-// - iOS: copying from it for the glass effects goes through the processor. The texture
-//   can be read by the graphics chip directly.
+// - iOS: copying from a framebuffer for the glass effects goes through the processor (more than
+//   50 ms on an iPad with A12). The texture is read by the graphics chip directly, without a copy.
 // - Sailfish OS: the picture has to be turned.
 // Belongs to one context, which has to be current for all functions.
 class C4PictureBuffer
@@ -45,6 +45,8 @@ public:
 	void Clear();
 
 	GLuint GetFramebuffer() const { return framebuffer; }
+	// With everything that was drawn so far. May only be read while another framebuffer is bound.
+	GLuint GetTexture() const { return color; }
 
 private:
 	bool Create();

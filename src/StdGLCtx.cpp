@@ -195,6 +195,7 @@ void CStdGLCtx::SelectScreen()
 		const bool bound{picture->Bind(pGL->screenWidth, pGL->screenHeight)};
 		if (!bound) glBindFramebuffer(GL_FRAMEBUFFER, windowFramebuffer);
 		pGL->screenFramebuffer = bound ? picture->GetFramebuffer() : windowFramebuffer;
+		pGL->screenTexture = bound ? picture->GetTexture() : 0;
 	}
 	glViewport(0, 0, pGL->screenWidth, pGL->screenHeight);
 }

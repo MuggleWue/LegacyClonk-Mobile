@@ -275,11 +275,13 @@ Archive &GetArchive()
 	return archive;
 }
 
+std::size_t LimitDivisor{1};
+
 std::size_t GetMemoryLimit()
 {
 	// SDL returns megabytes
 	static const std::size_t limit{static_cast<std::size_t>(std::clamp(SDL_GetSystemRAM() / 14, 128, 448)) * 1024 * 1024};
-	return limit;
+	return limit / LimitDivisor;
 }
 
 std::vector<C4SharpPicture *> Loaded;
@@ -500,6 +502,15 @@ void C4SharpPicture::BeginFrame()
 		if (LoadedMemory <= GetMemoryLimit() || Frame - picture->lastUse < FramesUntilUnused) break;
 		picture->Unload();
 	}
+}
+
+void C4SharpPicture::FreeMemory(const bool lowMemory)
+{
+	if (lowMemory) LimitDivisor = std::min<std::size_t>(LimitDivisor * 2, 4);
+	const std::size_t memory{LoadedMemory};
+	while (!Loaded.empty()) Loaded.back()->Unload();
+	RecentImages.clear();
+	LogNTr(spdlog::level::info, "Detailed graphics: released {} MiB, limit {} MiB", memory / (1024 * 1024), GetMemoryLimit() / (1024 * 1024));
 }
 
 void C4SharpPicture::Shutdown()

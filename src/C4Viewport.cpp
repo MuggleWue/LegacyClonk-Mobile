@@ -46,6 +46,7 @@
 #include <StdGL.h>
 
 #include <format>
+#include <optional>
 #include "C4UpperBoard.h"
 
 namespace
@@ -351,6 +352,7 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 	return;
 #endif
 
+	std::optional<C4PerformanceMonitor::Timer> timer{std::in_place, C4PerformanceMonitor::World};
 	// The landscape is drawn zoomed, everything else is not.
 	C4FacetEx cgoWorld{cgo};
 	if (fDrawOverlay)
@@ -425,6 +427,8 @@ void C4Viewport::Draw(C4FacetEx &cgo, bool fDrawOverlay)
 
 	// FogOfWar-mod off
 	lpDDraw->SetClrModMapEnabled(false);
+
+	timer.reset();
 
 	// now restore complete range for overlay drawing
 	if (fDrawOverlay)

@@ -180,3 +180,7 @@ jobs:
           key: ios-${{ matrix.platform }}-${{ hashFiles('tools/dependencies.sh', 'tools/ios/build_dependencies.sh', 'tools/music/sdl_mixer.cmake') }}
       - name: Build
         run: tools/ios/build.sh ${{ matrix.platform }}
+      - name: Start the app on an iPad and an iPhone
+        if: matrix.platform == 'simulator'
+        timeout-minutes: 40
+        run: tools/ios/test_start.sh
